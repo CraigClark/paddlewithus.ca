@@ -1,0 +1,33 @@
+uuid: ece16c76-2d51-4c6c-baf2-bf0db434d9b9
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.giftcard
+  module:
+    - commerce_product
+    - language
+id: giftcard_fr
+label: 'Gift card FR'
+type: 'canonical_entities:commerce_product'
+pattern: '/cartes-cadeaux/[commerce_product:title]'
+selection_criteria:
+  5c5312e8-3157-400f-aabe-5a2d8b4f506d:
+    id: 'entity_bundle:commerce_product'
+    negate: false
+    context_mapping:
+      commerce_product: commerce_product
+    bundles:
+      giftcard: giftcard
+  f3a59fe3-9ff4-489b-bc17-9eb6bceaaf4f:
+    id: language
+    negate: false
+    context_mapping:
+      language: 'commerce_product:langcode:language'
+    langcodes:
+      fr: fr
+selection_logic: and
+weight: -9
+relationships:
+  'commerce_product:langcode:language':
+    label: Language

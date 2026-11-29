@@ -1,0 +1,33 @@
+uuid: 3de07bce-920f-4f6e-a632-47aaddb4f0bf
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.giftcard
+  module:
+    - commerce_product
+    - language
+id: giftcard_en
+label: 'Gift card EN'
+type: 'canonical_entities:commerce_product'
+pattern: '/gift-cards/[commerce_product:title]'
+selection_criteria:
+  2502026b-a929-4b92-aa8d-ee485ca21f7a:
+    id: 'entity_bundle:commerce_product'
+    negate: false
+    context_mapping:
+      commerce_product: commerce_product
+    bundles:
+      giftcard: giftcard
+  ee97131f-e69f-4ac5-bc3a-67fbbff61fac:
+    id: language
+    negate: false
+    context_mapping:
+      language: 'commerce_product:langcode:language'
+    langcodes:
+      en: en
+selection_logic: and
+weight: -10
+relationships:
+  'commerce_product:langcode:language':
+    label: Language

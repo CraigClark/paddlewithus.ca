@@ -79,4 +79,4 @@ The site won't let you delete the **Standard** gift card type while cards or pro
 
 ## French names
 
-The French page title, body and amount names are content. Translate the Gift cards product and each amount (variation) with the **Translate** tab. The French URL alias on ddev is `/cartes-cadeaux`.
+The French page title, body and amount names are content. Translate the Gift cards product and each amount (variation) with the **Translate** tab. The page address is made from the title: `/gift-cards/title` in English and `/cartes-cadeaux/title` in French. To use it, check **Generate automatic URL alias** on each language.
