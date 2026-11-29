@@ -1,0 +1,6 @@
+name: 'PICC Gift cards test'
+type: module
+description: 'Test helpers for picc_giftcard kernel tests.'
+package: Testing
+core_version_requirement: ^11
+hidden: true

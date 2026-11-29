@@ -18,7 +18,7 @@ Gift cards are built on the contrib module `commerce_giftcard` (2.0.0) plus our 
 
 ## Data model
 
-- Product type `giftcard`, one product ("Gift cards", alias `/gift-cards`). Title and body are translatable.
+- Product type `giftcard`, one product. Its URL alias comes from Pathauto: `/gift-cards/[title]` in English, `/cartes-cadeaux/[title]` in French (patterns `giftcard_en` and `giftcard_fr`). Title and body are translatable.
 - Variation type `giftcard` with the `commerce_giftcard_purchaseable` trait. One variation per amount. Fields: `price`, `commerce_giftcard_amount` (face value, always set it), `commerce_giftcard_type` (`standard`), `field_capacity` (stock).
 - Order item type `giftcard_purchase`: `field_recipient_name`, `field_from_name`, `field_giftcard_message`.
 - Gift card type `standard` (12-character codes), with the same 3 fields.
@@ -126,15 +126,40 @@ To protect the audit trail, users without `delete gift cards` also can't update 
 
 ## Testing
 
-Unit test: `vendor/bin/phpunit -c html/core html/modules/custom/picc_giftcard/tests/src/Unit`.
+### Automated tests
 
-Manual scenarios checked on ddev, November 24, 2026:
+Run them from the project root:
+
+```
+scripts/test-giftcards.sh
+scripts/test-giftcards.sh --filter Cancel
+```
+
+The script runs PHPUnit inside ddev against a throwaway SQLite database in `/tmp`. Never point `SIMPLETEST_DB` at the site's MariaDB database. The full run takes about 2 minutes. Core and contrib print a long list of deprecation notices, which the script hides. `SHOW_DEPRECATIONS=1` shows them.
+
+Kernel tests in `tests/src/Kernel` (no browser):
+
+- `GiftcardKernelTestBase` imports the gift card types, the `giftcard_purchase` order item type, the `giftcard` product and variation types and the card fields straight from `config/sync`. The tests use the real config, so a config change that breaks the code breaks a test.
+- The test module `tests/modules/picc_giftcard_test` lets completed orders be cancelled, like `picc_registration` does on the site. It also swaps the mailer for `RecordingMailer`, which records each gift card email. The order subscriber catches mail errors, so without it a broken send would pass silently.
+- `GiftcardOrderTest`: cards don't pay for gift card lines (one card, two cards, gift-card-only orders). Disabled cards drop off. Promotions are removed from gift card lines. Placing an order makes the cards, copies To, From and the message, sends one email and renames "Used on order" to the order number. A sale price below the card value still gives the full value. Cancelling returns card money once, even if run twice, and turns off the cards the order bought with one history line.
+- `GiftcardAuditTrailTest`: commerce managers can't delete cards or change or delete transactions. A type in use can't be deleted. Transactions record the logged-in user. Hand-made cards get an "Issued" transaction, with the reason for Complimentary cards. Card edits are logged as $0 transactions. Codes are cleaned on save.
+- `GiftcardCardTest`: the signed print token only works for its card and stops working when the code changes. The HTML and PDF build in English and French with no graphic. Complimentary can't be put on sale.
+
+Unit test `tests/src/Unit/GiftcardCodeTest.php` covers code cleanup and formatting.
+
+Each check was confirmed to fail when the code it covers is broken on purpose (November 25, 2026).
+
+Not covered by automated tests, so test these by hand after changes: the checkout gift card box and its buttons, the "Discount code" field catching gift card codes, the add to cart form (login gate, "You pay", message limit), the cart's "For Sam" line and "Buy another gift card" link, the account tab, the print page access, the email layout and the admin forms.
+
+### Manual scenarios
+
+Checked on ddev, November 24, 2026:
 
 1. Buy 3 cards on one order: 3 cards, To/From/message copied, one email with 3 PDFs.
 2. $400 program with a $250 card: total $150.
 3. Same order with a $250 and a $500 card: total $0, $500 card used for $150.
 4. Disable a card that's on a cart: it drops off.
-5. Order that buys a gift card: gift card box hidden, any applied card removed.
+5. Order that buys a gift card: cards pay for the other lines only. Before the bug report round, the card was removed.
 6. 3 promotion types (order %, item % display inclusive, order fixed) on a cart with gift cards: gift card lines stay at full price.
 7. Browser: $0 checkout paid fully by a gift card, code typed as ` suva whsg-mz7v `. Order completes, no payment step, balance drops.
 8. Print page: owner and admin allowed, other user and anonymous denied.
@@ -152,5 +177,5 @@ Not tested: a real Stripe payment for a gift card, and the club notification fir
 4. `drush cr`.
 5. Create the "Gift cards" product, its amounts and stock (see the user guide). Products are content, not config.
 6. Add the French translation of the product and a French URL alias.
-7. Add a menu link to `/gift-cards`.
+7. Add a menu link to the gift card product.
 8. After the first real sale, check **Reports > Recent log messages** for `picc_giftcard` errors, and confirm the buyer got the PDF. If the PDF can't be built, the email still goes out without it and the error is only in the log.

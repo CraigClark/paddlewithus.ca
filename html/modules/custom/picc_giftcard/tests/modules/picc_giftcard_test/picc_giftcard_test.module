@@ -1,0 +1,18 @@
+<?php
+
+/**
+ * @file
+ * Test helpers for picc_giftcard kernel tests.
+ */
+
+/**
+ * Implements hook_workflows_alter().
+ *
+ * The site lets completed orders be cancelled. picc_registration does this
+ * on the real site, but the tests don't enable picc_registration.
+ */
+function picc_giftcard_test_workflows_alter(array &$workflows): void {
+  if (isset($workflows['order_default'])) {
+    $workflows['order_default']['transitions']['cancel']['from'][] = 'completed';
+  }
+}
