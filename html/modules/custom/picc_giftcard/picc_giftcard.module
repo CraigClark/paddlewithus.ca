@@ -1073,3 +1073,14 @@ function picc_giftcard_preprocess_commerce_order_total_summary(array &$variables
     }
   }
 }
+
+/**
+ * Implements hook_entity_reference_selection_alter().
+ *
+ * Lets Add transaction find a card by its code typed with dashes.
+ */
+function picc_giftcard_entity_reference_selection_alter(array &$definitions): void {
+  if (isset($definitions['default:commerce_giftcard'])) {
+    $definitions['default:commerce_giftcard']['class'] = \Drupal\picc_giftcard\Plugin\EntityReferenceSelection\GiftcardSelection::class;
+  }
+}

@@ -121,4 +121,20 @@ class GiftcardAuditTrailTest extends GiftcardKernelTestBase {
     $this->assertSame('ABCDEFGH2LOQ', $card->getCode());
   }
 
+  /**
+   * Add transaction finds a card by its code, with or without dashes.
+   */
+  public function testFindCardByCodeWithDashes(): void {
+    $card = $this->createGiftcard('10', 'standard', ['code' => 'ABCDEFGHJKMN']);
+    $this->setCurrentUser($this->createUser(['administer commerce_giftcard']));
+    $handler = $this->container->get('plugin.manager.entity_reference_selection')->getInstance([
+      'target_type' => 'commerce_giftcard',
+      'handler' => 'default',
+    ]);
+    foreach (['ABCD-EFGH-JKMN', 'abcd-ef', 'CDEFG'] as $typed) {
+      $this->assertArrayHasKey($card->id(), $handler->getReferenceableEntities($typed)['standard'] ?? [], $typed);
+    }
+    $this->assertEmpty($handler->getReferenceableEntities('ZZZZ-ZZZZ'));
+  }
+
 }
