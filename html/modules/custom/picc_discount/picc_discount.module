@@ -13,6 +13,8 @@
  * promotion is accidentally deleted, this hook will re-create it.
  */
 function picc_discount_cron() {
+  _picc_discount_clear_ended_sales();
+
   // Only run this check once per day to avoid unnecessary queries.
   $last_check = \Drupal::state()->get('picc_discount.last_promotion_check', 0);
   if (\Drupal::time()->getRequestTime() - $last_check < 86400) {
@@ -25,4 +27,30 @@ function picc_discount_cron() {
   \Drupal::moduleHandler()->loadInclude('picc_discount', 'install');
   picc_discount_ensure_promotion();
   picc_discount_ensure_sale_promotion();
+}
+
+/**
+ * Clears cached pages for sales that ended since the last cron run.
+ *
+ * Sale displays set a max-age, but the page cache for anonymous visitors
+ * ignores it. Prices charged are always right. This keeps the page in step.
+ */
+function _picc_discount_clear_ended_sales(): void {
+  $today = \Drupal::service('picc_discount.sale_manager')->today();
+  $last = \Drupal::state()->get('picc_discount.last_sale_check');
+  if ($last === $today) {
+    return;
+  }
+  $query = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('vid', 'sale_type')
+    ->condition('field_sale_ends', $today, '<');
+  if ($last) {
+    $query->condition('field_sale_ends', $last, '>=');
+  }
+  $tags = array_map(fn($tid) => 'taxonomy_term:' . $tid, array_values($query->execute()));
+  if ($tags) {
+    \Drupal\Core\Cache\Cache::invalidateTags($tags);
+  }
+  \Drupal::state()->set('picc_discount.last_sale_check', $today);
 }

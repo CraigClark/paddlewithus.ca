@@ -11,3 +11,4 @@ dependencies:
   - commerce_giftcard:commerce_giftcard
   - symfony_mailer:symfony_mailer
   - drupal:file
+  - picc_discount:picc_discount

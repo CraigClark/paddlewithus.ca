@@ -65,11 +65,11 @@ class Sale extends PromotionOfferBase {
         continue;
       }
 
-      // Convert the percentage to a decimal (50% => 0.50). Registrations are
-      // one participant per order item, so discounting the unit price is the
-      // whole-line discount, matching the family discount offer.
+      // Convert the percentage to a decimal (50% => 0.50). Adjustments apply
+      // to the whole line, so multiply by the quantity. It's 1 for
+      // registrations, but a gift card line can have more.
       $decimal = (string) ($this->saleManager->getPercent($term) / 100);
-      $amount = $unit_price->multiply($decimal);
+      $amount = $unit_price->multiply($decimal)->multiply($order_item->getQuantity());
 
       $order_item->addAdjustment(new Adjustment([
         'type' => 'promotion',

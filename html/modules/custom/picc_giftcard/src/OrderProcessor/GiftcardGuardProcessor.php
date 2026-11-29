@@ -2,8 +2,10 @@
 
 namespace Drupal\picc_giftcard\OrderProcessor;
 
+use Drupal\commerce_order\Adjustment;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\OrderProcessorInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\picc_giftcard\GiftcardOrderHelper;
 
 /**
@@ -12,12 +14,17 @@ use Drupal\picc_giftcard\GiftcardOrderHelper;
  * - Removes disabled gift cards from the order. commerce_giftcard's own
  *   processor doesn't check the status (issue 3620707).
  * - Gift card lines never get promotion discounts, so a $250 card always
- *   costs $250.
+ *   costs $250. The one exception is a sale chosen on the gift card amount
+ *   itself (its Sale field), which picc_discount applies.
  *
  * Gift cards can't pay for gift card lines. That cap is applied after
  * commerce_giftcard, by GiftcardCapProcessor.
  */
 class GiftcardGuardProcessor implements OrderProcessorInterface {
+
+  public function __construct(
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -33,7 +40,7 @@ class GiftcardGuardProcessor implements OrderProcessorInterface {
         $kept = [];
         $removed = FALSE;
         foreach ($item->getAdjustments() as $adjustment) {
-          if ($adjustment->getType() !== 'promotion') {
+          if ($adjustment->getType() !== 'promotion' || $this->isSale($adjustment)) {
             $kept[] = $adjustment;
             continue;
           }
@@ -63,6 +70,17 @@ class GiftcardGuardProcessor implements OrderProcessorInterface {
         $field->removeItem($delta);
       }
     }
+  }
+
+  /**
+   * Whether an adjustment comes from a sale set on the product variation.
+   */
+  protected function isSale(Adjustment $adjustment): bool {
+    if (!$adjustment->getSourceId()) {
+      return FALSE;
+    }
+    $promotion = $this->entityTypeManager->getStorage('commerce_promotion')->load($adjustment->getSourceId());
+    return $promotion && $promotion->getOffer()->getPluginId() === 'picc_sale';
   }
 
 }

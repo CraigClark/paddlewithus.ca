@@ -588,3 +588,12 @@ msgstr "Vous pouvez aussi les imprimer en tout temps à partir de <a href=\":url
 
 msgid "The PDF is also attached. Anyone you forward this email to can print it too."
 msgstr "Le PDF est aussi joint. Toute personne à qui vous transférez ce courriel peut aussi l’imprimer."
+
+msgid "@value card for @price"
+msgstr "Carte de @value pour @price"
+
+msgid "@sale: save @percent%"
+msgstr "@sale : économisez @percent %"
+
+msgid "The sale ends @date, at 11:59 pm."
+msgstr "Le solde prend fin le @date à 23 h 59."

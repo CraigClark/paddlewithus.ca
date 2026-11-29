@@ -19,7 +19,7 @@ Gift cards are built on the contrib module `commerce_giftcard` (2.0.0) plus our 
 ## Data model
 
 - Product type `giftcard`, one product. Its URL alias comes from Pathauto: `/gift-cards/[title]` in English, `/cartes-cadeaux/[title]` in French (patterns `giftcard_en` and `giftcard_fr`). Title and body are translatable.
-- Variation type `giftcard` with the `commerce_giftcard_purchaseable` trait. One variation per amount. Fields: `price`, `commerce_giftcard_amount` (face value, always set it), `commerce_giftcard_type` (`standard`), `field_capacity` (stock).
+- Variation type `giftcard` with the `commerce_giftcard_purchaseable` trait. One variation per amount. Fields: `price`, `commerce_giftcard_amount` (hidden, copied from the price), `commerce_giftcard_type` (`standard`), `field_capacity` (stock).
 - Order item type `giftcard_purchase`: `field_recipient_name`, `field_from_name`, `field_giftcard_message`.
 - Gift card type `standard` (12-character codes), with the same 3 fields.
 - Club notification `notify_picc` now fires for `activity` and `giftcard` variations.
@@ -75,6 +75,17 @@ From `bug-report-giftcards.md` in Craig's notes. Summary of what changed and whe
 - **Cart.** The Name column shows "For Sam" on gift card lines (`picc_giftcard_preprocess_views_view_table()`; the cart view is built on the order, so the order item comes from the Item field's relationship). The 24-hour hold note is hidden for gift-card-only carts.
 - **Admin list.** Search cleans the code and matches "contains" (`picc_giftcard_views_pre_build()`). Codes show with dashes.
 - **Other:** plain-text order line titles (no `&#039;`), the order summary label is translated when shown, emoji are stripped from the PDF only, disabled cards show as turned off on the account tab, the send log records the address, generated cards are owned by whoever generated them, the complete page mentions the email, and "Gift cards" is in the My account menu (`/user/gift-cards`).
+
+## Sales
+
+Commerce products aren't revisionable, so content moderation and Scheduled Transitions can't be used. Gift card amounts use `picc_discount`'s sales instead: `field_sale_type` on the variation points to a `sale_type` term with a percentage and last day.
+
+- A card is always worth its price. `commerce_giftcard_amount` is hidden on the form and copied from the price on presave. If it were empty, commerce_giftcard would use the discounted price.
+- `GiftcardGuardProcessor` keeps a promotion adjustment only if its promotion uses the `picc_sale` offer. It strips all the others.
+- The extra field `picc_giftcard_sale` on the product display shows the sale prices. It and the add to cart form expire with the sale (max-age).
+- The anonymous page cache ignores max-age, so `_picc_discount_clear_ended_sales()` invalidates the term's cache tag on the first cron run after a sale ends.
+- The "Sessions registered at a sale price are non-refundable" notice (`picc_ext`) ignores gift card lines.
+- Orders refresh at most every 300 seconds, so a cart open at midnight can keep the sale price for up to 5 minutes.
 
 ## Complimentary cards
 
@@ -141,7 +152,7 @@ Kernel tests in `tests/src/Kernel` (no browser):
 
 - `GiftcardKernelTestBase` imports the gift card types, the `giftcard_purchase` order item type, the `giftcard` product and variation types and the card fields straight from `config/sync`. The tests use the real config, so a config change that breaks the code breaks a test.
 - The test module `tests/modules/picc_giftcard_test` lets completed orders be cancelled, like `picc_registration` does on the site. It also swaps the mailer for `RecordingMailer`, which records each gift card email. The order subscriber catches mail errors, so without it a broken send would pass silently.
-- `GiftcardOrderTest`: cards don't pay for gift card lines (one card, two cards, gift-card-only orders). Disabled cards drop off. Promotions are removed from gift card lines. Placing an order makes the cards, copies To, From and the message, sends one email and renames "Used on order" to the order number. A sale price below the card value still gives the full value. Cancelling returns card money once, even if run twice, and turns off the cards the order bought with one history line.
+- `GiftcardOrderTest`: cards don't pay for gift card lines (one card, two cards, gift-card-only orders). Disabled cards drop off. Promotions are removed from gift card lines. Placing an order makes the cards, copies To, From and the message, sends one email and renames "Used on order" to the order number. A card's value follows its price. A card bought on sale still gets the full value. A sale applies on its last day and not the day after, and other promotions are still removed. Cancelling returns card money once, even if run twice, and turns off the cards the order bought with one history line.
 - `GiftcardAuditTrailTest`: commerce managers can't delete cards or change or delete transactions. A type in use can't be deleted. Transactions record the logged-in user. Hand-made cards get an "Issued" transaction, with the reason for Complimentary cards. Card edits are logged as $0 transactions. Codes are cleaned on save. Add transaction finds a card by its code with dashes.
 - `GiftcardCardTest`: the signed print token only works for its card and stops working when the code changes. The HTML and PDF build in English and French with no graphic. Complimentary can't be put on sale.
 

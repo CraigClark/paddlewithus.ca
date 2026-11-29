@@ -39,3 +39,26 @@ function picc_giftcard_uninstall(): void {
     GiftcardCardBuilder::STATE_CONTACT,
   ]);
 }
+
+/**
+ * Set gift card prices to what the card is worth.
+ *
+ * Discounts now come from a sale, not from a price below the card's value.
+ */
+function picc_giftcard_update_10001() {
+  $storage = \Drupal::entityTypeManager()->getStorage('commerce_product_variation');
+  $ids = $storage->getQuery()->accessCheck(FALSE)->condition('type', 'giftcard')->execute();
+  $changed = [];
+  foreach ($storage->loadMultiple($ids) as $variation) {
+    if ($variation->get('commerce_giftcard_amount')->isEmpty()) {
+      continue;
+    }
+    $value = $variation->get('commerce_giftcard_amount')->first()->toPrice();
+    if (!$variation->getPrice() || !$variation->getPrice()->equals($value)) {
+      // The presave hook copies the price into the amount, so set the price.
+      $changed[] = $variation->label() . ': ' . $variation->getPrice() . ' to ' . $value;
+      $variation->setPrice($value)->save();
+    }
+  }
+  return $changed ? t('Prices changed: @list.', ['@list' => implode(', ', $changed)]) : t('No prices to change.');
+}

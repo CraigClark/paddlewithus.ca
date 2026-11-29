@@ -144,7 +144,11 @@ function picc_ext_form_alter(&$form, FormStateInterface $form_state, $form_id)
     $form_object = $form_state->getFormObject();
     if ($form_object instanceof \Drupal\commerce_checkout\Plugin\Commerce\CheckoutFlow\CheckoutFlowInterface) {
         $order = $form_object->getOrder();
-        if ($order && \Drupal::service("picc_discount.sale_manager")->orderHasSaleItem($order)) {
+        // Gift cards on sale aren't sessions, so they don't count here.
+        $sale_sessions = $order ? array_filter($order->getItems(), fn($item) => $item->bundle() !== "giftcard_purchase"
+            && $item->getPurchasedEntity()
+            && \Drupal::service("picc_discount.sale_manager")->getVariationSale($item->getPurchasedEntity())) : [];
+        if ($sale_sessions) {
             $form["picc_sale_no_refund"] = [
                 "#type" => "container",
                 "#weight" => -100,

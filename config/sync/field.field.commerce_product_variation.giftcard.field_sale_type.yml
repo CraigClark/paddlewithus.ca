@@ -1,0 +1,29 @@
+uuid: 2880b65d-b530-4235-a660-afe8a4c5b884
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_variation_type.giftcard
+    - field.storage.commerce_product_variation.field_sale_type
+    - taxonomy.vocabulary.sale_type
+id: commerce_product_variation.giftcard.field_sale_type
+field_name: field_sale_type
+entity_type: commerce_product_variation
+bundle: giftcard
+label: Sale
+description: 'Put this amount on sale by choosing a sale. The sale sets the discount and last day, and stops by itself. Keep the price at the full price. Leave empty for no sale.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:filter_existing_terms'
+  handler_settings:
+    target_bundles:
+      sale_type: sale_type
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

@@ -30,6 +30,10 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
    */
   protected static $modules = [
     'file',
+    'text',
+    'taxonomy',
+    'commerce_promotion',
+    'picc_discount',
     'commerce_giftcard',
     'picc_giftcard',
     'picc_giftcard_test',
@@ -67,6 +71,13 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
     'field.storage.commerce_product_variation.commerce_giftcard_type',
     'field.field.commerce_product_variation.giftcard.commerce_giftcard_amount',
     'field.field.commerce_product_variation.giftcard.commerce_giftcard_type',
+    'taxonomy.vocabulary.sale_type',
+    'field.storage.taxonomy_term.field_discount_percent',
+    'field.storage.taxonomy_term.field_sale_ends',
+    'field.field.taxonomy_term.sale_type.field_discount_percent',
+    'field.field.taxonomy_term.sale_type.field_sale_ends',
+    'field.storage.commerce_product_variation.field_sale_type',
+    'field.field.commerce_product_variation.giftcard.field_sale_type',
   ];
 
   /**
@@ -94,6 +105,10 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
     $this->installEntitySchema('commerce_giftcard');
     $this->installEntitySchema('commerce_giftcard_transaction');
     $this->installSchema('file', ['file_usage']);
+    $this->installEntitySchema('taxonomy_term');
+    $this->installEntitySchema('commerce_promotion');
+    $this->installEntitySchema('commerce_promotion_coupon');
+    $this->installSchema('commerce_promotion', ['commerce_promotion_usage']);
     $this->importSiteConfig(static::SITE_CONFIG);
 
     // User 1 bypasses access checks, so use it up first.
@@ -139,13 +154,12 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
   /**
    * Creates a gift card amount for sale.
    */
-  protected function createGiftcardVariation(string $price, ?string $amount = NULL, string $type = 'standard'): ProductVariationInterface {
+  protected function createGiftcardVariation(string $price, string $type = 'standard'): ProductVariationInterface {
     $variation = ProductVariation::create([
       'type' => 'giftcard',
       'sku' => $this->randomMachineName(),
       'title' => 'Gift card',
       'price' => new Price($price, 'USD'),
-      'commerce_giftcard_amount' => new Price($amount ?? $price, 'USD'),
       'commerce_giftcard_type' => $type,
       'status' => TRUE,
     ]);
@@ -228,6 +242,10 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
    * Refreshes and saves a draft order, like the cart does.
    */
   protected function refresh(OrderInterface $order): OrderInterface {
+    // Start clean, like a new page load. Loaded entities keep the entities
+    // they reference in memory.
+    $this->container->get('entity.memory_cache')->deleteAll();
+    $order = $this->reloadEntity($order);
     $order->setRefreshState(OrderInterface::REFRESH_ON_SAVE);
     $order->save();
     return $this->reloadEntity($order);

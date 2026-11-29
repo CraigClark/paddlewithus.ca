@@ -1,6 +1,7 @@
 services:
   picc_giftcard.order_processor:
     class: Drupal\picc_giftcard\OrderProcessor\GiftcardGuardProcessor
+    arguments: ['@entity_type.manager']
     tags:
       # Runs after promotions and before commerce_giftcard's own processor
       # (priority -1000), so it can clean up what that processor sees.

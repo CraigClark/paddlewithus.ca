@@ -183,6 +183,7 @@ function picc_giftcard_form_commerce_order_item_add_to_cart_form_alter(array &$f
     return;
   }
   $form['#cache']['contexts'][] = 'user.roles:anonymous';
+  _picc_giftcard_sale_cache($form, $item->getPurchasedEntity()?->getProduct());
   $form['#attached']['library'][] = 'picc_giftcard/giftcard';
 
   // "You pay $225.00" under the amount, only when the price is lower than the
@@ -193,7 +194,7 @@ function picc_giftcard_form_commerce_order_item_add_to_cart_form_alter(array &$f
   $variation = $variation_id ? \Drupal::entityTypeManager()->getStorage('commerce_product_variation')->load($variation_id) : $item->getPurchasedEntity();
   if ($variation && $variation->hasField('commerce_giftcard_amount') && !$variation->get('commerce_giftcard_amount')->isEmpty() && $variation->getPrice()) {
     $value = $variation->get('commerce_giftcard_amount')->first()->toPrice();
-    $price = $variation->getPrice();
+    $price = _picc_giftcard_sale_price($variation) ?? $variation->getPrice();
     if ($value->getCurrencyCode() === $price->getCurrencyCode() && !$value->equals($price)) {
       $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
       $form['picc_you_pay'] = [
@@ -989,9 +990,8 @@ function picc_giftcard_form_commerce_product_variation_form_alter(array &$form, 
   if ($variation->bundle() !== 'giftcard') {
     return;
   }
-  if (isset($form['commerce_giftcard_amount']['widget'][0])) {
-    $form['commerce_giftcard_amount']['widget'][0]['#required'] = TRUE;
-    $form['commerce_giftcard_amount']['widget'][0]['#description'] = t('What the card is worth. Can be more than the price, for a sale.');
+  if (isset($form['price']['widget'][0])) {
+    $form['price']['widget'][0]['#description'] = t('What the card is worth, and what it costs when there’s no sale. For a sale, leave this alone and choose a sale below.');
   }
   $form['#validate'][] = '_picc_giftcard_variation_validate';
 }
@@ -1001,15 +1001,8 @@ function picc_giftcard_form_commerce_product_variation_form_alter(array &$form, 
  */
 function _picc_giftcard_variation_validate(array &$form, FormStateInterface $form_state): void {
   $price = $form_state->getValue(['price', 0, 'number']);
-  $value = $form_state->getValue(['commerce_giftcard_amount', 0, 'number']);
   if ($price === NULL || $price === '' || (float) $price <= 0) {
     $form_state->setErrorByName('price', t('Gift cards need a price above $0. To give a card away, use a Complimentary card instead.'));
-  }
-  if ($value === NULL || $value === '' || (float) $value <= 0) {
-    $form_state->setErrorByName('commerce_giftcard_amount', t('Enter what the card is worth.'));
-  }
-  elseif ($price !== NULL && $price !== '' && (float) $price > (float) $value) {
-    \Drupal::messenger()->addWarning(t('The price is more than the card is worth. Buyers would pay more than they get. Check the amounts.'));
   }
 }
 
@@ -1075,6 +1068,101 @@ function picc_giftcard_preprocess_commerce_order_total_summary(array &$variables
 }
 
 /**
+ * A gift card amount's price during its sale, or NULL when it isn't on sale.
+ */
+function _picc_giftcard_sale_price($variation): ?\Drupal\commerce_price\Price {
+  $manager = \Drupal::service('picc_discount.sale_manager');
+  $term = $manager->getVariationSale($variation);
+  if (!$term || !$variation->getPrice()) {
+    return NULL;
+  }
+  $price = $variation->getPrice();
+  return $price->subtract($price->multiply((string) ($manager->getPercent($term) / 100)));
+}
+
+/**
+ * Makes a render array expire when the product's next sale ends.
+ */
+function _picc_giftcard_sale_cache(array &$build, $product): void {
+  if (!$product) {
+    return;
+  }
+  $manager = \Drupal::service('picc_discount.sale_manager');
+  $metadata = \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($build)
+    ->addCacheableDependency($product);
+  foreach ($product->getVariations() as $variation) {
+    $metadata->addCacheableDependency($variation);
+    if ($variation->hasField('field_sale_type') && ($term = $variation->get('field_sale_type')->entity)) {
+      $metadata->addCacheableDependency($term);
+      if ($manager->getVariationSale($variation)) {
+        $metadata->mergeCacheMaxAge($manager->secondsUntilSaleEnd($term) + 1);
+      }
+    }
+  }
+  $metadata->applyTo($build);
+}
+
+/**
+ * Implements hook_entity_extra_field_info().
+ */
+function picc_giftcard_entity_extra_field_info(): array {
+  $extra['commerce_product']['giftcard']['display']['picc_giftcard_sale'] = [
+    'label' => t('Sale prices'),
+    'description' => t('The sale name, prices and end date. Only shows during a sale.'),
+    'weight' => 9,
+    'visible' => TRUE,
+  ];
+  return $extra;
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_view() for commerce_product.
+ *
+ * Shows the sale prices. Everything comes from the Sale term on each amount,
+ * so it disappears when the sale ends.
+ */
+function picc_giftcard_commerce_product_view(array &$build, EntityInterface $product, \Drupal\Core\Entity\Display\EntityViewDisplayInterface $display): void {
+  if ($product->bundle() !== 'giftcard' || !$display->getComponent('picc_giftcard_sale')) {
+    return;
+  }
+  _picc_giftcard_sale_cache($build, $product);
+  $sale = \Drupal::service('picc_discount.sale_manager')->getProductSale($product);
+  if (!$sale) {
+    return;
+  }
+  $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
+  $builder = \Drupal::service('picc_giftcard.card_builder');
+  $items = [];
+  foreach ($product->getVariations() as $variation) {
+    // Only list the amounts that are on sale.
+    $sale_price = _picc_giftcard_sale_price($variation);
+    if (!$variation->isPublished() || !$sale_price || $variation->get('commerce_giftcard_amount')->isEmpty()) {
+      continue;
+    }
+    $value = $variation->get('commerce_giftcard_amount')->first()->toPrice();
+    $items[] = t('@value card for @price', [
+      '@value' => $builder->formatAmount($value, $langcode),
+      '@price' => $builder->formatAmount($sale_price, $langcode),
+    ]);
+  }
+  $build['picc_giftcard_sale'] = [
+    '#type' => 'container',
+    '#attributes' => ['class' => ['picc-giftcard-sale', 'prose']],
+    'title' => [
+      '#type' => 'html_tag',
+      '#tag' => 'h2',
+      '#value' => t('@sale: save @percent%', ['@sale' => $sale['label'], '@percent' => $sale['percent']]),
+    ],
+    'prices' => ['#theme' => 'item_list', '#items' => $items],
+    'ends' => [
+      '#type' => 'html_tag',
+      '#tag' => 'p',
+      '#value' => t('The sale ends @date, at 11:59 pm.', ['@date' => $sale['ends_formatted']]),
+    ],
+  ];
+}
+
+/**
  * Implements hook_entity_reference_selection_alter().
  *
  * Lets Add transaction find a card by its code typed with dashes.
@@ -1082,5 +1170,18 @@ function picc_giftcard_preprocess_commerce_order_total_summary(array &$variables
 function picc_giftcard_entity_reference_selection_alter(array &$definitions): void {
   if (isset($definitions['default:commerce_giftcard'])) {
     $definitions['default:commerce_giftcard']['class'] = \Drupal\picc_giftcard\Plugin\EntityReferenceSelection\GiftcardSelection::class;
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for commerce_product_variation.
+ *
+ * A card is always worth its price. commerce_giftcard falls back to the
+ * discounted price when its amount field is empty, so a card bought on sale
+ * would be worth less. The field is hidden on the form and filled in here.
+ */
+function picc_giftcard_commerce_product_variation_presave(EntityInterface $variation): void {
+  if ($variation->bundle() === 'giftcard' && $variation->hasField('commerce_giftcard_amount') && $variation->getPrice()) {
+    $variation->set('commerce_giftcard_amount', $variation->getPrice());
   }
 }

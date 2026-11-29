@@ -19,14 +19,25 @@ Each amount is a variation of the Gift cards product.
 1. Go to **Commerce > Products**, find **Gift cards** and select **Variations**.
 2. To add an amount, select **Add variation**:
    - **Title**: for example "$100 gift card". This is what buyers see in the Amount list.
-   - **Price**: what the buyer pays, for example 100.
-   - **Gift card amount**: the value of the card. Always fill this in. It can be higher than the price for a sale (for example price 225, amount 250). When they differ, the page shows "You pay $225.00" under the amount.
+   - **Price**: what the card is worth, for example 100. It's also what the buyer pays when there's no sale.
    - **Gift card type**: Standard. Only types that can be sold are listed.
+   - **Sale**: leave empty, or choose a sale.
    - **Number available**: how many to sell. Enter the number to add, not the total.
 3. To stop selling an amount, uncheck **Published** on that variation. Cards already sold keep working.
 4. To pause all gift card sales, unpublish the Gift cards product.
 
 When an amount sells out, its button changes to "Out of stock". Add more with **Number available**.
+
+## Running a sale
+
+A sale starts when you choose it and stops by itself. Prices don't need to be changed back.
+
+1. Go to **Structure > Taxonomy > Sale type** and add a term: the sale's name (buyers see it), **Discount (%)** and **Sale ends**, the last day. Translate the name with the **Translate** tab.
+2. Edit each gift card amount that's on sale and choose the sale under **Sale**. Leave **Price** alone. The site takes the discount off.
+
+The page lists the amounts on sale, their sale prices and the end date, in both languages. The sale runs through 11:59 pm on the last day. Cards still in a cart after that go back to full price within about 5 minutes. The sale prices leave the page the next time it's loaded after cron runs. The card is always worth its full amount. Other discounts and promotion codes never apply to gift cards.
+
+Anything about the sale that you typed into the page's title, summary or body has to be edited by hand.
 
 ## Looking up a card
 

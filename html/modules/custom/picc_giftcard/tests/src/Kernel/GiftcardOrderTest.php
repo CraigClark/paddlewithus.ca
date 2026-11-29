@@ -5,8 +5,10 @@ namespace Drupal\Tests\picc_giftcard\Kernel;
 use Drupal\commerce_order\Adjustment;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_price\Price;
+use Drupal\commerce_promotion\Entity\Promotion;
 use Drupal\picc_giftcard\OrderProcessor\GiftcardGuardProcessor;
 use PHPUnit\Framework\Attributes\Group;
+use Drupal\taxonomy\Entity\Term;
 use Drupal\state_machine\Event\WorkflowTransitionEvent;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -107,7 +109,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $order = $this->createOrder([]);
     $order->setItems([$giftcard_item, $program_item]);
 
-    (new GiftcardGuardProcessor())->process($order);
+    (new GiftcardGuardProcessor($this->container->get('entity_type.manager')))->process($order);
 
     [$giftcard_item, $program_item] = $order->getItems();
     $this->assertEquals(new Price('100', 'USD'), $giftcard_item->getUnitPrice());
@@ -150,18 +152,79 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
   }
 
   /**
-   * A card sold below its value still carries the full value.
+   * A card's value always follows its price.
    */
-  public function testSaleCardGetsFullValue(): void {
-    $variation = $this->createGiftcardVariation('225', '250');
-    $order = $this->createOrder([$this->createGiftcardItem($variation)]);
-    $this->assertEquals(new Price('225', 'USD'), $order->getTotalPrice());
+  public function testValueFollowsPrice(): void {
+    $variation = $this->createGiftcardVariation('225');
+    $this->assertEquals(new Price('225', 'USD'), $variation->get('commerce_giftcard_amount')->first()->toPrice());
+    $variation->setPrice(new Price('250', 'USD'))->save();
+    $this->assertEquals(new Price('250', 'USD'), $this->reloadEntity($variation)->get('commerce_giftcard_amount')->first()->toPrice());
+  }
+
+  /**
+   * The update raises an old sale price to the card's value.
+   */
+  public function testUpdateOldSalePrices(): void {
+    $variation = $this->createGiftcardVariation('225');
+    // The way amounts were set up before: price 225, worth 250. Written
+    // straight to the database, because saving would line them up.
+    $table = $this->container->get('entity_type.manager')->getStorage('commerce_product_variation')->getTableMapping()->getFieldTableName('commerce_giftcard_amount');
+    $column = $this->container->get('entity_type.manager')->getStorage('commerce_product_variation')->getTableMapping()->getFieldColumnName($variation->getFieldDefinition('commerce_giftcard_amount')->getFieldStorageDefinition(), 'number');
+    $this->container->get('database')->update($table)->fields([$column => '250'])->execute();
+    $this->container->get('entity_type.manager')->getStorage('commerce_product_variation')->resetCache();
+
+    $this->container->get('module_handler')->loadInclude('picc_giftcard', 'install');
+    picc_giftcard_update_10001();
+    $variation = $this->reloadEntity($variation);
+    $this->assertEquals(new Price('250', 'USD'), $variation->getPrice());
+    $this->assertEquals(new Price('250', 'USD'), $variation->get('commerce_giftcard_amount')->first()->toPrice());
+  }
+
+  /**
+   * A sale on a gift card amount works until its last day, then stops.
+   *
+   * Every other promotion is still removed from the gift card line, and the
+   * card carries its full value.
+   */
+  public function testSaleStartsAndEnds(): void {
+    foreach (['picc_sale' => [], 'order_percentage_off' => ['percentage' => '0.5']] as $plugin => $configuration) {
+      Promotion::create([
+        'name' => $plugin,
+        'order_types' => ['default'],
+        'stores' => [$this->store],
+        'status' => TRUE,
+        'compatibility' => 'any',
+        'start_date' => '2024-01-01T00:00:00',
+        'offer' => ['target_plugin_id' => $plugin, 'target_plugin_configuration' => $configuration],
+      ])->save();
+    }
+    $manager = $this->container->get('picc_discount.sale_manager');
+    $term = Term::create([
+      'vid' => 'sale_type',
+      'name' => 'Holiday sale',
+      'field_discount_percent' => 10,
+      'field_sale_ends' => $manager->today(),
+    ]);
+    $term->save();
+    $variation = $this->createGiftcardVariation('250');
+    $variation->set('field_sale_type', $term)->save();
+    $order = $this->createOrder([$this->createGiftcardItem($variation, 2)]);
+
+    // On the last day: 2 cards at $225. The 50% promotion doesn't apply.
+    $this->assertEquals(new Price('450', 'USD'), $order->getTotalPrice());
+
+    // The day after, a card still in a cart goes back to full price.
+    $term->set('field_sale_ends', date('Y-m-d', strtotime($manager->today() . ' -1 day')))->save();
+    $order = $this->refresh($order);
+    $this->assertEquals(new Price('500', 'USD'), $order->getTotalPrice());
+
+    // Bought on sale, the card is still worth $250.
+    $term->set('field_sale_ends', $manager->today())->save();
+    $order = $this->refresh($order);
+    $this->assertEquals(new Price('450', 'USD'), $order->getTotalPrice());
     $order->getState()->applyTransitionById('place');
     $order->save();
-
-    $bought = $this->boughtCards($order);
-    $this->assertCount(1, $bought);
-    $this->assertEquals(new Price('250', 'USD'), $bought[0]->getBalance());
+    $this->assertEquals(new Price('250', 'USD'), $this->boughtCards($order)[0]->getBalance());
   }
 
   /**

@@ -21,6 +21,11 @@ content:
     third_party_settings: {  }
     weight: 0
     region: content
+  picc_giftcard_sale:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 9
+    region: content
   title:
     type: string
     label: hidden

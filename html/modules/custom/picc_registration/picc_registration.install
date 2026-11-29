@@ -285,3 +285,11 @@ function picc_registration_update_10022() {
   _picc_registration_import_translations();
   return 'Re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-import module translations (gift card sale prices).
+ */
+function picc_registration_update_10023() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}

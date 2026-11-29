@@ -7,6 +7,7 @@ dependencies:
     - field.field.commerce_product_variation.giftcard.commerce_giftcard_amount
     - field.field.commerce_product_variation.giftcard.commerce_giftcard_type
     - field.field.commerce_product_variation.giftcard.field_capacity
+    - field.field.commerce_product_variation.giftcard.field_sale_type
 id: commerce_product_variation.giftcard.default
 targetEntityType: commerce_product_variation
 bundle: giftcard
@@ -17,6 +18,7 @@ hidden:
   commerce_giftcard_type: true
   commerce_variation_cart_form: true
   field_capacity: true
+  field_sale_type: true
   langcode: true
   list_price: true
   price: true
