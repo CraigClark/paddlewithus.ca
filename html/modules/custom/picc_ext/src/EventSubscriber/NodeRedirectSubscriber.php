@@ -6,10 +6,10 @@ namespace Drupal\picc_ext\EventSubscriber;
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Routing\AdminContext;
+use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\node\NodeInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -75,13 +75,14 @@ final class NodeRedirectSubscriber implements EventSubscriberInterface {
 
     $target = $url->toString(TRUE);
 
-    $response = new RedirectResponse($target->getGeneratedUrl(), 301);
+    $response = new TrustedRedirectResponse($target->getGeneratedUrl(), 301);
 
     $cacheability = (new CacheableMetadata())
       ->addCacheContexts(['user.permissions'])
       ->addCacheTags($node->getCacheTags());
 
-    $cacheability->applyTo($response);
+    $response->addCacheableDependency($target);
+    $response->addCacheableDependency($cacheability);
 
     $event->setResponse($response);
   }
