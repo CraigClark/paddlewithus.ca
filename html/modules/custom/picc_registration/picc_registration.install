@@ -293,3 +293,11 @@ function picc_registration_update_10023() {
   _picc_registration_import_translations();
   return 'Re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-import module translations (gift card sale end date wording).
+ */
+function picc_registration_update_10024() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}

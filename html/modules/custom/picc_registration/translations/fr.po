@@ -596,4 +596,4 @@ msgid "@sale: save @percent%"
 msgstr "@sale : économisez @percent %"
 
 msgid "The sale ends @date, at 11:59 pm."
-msgstr "Le solde prend fin le @date à 23 h 59."
+msgstr "La promotion prend fin le @date à 23 h 59."
