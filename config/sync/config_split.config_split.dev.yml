@@ -1,6 +1,6 @@
 uuid: 7455f1a1-c26a-4fc0-bd12-9b0fd0d22fcc
 langcode: en
-status: true
+status: false
 dependencies: {  }
 id: dev
 label: dev
@@ -10,7 +10,8 @@ stackable: false
 no_patching: false
 storage: folder
 folder: ../config/dev
-module: {  }
+module:
+  stage_file_proxy: 0
 theme: {  }
 complete_list:
   - commerce_payment.commerce_payment_gateway.stripe_test
