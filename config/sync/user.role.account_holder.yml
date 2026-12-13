@@ -15,6 +15,4 @@ permissions:
   - 'create participant profile'
   - 'update own participant profile'
   - 'view field_evaluation_date'
-  - 'view field_passed_swim_test'
-  - 'view own field_passed_swim_test'
   - 'view own participant profile'
