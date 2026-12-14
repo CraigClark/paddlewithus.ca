@@ -36,11 +36,11 @@ class PiccBrevoCommands extends DrushCommands {
     if ($result['recreated']) {
       $this->io()->success('Deleted and created again: ' . implode(', ', $result['recreated']));
     }
-    foreach ($result['wrong_type'] as $name => $type) {
-      $this->io()->warning("$name is type $type in Brevo, not the type this module needs. Run with --recreate=$name to fix it. That wipes $name on every contact.");
+    foreach ($result['wrong_type'] as $name => $problem) {
+      $this->io()->warning("$name in Brevo doesn't match this module ($problem). Run with --recreate=$name to fix it. That wipes $name on every contact.");
     }
     if (!array_filter($result)) {
-      $this->io()->success('All attributes exist with the right types.');
+      $this->io()->success('All attributes exist and match this module.');
     }
   }
 

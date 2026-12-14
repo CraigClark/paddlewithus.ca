@@ -132,7 +132,7 @@ class ContactSyncTest extends KernelTestBase {
           && $a['CONSENT_SOURCE'] === 'newsletter_form'
           && $a['CONSENT_TEXT'] === 'Yes, I agree.'
           && $a['LANGUAGE'] === 'fr'
-          && $a['INTERESTS'] === ['camps']
+          && $a['INTERESTS'] === ['Camps']
           && preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['CONSENT_DATE']);
       }));
     $this->assertSame(ContactSync::CREATED, $this->sync()->addWithExpressConsent($this->contact()));
@@ -154,10 +154,10 @@ class ContactSyncTest extends KernelTestBase {
    * An existing contact keeps old interests and gains new ones.
    */
   public function testUpdatesExistingContact(): void {
-    $this->inBrevo(FALSE, ['club_news', 'not_a_real_interest']);
+    $this->inBrevo(FALSE, ['Club news', 'Not a real interest']);
     $this->api->expects($this->once())->method('updateContact')
       ->with($this->callback(function (UpdateContact $body) {
-        return $body->getAttributes()['INTERESTS'] === ['camps', 'club_news']
+        return $body->getAttributes()['INTERESTS'] === ['Camps', 'Club news']
           && $body->getListIds() === [11, 22]
           && $body->getEmailBlacklisted() === NULL;
       }), 'parent@example.com', 'email_id');
@@ -241,6 +241,18 @@ class ContactSyncTest extends KernelTestBase {
 
     $requirements = $this->container->get('module_handler')->invoke('picc_brevo', 'runtime_requirements');
     $this->assertArrayHasKey('picc_brevo', $requirements);
+  }
+
+  /**
+   * Interest keys and Brevo values map both ways.
+   */
+  public function testInterestMapping(): void {
+    $sync = $this->sync();
+    $this->assertSame(['Fundraising and events', 'Club news'], $sync->toBrevoInterests(['club_news', 'fundraising_events']));
+    // Readable values, old keys and a comma string all map back to keys.
+    $this->assertSame(['volunteering', 'camps'], $sync->interestKeysFromBrevo(['Volunteering', 'camps', 'Unknown']));
+    $this->assertSame(['club_news', 'camps'], $sync->interestKeysFromBrevo('Club news,Camps'));
+    $this->assertSame([], $sync->interestKeysFromBrevo(NULL));
   }
 
 }

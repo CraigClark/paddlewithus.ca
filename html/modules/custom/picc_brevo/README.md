@@ -98,7 +98,7 @@ The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language
 | Attribute | Type | Value |
 |---|---|---|
 | `LANGUAGE` | text | en or fr |
-| `INTERESTS` | multiple-choice | Interest keys (camps, volunteering, fundraising_events, club_news), merged over time. Unknown keys are dropped with a warning. |
+| `INTERESTS` | multiple-choice | Readable values: Camps, Volunteering, Fundraising and events, Club news. Merged over time. |
 | `CONSENT_TYPE` | text | express or implied |
 | `CONSENT_SOURCE` | text | newsletter_form, volunteer_form, checkout, registration, drush_test |
 | `CONSENT_DATE` | date | When consent was given |
@@ -109,7 +109,9 @@ The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language
 
 - `drush picc-brevo:attributes` creates any missing attributes and reports any with the wrong type. Run it once per Brevo account. `--recreate=NAME` deletes and recreates an attribute whose type is wrong, which wipes that value on every contact.
 
-To add an interest: add it to the newsletter webform, to `ContactSync::INTEREST_OPTIONS`, and to the INTERESTS attribute's options in Brevo.
+Interests: Drupal keeps the webform keys (camps, volunteering, fundraising_events, club_news). Brevo stores readable values, because a multiple-choice attribute has no separate label and Brevo's preferences form shows the value as the checkbox text. `ContactSync::INTEREST_OPTIONS` maps key to value. `toBrevoInterests()` and `interestKeysFromBrevo()` convert both ways, and reading back also accepts old key values. An unknown key is dropped with a warning.
+
+To add an interest, add it to the newsletter webform and to `INTEREST_OPTIONS`, then run `drush picc-brevo:attributes --recreate=INTERESTS`. The check compares options as well as type. Recreating wipes interests on every contact, and the preferences forms in Brevo need the field added back. So add interests rarely, and never edit the options in the Brevo UI.
 
 The SDK's `getAttributes()` can't read a multiple-choice attribute (brevo-php 2.0.14 rejects the type), so `ContactSync` reads the attribute list with a plain request through Drupal's HTTP client.
 - `drush picc-brevo:lists` lists Brevo lists and their IDs.

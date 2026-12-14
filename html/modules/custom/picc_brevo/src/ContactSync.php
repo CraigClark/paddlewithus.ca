@@ -48,14 +48,25 @@ class ContactSync {
   ];
 
   /**
-   * Options for the INTERESTS multiple-choice attribute.
+   * Interests: webform key => value stored in Brevo.
    *
-   * The same keys as the newsletter_signup webform's interests element. Keep
-   * them in step: a value Brevo doesn't know is dropped with a warning. To
-   * add one, add it here and to the webform, then add it to the attribute
-   * in Brevo.
+   * Drupal uses the keys of the newsletter_signup webform's interests
+   * element. Brevo stores the readable value, because a multiple-choice
+   * attribute has no separate label and its preferences form shows the
+   * value as the checkbox text. The values match the webform's English
+   * labels.
+   *
+   * A key not listed here is dropped with a warning. To add an interest,
+   * add it here and to the webform, then run drush picc-brevo:attributes.
+   * Renaming a value needs --recreate=INTERESTS, which wipes interests on
+   * every contact.
    */
-  const INTEREST_OPTIONS = ['camps', 'volunteering', 'fundraising_events', 'club_news'];
+  const INTEREST_OPTIONS = [
+    'camps' => 'Camps',
+    'volunteering' => 'Volunteering',
+    'fundraising_events' => 'Fundraising and events',
+    'club_news' => 'Club news',
+  ];
 
   /**
    * Result codes.
@@ -223,7 +234,7 @@ class ContactSync {
 
     if ($existing === NULL) {
       if ($interests) {
-        $attributes['INTERESTS'] = $interests;
+        $attributes['INTERESTS'] = $this->toBrevoInterests($interests);
       }
       $api->createContact(new CreateContact([
         'email' => $email,
@@ -244,11 +255,10 @@ class ContactSync {
       return self::BLOCKLISTED;
     }
 
-    $old = $existing['attributes']['INTERESTS'] ?? [];
-    $old = is_array($old) ? $old : explode(',', (string) $old);
+    $old = $this->interestKeysFromBrevo($existing['attributes']['INTERESTS'] ?? []);
     $merged = $this->knownInterests(array_merge($old, $interests));
     if ($merged) {
-      $attributes['INTERESTS'] = $merged;
+      $attributes['INTERESTS'] = $this->toBrevoInterests($merged);
     }
     $api->updateContact(new UpdateContact([
       'attributes' => $attributes,
@@ -260,15 +270,44 @@ class ContactSync {
   }
 
   /**
-   * Keeps only interest keys Brevo knows, in a stable order.
+   * Keeps only known interest keys, in the order of INTEREST_OPTIONS.
    */
-  protected function knownInterests(array $interests): array {
-    $interests = array_unique(array_filter(array_map('trim', $interests)));
-    $unknown = array_diff($interests, self::INTEREST_OPTIONS);
+  protected function knownInterests(array $keys): array {
+    $keys = array_unique(array_filter(array_map('trim', $keys)));
+    $unknown = array_diff($keys, array_keys(self::INTEREST_OPTIONS));
     if ($unknown) {
-      $this->logger->warning('Dropped interests Brevo does not know: @list. Add them to ContactSync::INTEREST_OPTIONS and the INTERESTS attribute.', ['@list' => implode(', ', $unknown)]);
+      $this->logger->warning('Dropped interests Brevo does not know: @list. Add them to ContactSync::INTEREST_OPTIONS.', ['@list' => implode(', ', $unknown)]);
     }
-    return array_values(array_intersect(self::INTEREST_OPTIONS, $interests));
+    return array_values(array_intersect(array_keys(self::INTEREST_OPTIONS), $keys));
+  }
+
+  /**
+   * Interest keys to the values Brevo stores.
+   */
+  public function toBrevoInterests(array $keys): array {
+    return array_values(array_intersect_key(self::INTEREST_OPTIONS, array_flip($keys)));
+  }
+
+  /**
+   * Values read from Brevo back to interest keys.
+   *
+   * Accepts the readable values, or keys from before the values were
+   * readable. Anything else is ignored.
+   */
+  public function interestKeysFromBrevo(array|string|null $values): array {
+    $values = is_array($values) ? $values : explode(',', (string) $values);
+    $by_value = array_flip(self::INTEREST_OPTIONS);
+    $keys = [];
+    foreach ($values as $value) {
+      $value = trim((string) $value);
+      if (isset($by_value[$value])) {
+        $keys[] = $by_value[$value];
+      }
+      elseif (isset(self::INTEREST_OPTIONS[$value])) {
+        $keys[] = $value;
+      }
+    }
+    return array_values(array_unique($keys));
   }
 
   /**
@@ -283,7 +322,7 @@ class ContactSync {
    *   Attribute names to delete and create again if their type is wrong.
    *
    * @return array
-   *   Keys: created, recreated, wrong_type (name => current type).
+   *   Keys: created, recreated, wrong_type (name => what's wrong).
    */
   public function ensureAttributes(array $recreate = []): array {
     return $this->callBrevo(fn() => $this->syncAttributes($recreate));
@@ -296,13 +335,21 @@ class ContactSync {
     $api = $this->brevoFactory->createAttributesApiClient();
     $have = $this->fetchNormalAttributes();
     $result = ['created' => [], 'recreated' => [], 'wrong_type' => []];
+    $want_options = array_values(self::INTEREST_OPTIONS);
     foreach (self::ATTRIBUTES as $name => $type) {
-      if (isset($have[$name]) && $have[$name] === $type) {
-        continue;
-      }
+      $problem = NULL;
       if (isset($have[$name])) {
+        if ($have[$name]['type'] !== $type) {
+          $problem = 'type ' . $have[$name]['type'];
+        }
+        elseif ($type === CreateAttribute::TYPE_MULTIPLE_CHOICE && $have[$name]['options'] !== $want_options) {
+          $problem = 'options ' . implode(', ', $have[$name]['options']);
+        }
+        if ($problem === NULL) {
+          continue;
+        }
         if (!in_array($name, $recreate, TRUE)) {
-          $result['wrong_type'][$name] = $have[$name];
+          $result['wrong_type'][$name] = $problem;
           continue;
         }
         $api->deleteAttribute('normal', $name);
@@ -313,7 +360,7 @@ class ContactSync {
       }
       $definition = ['type' => $type];
       if ($type === CreateAttribute::TYPE_MULTIPLE_CHOICE) {
-        $definition['multiCategoryOptions'] = self::INTEREST_OPTIONS;
+        $definition['multiCategoryOptions'] = $want_options;
       }
       $api->createAttribute('normal', $name, new CreateAttribute($definition));
     }
@@ -327,8 +374,8 @@ class ContactSync {
    * GetAttributesAttributes model rejects the type "multiple-choice"
    * (brevo-php 2.0.14), so it throws once INTERESTS exists.
    *
-   * @return array<string, string>
-   *   Type, keyed by attribute name.
+   * @return array<string, array>
+   *   Keyed by attribute name: type, and options for multiple-choice.
    *
    * @throws \Brevo\Client\ApiException
    */
@@ -348,7 +395,14 @@ class ContactSync {
     $have = [];
     foreach ($data['attributes'] ?? [] as $attribute) {
       if (($attribute['category'] ?? '') === 'normal') {
-        $have[$attribute['name']] = (string) ($attribute['type'] ?? '');
+        $options = [];
+        foreach ($attribute['multiCategoryOptions'] ?? [] as $option) {
+          $options[] = (string) (is_array($option) ? ($option['value'] ?? '') : $option);
+        }
+        $have[$attribute['name']] = [
+          'type' => (string) ($attribute['type'] ?? ''),
+          'options' => $options,
+        ];
       }
     }
     return $have;
