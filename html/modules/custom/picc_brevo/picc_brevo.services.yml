@@ -15,3 +15,5 @@ services:
       - '@picc_brevo.suppression'
       - '@datetime.time'
       - '@logger.channel.picc_brevo'
+      - '@state'
+      - '@http_client'

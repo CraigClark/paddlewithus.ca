@@ -55,6 +55,14 @@ $config['brevo.settings']['api_key'] = '...';
 
 `brevo.settings:api_key` is in config_ignore, so `drush cex` never exports it.
 
+Each site has its own key (local, dev, live), so one can be revoked without breaking the others. Brevo keys are restricted. This module and brevo 1.0.6 need:
+
+- **Contacts: All.** Contacts, lists and attributes, and deleting contacts for the cleanup.
+- **Account: Read.** brevo 1.0.6 checks the key with `getAccount()` on the status report and its settings form.
+- **Everything else: None.** Nothing reads transactional or campaign data, and there are no webhooks.
+
+Brevo keys expire after 90 days without use, and can also have a fixed expiry. When Brevo rejects the key (401), `ContactSync` logs an error and records the time in state (`picc_brevo.auth_failed`). The status report then shows an error under "PICC mailing lists (Brevo)" until a call succeeds again. The same entry shows the mode, and whether sending is on.
+
 The test allowlist (`picc_brevo.settings:test_emails`) is in config_ignore too. This repo is public, and the allowlist holds real people's test addresses. Set it on the settings page or in `settings.local.php`. Never write a real email address, or the address anyone signs in to a service with, in this repo's code, config or docs.
 
 ## Pieces
@@ -68,6 +76,7 @@ The test allowlist (`picc_brevo.settings:test_emails`) is in config_ignore too. 
 | `src/Form/SettingsForm.php` | `/admin/config/services/brevo/picc`: switch, list IDs, test list and allowlist. |
 | `src/Drush/Commands/PiccBrevoCommands.php` | Setup and checking commands, below. |
 | `picc_brevo.install` | The `picc_brevo_suppression` table. |
+| `src/Hook/PiccBrevoHooks.php` | Status report entry: mode, sending on or off, rejected key. |
 
 ### Webform handler
 
@@ -89,7 +98,7 @@ The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language
 | Attribute | Type | Value |
 |---|---|---|
 | `LANGUAGE` | text | en or fr |
-| `INTERESTS` | text | Comma-separated interest keys, merged over time |
+| `INTERESTS` | multiple-choice | Interest keys (camps, volunteering, fundraising_events, club_news), merged over time. Unknown keys are dropped with a warning. |
 | `CONSENT_TYPE` | text | express or implied |
 | `CONSENT_SOURCE` | text | newsletter_form, volunteer_form, checkout, registration, drush_test |
 | `CONSENT_DATE` | date | When consent was given |
@@ -98,7 +107,11 @@ The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language
 
 ### Drush
 
-- `drush picc-brevo:attributes` creates any missing attributes. Run it once per Brevo account.
+- `drush picc-brevo:attributes` creates any missing attributes and reports any with the wrong type. Run it once per Brevo account. `--recreate=NAME` deletes and recreates an attribute whose type is wrong, which wipes that value on every contact.
+
+To add an interest: add it to the newsletter webform, to `ContactSync::INTEREST_OPTIONS`, and to the INTERESTS attribute's options in Brevo.
+
+The SDK's `getAttributes()` can't read a multiple-choice attribute (brevo-php 2.0.14 rejects the type), so `ContactSync` reads the attribute list with a plain request through Drupal's HTTP client.
 - `drush picc-brevo:lists` lists Brevo lists and their IDs.
 - `drush picc-brevo:test-contact you@example.com` adds one test contact. In test mode the address must be on the allowlist.
 

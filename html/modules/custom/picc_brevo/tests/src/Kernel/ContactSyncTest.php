@@ -68,6 +68,8 @@ class ContactSyncTest extends KernelTestBase {
       $this->suppression,
       $this->container->get('datetime.time'),
       new NullLogger(),
+      $this->container->get('state'),
+      $this->container->get('http_client'),
     );
   }
 
@@ -96,7 +98,7 @@ class ContactSyncTest extends KernelTestBase {
   /**
    * Makes the fake API return an existing contact.
    */
-  protected function inBrevo(bool $blocklisted, string $interests = ''): void {
+  protected function inBrevo(bool $blocklisted, array $interests = []): void {
     $this->api->method('getContactInfo')->willReturn(new GetExtendedContactDetails([
       'emailBlacklisted' => $blocklisted,
       'listIds' => [11],
@@ -130,7 +132,7 @@ class ContactSyncTest extends KernelTestBase {
           && $a['CONSENT_SOURCE'] === 'newsletter_form'
           && $a['CONSENT_TEXT'] === 'Yes, I agree.'
           && $a['LANGUAGE'] === 'fr'
-          && $a['INTERESTS'] === 'camps'
+          && $a['INTERESTS'] === ['camps']
           && preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['CONSENT_DATE']);
       }));
     $this->assertSame(ContactSync::CREATED, $this->sync()->addWithExpressConsent($this->contact()));
@@ -152,10 +154,10 @@ class ContactSyncTest extends KernelTestBase {
    * An existing contact keeps old interests and gains new ones.
    */
   public function testUpdatesExistingContact(): void {
-    $this->inBrevo(FALSE, 'club_news');
+    $this->inBrevo(FALSE, ['club_news', 'not_a_real_interest']);
     $this->api->expects($this->once())->method('updateContact')
       ->with($this->callback(function (UpdateContact $body) {
-        return $body->getAttributes()['INTERESTS'] === 'club_news,camps'
+        return $body->getAttributes()['INTERESTS'] === ['camps', 'club_news']
           && $body->getListIds() === [11, 22]
           && $body->getEmailBlacklisted() === NULL;
       }), 'parent@example.com', 'email_id');
@@ -215,6 +217,30 @@ class ContactSyncTest extends KernelTestBase {
   public function testMissingModeIsTest(): void {
     $this->config('picc_brevo.settings')->clear('mode')->save();
     $this->assertFalse($this->sync()->isLive());
+  }
+
+  /**
+   * A rejected key is recorded for the status report, and cleared on success.
+   */
+  public function testRejectedKeyIsFlagged(): void {
+    $this->api->method('getContactInfo')->willThrowException(new ApiException('Unauthorized', 401));
+    try {
+      $this->sync()->addWithExpressConsent($this->contact());
+      $this->fail('Expected an exception.');
+    }
+    catch (ApiException $e) {
+      $this->assertSame(401, $e->getCode());
+    }
+    $state = $this->container->get('state');
+    $this->assertNotEmpty($state->get(ContactSync::AUTH_FAILED_STATE));
+
+    $this->api = $this->createMock(ContactsApi::class);
+    $this->notInBrevo();
+    $this->sync()->addWithExpressConsent($this->contact());
+    $this->assertNull($state->get(ContactSync::AUTH_FAILED_STATE));
+
+    $requirements = $this->container->get('module_handler')->invoke('picc_brevo', 'runtime_requirements');
+    $this->assertArrayHasKey('picc_brevo', $requirements);
   }
 
 }

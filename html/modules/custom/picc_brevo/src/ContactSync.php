@@ -10,6 +10,9 @@ use Brevo\Client\Model\UpdateContact;
 use Drupal\brevo\BrevoFactory;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\State\StateInterface;
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\ClientException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -36,13 +39,23 @@ class ContactSync {
    */
   const ATTRIBUTES = [
     'LANGUAGE' => CreateAttribute::TYPE_TEXT,
-    'INTERESTS' => CreateAttribute::TYPE_TEXT,
+    'INTERESTS' => CreateAttribute::TYPE_MULTIPLE_CHOICE,
     'CONSENT_TYPE' => CreateAttribute::TYPE_TEXT,
     'CONSENT_SOURCE' => CreateAttribute::TYPE_TEXT,
     'CONSENT_DATE' => CreateAttribute::TYPE_DATE,
     'CONSENT_TEXT' => CreateAttribute::TYPE_TEXT,
     'LAST_REGISTRATION' => CreateAttribute::TYPE_DATE,
   ];
+
+  /**
+   * Options for the INTERESTS multiple-choice attribute.
+   *
+   * The same keys as the newsletter_signup webform's interests element. Keep
+   * them in step: a value Brevo doesn't know is dropped with a warning. To
+   * add one, add it here and to the webform, then add it to the attribute
+   * in Brevo.
+   */
+  const INTEREST_OPTIONS = ['camps', 'volunteering', 'fundraising_events', 'club_news'];
 
   /**
    * Result codes.
@@ -53,12 +66,19 @@ class ContactSync {
   const BLOCKLISTED = 'blocklisted';
   const SKIPPED_TEST = 'skipped_test';
 
+  /**
+   * State key: when Brevo last rejected the API key. Cleared on success.
+   */
+  const AUTH_FAILED_STATE = 'picc_brevo.auth_failed';
+
   public function __construct(
     protected readonly BrevoFactory $brevoFactory,
     protected readonly ConfigFactoryInterface $configFactory,
     protected readonly Suppression $suppression,
     protected readonly TimeInterface $time,
     protected readonly LoggerInterface $logger,
+    protected readonly StateInterface $state,
+    protected readonly ClientInterface $httpClient,
   ) {}
 
   /**
@@ -156,6 +176,35 @@ class ContactSync {
       $this->logger->info('Test mode: skipped an email that is not on the test allowlist.');
       return self::SKIPPED_TEST;
     }
+    return $this->callBrevo(fn() => $this->writeExpressConsent($email, $contact));
+  }
+
+  /**
+   * Runs a Brevo call and keeps track of whether the API key works.
+   *
+   * A rejected key (401) is logged as an error and shown on the status
+   * report, so a dead or expired key doesn't fail quietly. Brevo keys
+   * expire after 90 days without use.
+   */
+  protected function callBrevo(callable $call): mixed {
+    try {
+      $result = $call();
+    }
+    catch (ApiException $e) {
+      if ($e->getCode() === 401) {
+        $this->state->set(self::AUTH_FAILED_STATE, $this->time->getRequestTime());
+        $this->logger->error('Brevo rejected the API key (401). It may have expired or been revoked. Nothing is reaching Brevo until a working key is in settings.local.php.');
+      }
+      throw $e;
+    }
+    $this->state->delete(self::AUTH_FAILED_STATE);
+    return $result;
+  }
+
+  /**
+   * Creates or updates the contact. See addWithExpressConsent().
+   */
+  protected function writeExpressConsent(string $email, array $contact): string {
 
     $attributes = array_filter([
       'FIRSTNAME' => $contact['first_name'] ?? NULL,
@@ -166,7 +215,7 @@ class ContactSync {
       'CONSENT_DATE' => date('Y-m-d', $this->time->getRequestTime()),
       'CONSENT_TEXT' => $contact['consent_text'] ?? NULL,
     ], fn($value) => $value !== NULL && $value !== '');
-    $interests = array_values(array_filter($contact['interests'] ?? []));
+    $interests = $this->knownInterests($contact['interests'] ?? []);
     $list_ids = $this->listIds($contact['lists'] ?? ['newsletter', 'promotions']);
 
     $api = $this->contactsApi();
@@ -174,7 +223,7 @@ class ContactSync {
 
     if ($existing === NULL) {
       if ($interests) {
-        $attributes['INTERESTS'] = implode(',', $interests);
+        $attributes['INTERESTS'] = $interests;
       }
       $api->createContact(new CreateContact([
         'email' => $email,
@@ -195,10 +244,11 @@ class ContactSync {
       return self::BLOCKLISTED;
     }
 
-    $old = array_filter(explode(',', (string) ($existing['attributes']['INTERESTS'] ?? '')));
-    $merged = array_values(array_unique(array_merge($old, $interests)));
+    $old = $existing['attributes']['INTERESTS'] ?? [];
+    $old = is_array($old) ? $old : explode(',', (string) $old);
+    $merged = $this->knownInterests(array_merge($old, $interests));
     if ($merged) {
-      $attributes['INTERESTS'] = implode(',', $merged);
+      $attributes['INTERESTS'] = $merged;
     }
     $api->updateContact(new UpdateContact([
       'attributes' => $attributes,
@@ -210,26 +260,98 @@ class ContactSync {
   }
 
   /**
+   * Keeps only interest keys Brevo knows, in a stable order.
+   */
+  protected function knownInterests(array $interests): array {
+    $interests = array_unique(array_filter(array_map('trim', $interests)));
+    $unknown = array_diff($interests, self::INTEREST_OPTIONS);
+    if ($unknown) {
+      $this->logger->warning('Dropped interests Brevo does not know: @list. Add them to ContactSync::INTEREST_OPTIONS and the INTERESTS attribute.', ['@list' => implode(', ', $unknown)]);
+    }
+    return array_values(array_intersect(self::INTEREST_OPTIONS, $interests));
+  }
+
+  /**
    * Creates the contact attributes this module needs, if missing.
    *
-   * @return string[]
-   *   Names of the attributes created.
+   * An attribute that exists with the wrong type is reported, not changed.
+   * Brevo can't change a type: the attribute must be deleted and created
+   * again, which wipes that value on every contact. Pass its name in
+   * $recreate to do that.
+   *
+   * @param string[] $recreate
+   *   Attribute names to delete and create again if their type is wrong.
+   *
+   * @return array
+   *   Keys: created, recreated, wrong_type (name => current type).
    */
-  public function ensureAttributes(): array {
+  public function ensureAttributes(array $recreate = []): array {
+    return $this->callBrevo(fn() => $this->syncAttributes($recreate));
+  }
+
+  /**
+   * Creates or recreates attributes. See ensureAttributes().
+   */
+  protected function syncAttributes(array $recreate): array {
     $api = $this->brevoFactory->createAttributesApiClient();
-    $have = [];
-    foreach ($api->getAttributes()->getAttributes() ?? [] as $attribute) {
-      $have[] = $attribute->getName();
-    }
-    $created = [];
+    $have = $this->fetchNormalAttributes();
+    $result = ['created' => [], 'recreated' => [], 'wrong_type' => []];
     foreach (self::ATTRIBUTES as $name => $type) {
-      if (in_array($name, $have, TRUE)) {
+      if (isset($have[$name]) && $have[$name] === $type) {
         continue;
       }
-      $api->createAttribute(new CreateAttribute(['type' => $type]), 'normal', $name);
-      $created[] = $name;
+      if (isset($have[$name])) {
+        if (!in_array($name, $recreate, TRUE)) {
+          $result['wrong_type'][$name] = $have[$name];
+          continue;
+        }
+        $api->deleteAttribute('normal', $name);
+        $result['recreated'][] = $name;
+      }
+      else {
+        $result['created'][] = $name;
+      }
+      $definition = ['type' => $type];
+      if ($type === CreateAttribute::TYPE_MULTIPLE_CHOICE) {
+        $definition['multiCategoryOptions'] = self::INTEREST_OPTIONS;
+      }
+      $api->createAttribute('normal', $name, new CreateAttribute($definition));
     }
-    return $created;
+    return $result;
+  }
+
+  /**
+   * Lists the account's normal attributes and their types.
+   *
+   * Reads the API directly. The SDK's getAttributes() can't be used: its
+   * GetAttributesAttributes model rejects the type "multiple-choice"
+   * (brevo-php 2.0.14), so it throws once INTERESTS exists.
+   *
+   * @return array<string, string>
+   *   Type, keyed by attribute name.
+   *
+   * @throws \Brevo\Client\ApiException
+   */
+  protected function fetchNormalAttributes(): array {
+    $key = (string) $this->configFactory->get('brevo.settings')->get('api_key');
+    try {
+      $response = $this->httpClient->request('GET', 'https://api.brevo.com/v3/contacts/attributes', [
+        'headers' => ['api-key' => $key, 'accept' => 'application/json'],
+        'timeout' => 20,
+      ]);
+    }
+    catch (ClientException $e) {
+      // Same exception type as the SDK, so callBrevo() spots a 401.
+      throw new ApiException($e->getMessage(), $e->getResponse()->getStatusCode());
+    }
+    $data = json_decode((string) $response->getBody(), TRUE);
+    $have = [];
+    foreach ($data['attributes'] ?? [] as $attribute) {
+      if (($attribute['category'] ?? '') === 'normal') {
+        $have[$attribute['name']] = (string) ($attribute['type'] ?? '');
+      }
+    }
+    return $have;
   }
 
   /**

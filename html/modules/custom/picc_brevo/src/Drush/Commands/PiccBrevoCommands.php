@@ -25,9 +25,23 @@ class PiccBrevoCommands extends DrushCommands {
    * Creates the contact attributes PICC uses in Brevo, if missing.
    */
   #[CLI\Command(name: 'picc-brevo:attributes')]
-  public function attributes(): void {
-    $created = $this->contactSync->ensureAttributes();
-    $this->io()->success($created ? 'Created: ' . implode(', ', $created) : 'All attributes already exist.');
+  #[CLI\Option(name: 'recreate', description: 'Comma-separated attributes to delete and create again when their type is wrong. Wipes that value on every contact.')]
+  #[CLI\Usage(name: 'picc-brevo:attributes --recreate=INTERESTS', description: 'Fix the type of INTERESTS.')]
+  public function attributes(array $options = ['recreate' => '']): void {
+    $recreate = array_filter(array_map('trim', explode(',', (string) $options['recreate'])));
+    $result = $this->contactSync->ensureAttributes($recreate);
+    if ($result['created']) {
+      $this->io()->success('Created: ' . implode(', ', $result['created']));
+    }
+    if ($result['recreated']) {
+      $this->io()->success('Deleted and created again: ' . implode(', ', $result['recreated']));
+    }
+    foreach ($result['wrong_type'] as $name => $type) {
+      $this->io()->warning("$name is type $type in Brevo, not the type this module needs. Run with --recreate=$name to fix it. That wipes $name on every contact.");
+    }
+    if (!array_filter($result)) {
+      $this->io()->success('All attributes exist with the right types.');
+    }
   }
 
   /**
