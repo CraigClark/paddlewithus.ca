@@ -5,13 +5,20 @@ namespace Drupal\picc_brevo\Plugin\Commerce\CheckoutPane;
 use Drupal\commerce_checkout\Plugin\Commerce\CheckoutFlow\CheckoutFlowInterface;
 use Drupal\commerce_checkout\Plugin\Commerce\CheckoutPane\CheckoutPaneBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Markup;
 use Drupal\picc_brevo\NewsletterChoice;
 use Drupal\picc_brevo\Suppression;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * The "Send me club news" box at checkout.
+ *
+ * On the order information step, not review. On review, the Stripe payment
+ * form stops the form submit and sends the browser to Stripe, so nothing
+ * else on that step is ever saved. The review page shows the answer as a
+ * summary with an Edit link.
  *
  * Unticked by default: a pre-ticked box isn't consent under CASL. The
  * answer and the exact wording are saved on the order. When the order is
@@ -23,7 +30,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @CommerceCheckoutPane(
  *   id = "picc_brevo_newsletter",
  *   label = @Translation("Club news"),
- *   default_step = "review",
+ *   default_step = "order_information",
  *   wrapper_element = "fieldset",
  * )
  */
@@ -68,10 +75,23 @@ class NewsletterOptIn extends CheckoutPaneBase {
   }
 
   /**
-   * The wording, in the current language. Saved as proof of consent.
+   * The wording, as 2 sentences in the current language.
+   *
+   * @return string[]
+   *   The offer, then how to leave.
+   */
+  protected function sentences(): array {
+    return [
+      (string) $this->t('Send me club news, updates and offers by email.'),
+      (string) $this->t('You can unsubscribe at any time.'),
+    ];
+  }
+
+  /**
+   * The wording as plain text. Saved on the order as proof of consent.
    */
   protected function label(): string {
-    return (string) $this->t('Send me club news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time.');
+    return implode(' ', $this->sentences());
   }
 
   /**
@@ -81,10 +101,28 @@ class NewsletterOptIn extends CheckoutPaneBase {
     $saved = $this->order->getData(self::ORDER_DATA_KEY);
     $pane_form['opt_in'] = [
       '#type' => 'checkbox',
-      '#title' => $this->label(),
+      // The second sentence on its own line.
+      '#title' => Markup::create(implode('<br>', array_map([Html::class, 'escape'], $this->sentences()))),
       '#default_value' => ($saved['choice'] ?? NULL) === NewsletterChoice::ACCEPTED,
+      // Styled in the daisyui_ext theme: toggle beside a wrapping label.
+      '#wrapper_attributes' => ['class' => ['picc-brevo-opt-in']],
     ];
     return $pane_form;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function buildPaneSummary() {
+    $saved = $this->order->getData(self::ORDER_DATA_KEY);
+    if (empty($saved['choice'])) {
+      return [];
+    }
+    return [
+      '#plain_text' => $saved['choice'] === NewsletterChoice::ACCEPTED
+        ? $this->t('Yes, send me club news, updates and offers by email.')
+        : $this->t('No club news by email.'),
+    ];
   }
 
   /**

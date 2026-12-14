@@ -309,3 +309,19 @@ function picc_registration_update_10025() {
   _picc_registration_import_translations();
   return 'Re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-import module translations: adds the checkout newsletter summary.
+ */
+function picc_registration_update_10026() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}
+
+/**
+ * Re-import module translations: shorter checkout newsletter wording.
+ */
+function picc_registration_update_10027() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}

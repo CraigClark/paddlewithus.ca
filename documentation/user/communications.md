@@ -88,7 +88,7 @@ People only get on the lists through the website.
 
 A few things to know:
 
-- **Checkout asks.** When someone registers or buys a gift card, the last step of checkout has a "Send me club news" box. It starts unticked. Ticking it adds them for good. Leaving it unticked means we don't add them, even though the law would allow it. People who already ticked it don't see it again.
+- **Checkout asks.** When someone registers or buys a gift card, the checkout step with their billing details has a "Send me club news" box. The review page shows their answer. It starts unticked. Ticking it adds them for good. Leaving it unticked means we don't add them, even though the law would allow it. People who already ticked it don't see it again.
 - **Earlier registrants get 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. People who registered or bought a gift card before the checkout box existed will be added on that rule, once, when the website starts sending people to Brevo. Opening our emails doesn't extend it.
 - **Signing up never runs out.** Someone who ticked a box or used the signup form asked to hear from us. They stay until they leave.
 - **The signup form's answers don't stay on the website.** Once Brevo has the person, the website deletes the form submission. Brevo is the only copy. The volunteer form is different: the club keeps those answers for 3 years so a coordinator can follow up.

@@ -45,7 +45,7 @@ configuration:
     review:
       display_label: null
       step: review
-      weight: 3
+      weight: 4
       wrapper_element: null
     stripe_review:
       display_label: null
@@ -99,6 +99,6 @@ configuration:
       allow_multiple: true
     picc_brevo_newsletter:
       display_label: null
-      step: review
-      weight: 4
+      step: order_information
+      weight: 3
       wrapper_element: fieldset

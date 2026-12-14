@@ -143,6 +143,28 @@ font-weight: 400;
   white-space: normal;
 }
 
+/* Checkout newsletter box (picc_brevo): toggle beside a label that wraps
+   inside the column on any screen width. */
+.picc-brevo-opt-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 100%;
+}
+
+.picc-brevo-opt-in input {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.picc-brevo-opt-in label {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 h3 {
   margin-top: calc(var(--spacing) * 4);
 }

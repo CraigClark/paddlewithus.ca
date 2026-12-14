@@ -602,5 +602,14 @@ msgstr "La promotion prend fin le @date à 23 h 59."
 msgid "Club news"
 msgstr "Nouvelles du club"
 
-msgid "Send me club news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time."
-msgstr "Envoyez-moi les nouvelles, mises à jour et offres du club par courriel. Vous pouvez joindre le club à communications@petriecanoe.ca. Vous pouvez vous désabonner en tout temps."
+msgid "Send me club news, updates and offers by email."
+msgstr "Envoyez-moi les nouvelles, mises à jour et offres du club par courriel."
+
+msgid "You can unsubscribe at any time."
+msgstr "Vous pouvez vous désabonner en tout temps."
+
+msgid "Yes, send me club news, updates and offers by email."
+msgstr "Oui, envoyez-moi les nouvelles, mises à jour et offres du club par courriel."
+
+msgid "No club news by email."
+msgstr "Pas de nouvelles du club par courriel."
