@@ -107,7 +107,9 @@ Each site has its own key (local, dev, live), so one can be revoked without brea
 
 Brevo keys expire after 90 days without use, and can also have a fixed expiry. When Brevo rejects the key (401), `ContactSync` logs an error and records the time in state (`picc_brevo.auth_failed`). The status report then shows an error under "PICC mailing lists (Brevo)" until a call succeeds again.
 
-The test allowlist (`picc_brevo.settings:test_emails`) is in config_ignore too. This repo is public, and the allowlist holds real people's test addresses. Set it on the settings page or in `settings.local.php`. Never write a real email address, or the address anyone signs in to a service with, in this repo's code, config or docs.
+The test allowlist (`picc_brevo.settings:test_emails`) is set on the settings page only, never in `settings.local.php` (decided December 14, 2026). An override there silently beat the settings page, and signups were skipped. It's in config_ignore, so it never reaches this public repo, and a config import leaves it alone. Pulling the database from prod replaces it with prod's (empty) value, so enter it again after a database refresh. Never write a real email address, or the address anyone signs in to a service with, in this repo's code, config or docs.
+
+The settings page disables any field a settings file overrides, shows the value this site actually uses, and doesn't save it. That's expected for `enabled`, which is set in `settings.local.php`.
 
 ## Pieces
 
@@ -118,14 +120,14 @@ The test allowlist (`picc_brevo.settings:test_emails`) is in config_ignore too. 
 | `src/Cleanup.php` | The daily cleanup. `decide()` and `run()`. |
 | `src/Backfill.php` | The one-time backfill of registrants and newsletter signups. |
 | `src/NewsletterChoice.php` | Each account's answer to the checkout box (user data: accepted, declined, or none). |
-| `src/Plugin/Commerce/CheckoutPane/NewsletterOptIn.php` | The checkout box, on the review step. Unticked by default. Saves the answer and the exact wording on the order. Hidden for people who already ticked it and haven't left since. |
+| `src/Plugin/Commerce/CheckoutPane/NewsletterOptIn.php` | The checkout box, on the order information step, never review: on review, the Stripe payment form stops the form submit, so the answer would never be saved. Unticked by default. The review page shows the answer with an Edit link. Saves the answer and the exact wording on the order. Hidden for people who already ticked it and haven't left since. |
 | `src/EventSubscriber/OrderPlacedSubscriber.php` | On order placed: records the answer on the account, queues a ticked box. An unticked box never overrides an earlier yes. |
 | `src/Plugin/WebformHandler/BrevoContactHandler.php` | Webform handler "Send contact to Brevo". |
 | `src/Plugin/QueueWorker/WebformSignupWorker.php` | Queue `picc_brevo_webform`: retries failed pushes, deletes submissions Brevo now holds. |
 | `src/Plugin/QueueWorker/CheckoutOptInWorker.php` | Queue `picc_brevo_checkout`: sends ticked checkout boxes. |
 | `src/Plugin/QueueWorker/AccountRemovalWorker.php` | Queue `picc_brevo_account`: removes deleted accounts whose only consent was implied. |
 | `src/Hook/PiccBrevoHooks.php` | Status report entry. Queues a removal when an account is deleted or cancelled. |
-| `src/Form/SettingsForm.php` | `/admin/config/services/brevo/picc`: switch, list IDs, test list and allowlist. |
+| `src/Form/SettingsForm.php` | `/admin/config/services/brevo/picc`: switch, list IDs, test list and allowlist. Flags fields a settings file overrides. |
 | `src/Drush/Commands/PiccBrevoCommands.php` | The drush commands, below. |
 | `picc_brevo.install` | The `picc_brevo_suppression` table. |
 

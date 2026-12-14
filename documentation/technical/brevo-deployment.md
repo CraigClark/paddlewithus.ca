@@ -42,8 +42,9 @@ Dev and local (test mode, the default):
 ```php
 $config['brevo.settings']['api_key'] = '...';
 $config['picc_brevo.settings']['enabled'] = TRUE;
-$config['picc_brevo.settings']['test_emails'] = "...";
 ```
+
+Then add the test addresses on the settings page (**Configuration > Web services > PICC mailing lists**), not in this file. A line here would override the page without any sign of it. Pulling the database from prod wipes the list, so enter it again after a refresh.
 
 Prod:
 
@@ -53,7 +54,7 @@ $config['picc_brevo.settings']['mode'] = 'live';
 $config['picc_brevo.settings']['enabled'] = TRUE;
 ```
 
-Set `enabled` here, not on the settings page. A config import would turn the settings page value back off.
+Set `enabled` here, not on the settings page. A config import would turn the settings page value back off. The settings page shows any field set in a settings file as disabled, with the value the site actually uses.
 
 ## 4. Brevo attributes
 
