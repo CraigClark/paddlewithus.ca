@@ -597,3 +597,10 @@ msgstr "@sale : économisez @percent %"
 
 msgid "The sale ends @date, at 11:59 pm."
 msgstr "La promotion prend fin le @date à 23 h 59."
+
+# Mailing list (picc_brevo): checkout newsletter box
+msgid "Club news"
+msgstr "Nouvelles du club"
+
+msgid "Send me club news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time."
+msgstr "Envoyez-moi les nouvelles, mises à jour et offres du club par courriel. Vous pouvez joindre le club à communications@petriecanoe.ca. Vous pouvez vous désabonner en tout temps."

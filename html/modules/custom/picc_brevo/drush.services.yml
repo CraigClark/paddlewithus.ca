@@ -5,5 +5,7 @@ services:
       - '@picc_brevo.contact_sync'
       - '@config.factory'
       - '@brevo.brevo_client_factory'
+      - '@picc_brevo.cleanup'
+      - '@picc_brevo.backfill'
     tags:
       - { name: drush.command }

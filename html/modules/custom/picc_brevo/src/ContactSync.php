@@ -76,6 +76,8 @@ class ContactSync {
   const DISABLED = 'disabled';
   const BLOCKLISTED = 'blocklisted';
   const SKIPPED_TEST = 'skipped_test';
+  const SUPPRESSED = 'suppressed';
+  const UNCHANGED = 'unchanged';
 
   /**
    * State key: when Brevo last rejected the API key. Cleared on success.
@@ -154,6 +156,35 @@ class ContactSync {
   }
 
   /**
+   * The real newsletter and promotions list IDs, whatever the mode.
+   *
+   * @return int[]
+   *   The IDs that are set.
+   */
+  public function realListIds(): array {
+    $config = $this->configFactory->get('picc_brevo.settings');
+    return array_values(array_filter([
+      (int) $config->get('newsletter_list_id'),
+      (int) $config->get('promotions_list_id'),
+    ]));
+  }
+
+  /**
+   * Whether test mode must leave this Brevo contact alone.
+   *
+   * A test address can also be a real subscriber, for example someone's own
+   * address once they tick the box on prod. Test mode never changes a
+   * contact that's on, or has left, a real list.
+   */
+  public function isRealContactInTestMode(?array $existing): bool {
+    if ($this->isLive() || $existing === NULL) {
+      return FALSE;
+    }
+    $lists = array_merge($existing['listIds'] ?? [], $existing['listUnsubscribed'] ?? []);
+    return (bool) array_intersect(array_map('intval', $lists), $this->realListIds());
+  }
+
+  /**
    * Adds or updates someone who gave express consent.
    *
    * Express consent comes from a signup form or the checkout box. It clears
@@ -168,6 +199,8 @@ class ContactSync {
    *   - source: where consent came from, such as newsletter_form
    *   - consent_text: the wording they agreed to
    *   - lists: list keys, such as ['newsletter', 'promotions']
+   *   - consent_time: when consent was given, as a timestamp. Defaults to
+   *     now. The backfill and the checkout queue pass the real time.
    *
    * @return string
    *   One of the result constants.
@@ -188,6 +221,112 @@ class ContactSync {
       return self::SKIPPED_TEST;
     }
     return $this->callBrevo(fn() => $this->writeExpressConsent($email, $contact));
+  }
+
+  /**
+   * Adds or updates a registrant on implied consent (CASL: a purchase).
+   *
+   * Only for people who never answered the checkout box: the backfill of
+   * registrations from before the box existed. Implied consent lasts 2
+   * years from the last registration, and the daily cleanup removes it
+   * after that.
+   *
+   * On an existing contact this only moves LAST_REGISTRATION forward. It
+   * never changes lists or consent: someone who left Promotions stays off
+   * it, and express consent is never downgraded.
+   *
+   * @param array $contact
+   *   Keys: email (required), first_name, last_name, language, and
+   *   last_registration (timestamp, required).
+   *
+   * @return string
+   *   One of the result constants.
+   *
+   * @throws \Brevo\Client\ApiException
+   */
+  public function addWithImpliedConsent(array $contact): string {
+    if (!$this->isEnabled()) {
+      return self::DISABLED;
+    }
+    $email = Suppression::normalize($contact['email'] ?? '');
+    if ($email === '' || empty($contact['last_registration'])) {
+      throw new \InvalidArgumentException('An email and a registration date are required.');
+    }
+    if (!$this->mayTouch($email)) {
+      return self::SKIPPED_TEST;
+    }
+    // They left before. Only express consent brings them back.
+    if ($this->suppression->isSuppressed($email)) {
+      return self::SUPPRESSED;
+    }
+    return $this->callBrevo(fn() => $this->writeImpliedConsent($email, $contact));
+  }
+
+  /**
+   * Creates or updates the contact. See addWithImpliedConsent().
+   */
+  protected function writeImpliedConsent(string $email, array $contact): string {
+    $date = date('Y-m-d', (int) $contact['last_registration']);
+    $api = $this->contactsApi();
+    $existing = $this->getContact($api, $email);
+    if ($this->isRealContactInTestMode($existing)) {
+      return self::SKIPPED_TEST;
+    }
+
+    if ($existing === NULL) {
+      $attributes = array_filter([
+        'FIRSTNAME' => $contact['first_name'] ?? NULL,
+        'LASTNAME' => $contact['last_name'] ?? NULL,
+        'LANGUAGE' => $contact['language'] ?? NULL,
+        'CONSENT_TYPE' => 'implied',
+        'CONSENT_SOURCE' => 'registration',
+        'CONSENT_DATE' => $date,
+        'LAST_REGISTRATION' => $date,
+      ], fn($value) => $value !== NULL && $value !== '');
+      $api->createContact(new CreateContact([
+        'email' => $email,
+        'attributes' => $attributes,
+        'listIds' => $this->listIds(['newsletter', 'promotions']),
+        'updateEnabled' => FALSE,
+      ]));
+      $this->logger->info('Added a registrant to Brevo (implied consent).');
+      return self::CREATED;
+    }
+    if ($existing['emailBlacklisted']) {
+      return self::BLOCKLISTED;
+    }
+    $current = (string) ($existing['attributes']['LAST_REGISTRATION'] ?? '');
+    if ($current !== '' && strtotime($current) >= strtotime($date)) {
+      return self::UNCHANGED;
+    }
+    $api->updateContact(new UpdateContact([
+      'attributes' => ['LAST_REGISTRATION' => $date],
+    ]), $email, 'email_id');
+    return self::UPDATED;
+  }
+
+  /**
+   * Deletes a contact whose only consent was implied. Records nothing.
+   *
+   * For a deleted or cancelled account. Someone who signed up on a form or
+   * ticked a box asked for email separately, so they stay.
+   *
+   * @return bool
+   *   Whether a contact was deleted.
+   */
+  public function removeIfImplied(string $email): bool {
+    if (!$this->isEnabled() || !$this->mayTouch($email)) {
+      return FALSE;
+    }
+    return $this->callBrevo(function () use ($email) {
+      $existing = $this->getContact($this->contactsApi(), Suppression::normalize($email));
+      if ($this->isRealContactInTestMode($existing) || ($existing['attributes']['CONSENT_TYPE'] ?? NULL) !== 'implied') {
+        return FALSE;
+      }
+      $this->contactsApi()->deleteContact(Suppression::normalize($email), 'email_id');
+      $this->logger->info('Removed a registrant from Brevo after their account was deleted.');
+      return TRUE;
+    });
   }
 
   /**
@@ -223,7 +362,7 @@ class ContactSync {
       'LANGUAGE' => $contact['language'] ?? NULL,
       'CONSENT_TYPE' => 'express',
       'CONSENT_SOURCE' => $contact['source'] ?? NULL,
-      'CONSENT_DATE' => date('Y-m-d', $this->time->getRequestTime()),
+      'CONSENT_DATE' => date('Y-m-d', (int) ($contact['consent_time'] ?? $this->time->getRequestTime())),
       'CONSENT_TEXT' => $contact['consent_text'] ?? NULL,
     ], fn($value) => $value !== NULL && $value !== '');
     $interests = $this->knownInterests($contact['interests'] ?? []);
@@ -231,6 +370,10 @@ class ContactSync {
 
     $api = $this->contactsApi();
     $existing = $this->getContact($api, $email);
+    if ($this->isRealContactInTestMode($existing)) {
+      $this->logger->info('Test mode: left a contact alone because it is on a real list.');
+      return self::SKIPPED_TEST;
+    }
 
     if ($existing === NULL) {
       if ($interests) {
@@ -380,18 +523,7 @@ class ContactSync {
    * @throws \Brevo\Client\ApiException
    */
   protected function fetchNormalAttributes(): array {
-    $key = (string) $this->configFactory->get('brevo.settings')->get('api_key');
-    try {
-      $response = $this->httpClient->request('GET', 'https://api.brevo.com/v3/contacts/attributes', [
-        'headers' => ['api-key' => $key, 'accept' => 'application/json'],
-        'timeout' => 20,
-      ]);
-    }
-    catch (ClientException $e) {
-      // Same exception type as the SDK, so callBrevo() spots a 401.
-      throw new ApiException($e->getMessage(), $e->getResponse()->getStatusCode());
-    }
-    $data = json_decode((string) $response->getBody(), TRUE);
+    $data = $this->apiGet('/contacts/attributes');
     $have = [];
     foreach ($data['attributes'] ?? [] as $attribute) {
       if (($attribute['category'] ?? '') === 'normal') {
@@ -406,6 +538,71 @@ class ContactSync {
       }
     }
     return $have;
+  }
+
+  /**
+   * GET from the Brevo API, decoded.
+   *
+   * Used where the SDK's models fail on real data, such as multiple-choice
+   * attributes. Errors come back as ApiException, like the SDK, so
+   * callBrevo() still spots a 401.
+   *
+   * @throws \Brevo\Client\ApiException
+   */
+  protected function apiGet(string $path, array $query = []): array {
+    $key = (string) $this->configFactory->get('brevo.settings')->get('api_key');
+    try {
+      $response = $this->httpClient->request('GET', 'https://api.brevo.com/v3' . $path, [
+        'headers' => ['api-key' => $key, 'accept' => 'application/json'],
+        'query' => $query,
+        'timeout' => 30,
+      ]);
+    }
+    catch (ClientException $e) {
+      throw new ApiException($e->getMessage(), $e->getResponse()->getStatusCode());
+    }
+    return json_decode((string) $response->getBody(), TRUE) ?? [];
+  }
+
+  /**
+   * Every contact in the Brevo account, all pages, as arrays.
+   *
+   * Fetches everything before anyone acts on it: deleting while paging by
+   * offset would skip contacts.
+   *
+   * @return array[]
+   *   Contacts with email, emailBlacklisted, listIds, listUnsubscribed and
+   *   attributes.
+   */
+  public function fetchAllContacts(): array {
+    return $this->callBrevo(function () {
+      $all = [];
+      $limit = 500;
+      for ($offset = 0; ; $offset += $limit) {
+        $page = $this->apiGet('/contacts', ['limit' => $limit, 'offset' => $offset, 'sort' => 'asc']);
+        $contacts = $page['contacts'] ?? [];
+        array_push($all, ...$contacts);
+        if (count($contacts) < $limit) {
+          return $all;
+        }
+      }
+    });
+  }
+
+  /**
+   * Deletes a contact from Brevo. A contact already gone is fine.
+   */
+  public function deleteContact(string $email): void {
+    $this->callBrevo(function () use ($email) {
+      try {
+        $this->contactsApi()->deleteContact(Suppression::normalize($email), 'email_id');
+      }
+      catch (ApiException $e) {
+        if ($e->getCode() !== 404) {
+          throw $e;
+        }
+      }
+    });
   }
 
   /**
@@ -427,6 +624,7 @@ class ContactSync {
     return [
       'emailBlacklisted' => (bool) $details->getEmailBlacklisted(),
       'listIds' => $details->getListIds() ?? [],
+      'listUnsubscribed' => $details->getListUnsubscribed() ?? [],
       'attributes' => (array) $details->getAttributes(),
     ];
   }

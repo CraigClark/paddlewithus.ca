@@ -28,4 +28,5 @@ For developers maintaining or extending the site.
 
 ## Mailing lists (Brevo)
 
-- [picc_brevo README](../../html/modules/custom/picc_brevo/README.md): how contacts reach Brevo, the opt-out record, test mode, what is still to build. The user side is [communications](../user/communications.md).
+- [picc_brevo README](../../html/modules/custom/picc_brevo/README.md): how contacts reach Brevo, the opt-out record, test mode, the cleanup and backfill. The user side is [communications](../user/communications.md).
+- [Deployment](brevo-deployment.md): settings, the crontab for the Brevo jobs, the one-time backfill

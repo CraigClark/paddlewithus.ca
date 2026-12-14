@@ -17,3 +17,32 @@ services:
       - '@logger.channel.picc_brevo'
       - '@state'
       - '@http_client'
+
+  picc_brevo.cleanup:
+    class: Drupal\picc_brevo\Cleanup
+    arguments:
+      - '@picc_brevo.contact_sync'
+      - '@picc_brevo.suppression'
+      - '@config.factory'
+      - '@state'
+      - '@lock'
+      - '@datetime.time'
+      - '@logger.channel.picc_brevo'
+
+  picc_brevo.newsletter_choice:
+    class: Drupal\picc_brevo\NewsletterChoice
+    arguments: ['@user.data', '@datetime.time']
+
+  picc_brevo.order_placed_subscriber:
+    class: Drupal\picc_brevo\EventSubscriber\OrderPlacedSubscriber
+    arguments: ['@picc_brevo.newsletter_choice', '@queue']
+    tags:
+      - { name: event_subscriber }
+
+  picc_brevo.backfill:
+    class: Drupal\picc_brevo\Backfill
+    arguments:
+      - '@picc_brevo.contact_sync'
+      - '@picc_brevo.newsletter_choice'
+      - '@database'
+      - '@entity_type.manager'

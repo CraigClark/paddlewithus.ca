@@ -7,6 +7,7 @@ dependencies:
     - commerce_payment
     - commerce_promotion
     - commerce_stripe
+    - picc_brevo
 _core:
   default_config_hash: 50QUbDL5hfMj6JF3n2JcOsPZtzq8PyU9UR0iXIpVThA
 label: Default
@@ -49,7 +50,7 @@ configuration:
     stripe_review:
       display_label: null
       step: review
-      weight: 4
+      weight: 5
       wrapper_element: container
       button_id: edit-actions-next
       auto_submit_review_form: false
@@ -57,13 +58,13 @@ configuration:
     payment_process:
       display_label: null
       step: payment
-      weight: 5
+      weight: 6
       wrapper_element: container
       capture: true
     completion_message:
       display_label: null
       step: complete
-      weight: 6
+      weight: 7
       wrapper_element: null
       message:
         value: "Your order number is [commerce_order:order_number].\r\nYou can view your order on your account page when logged in."
@@ -72,27 +73,32 @@ configuration:
     completion_register:
       display_label: null
       step: complete
-      weight: 7
+      weight: 8
       wrapper_element: null
     order_summary:
       display_label: null
       step: _sidebar
-      weight: 8
+      weight: 9
       wrapper_element: container
       view: commerce_checkout_order_summary
     coupon_redemption:
       step: _sidebar
-      weight: 9
+      weight: 10
       wrapper_element: container
       allow_multiple: true
     customer_comments:
       display_label: null
       step: _disabled
-      weight: 11
+      weight: 12
       wrapper_element: fieldset
     commerce_giftcard_redemption:
       display_label: null
       step: _sidebar
-      weight: 10
+      weight: 11
       wrapper_element: container
       allow_multiple: true
+    picc_brevo_newsletter:
+      display_label: null
+      step: review
+      weight: 4
+      wrapper_element: fieldset

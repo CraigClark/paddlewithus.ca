@@ -15,10 +15,12 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Retries failed Brevo pushes and deletes submissions Brevo now holds.
  *
+ * Not run by Drupal's cron. The server's crontab runs
+ * drush queue:run picc_brevo_webform.
+ *
  * @QueueWorker(
  *   id = "picc_brevo_webform",
  *   title = @Translation("Brevo webform signups"),
- *   cron = {"time" = 30}
  * )
  */
 class WebformSignupWorker extends QueueWorkerBase implements ContainerFactoryPluginInterface {

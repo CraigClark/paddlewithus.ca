@@ -70,7 +70,7 @@ If someone asks to join the list, send them the signup form:
 
 ## Other rules
 
-- **Removing people by hand is fine. Adding them is not.** If someone calls or emails to say "stop emailing me", unsubscribe them in Brevo or add them to Brevo's blocklist. Once the daily cleanup is built, the website will pick that up and remember it.
+- **Removing people by hand is fine. Adding them is not.** If someone calls or emails to say "stop emailing me", unsubscribe them in Brevo or add them to Brevo's blocklist. The website picks that up overnight and remembers it.
 - **Don't edit or delete the consent fields** on a contact: CONSENT_TYPE, CONSENT_SOURCE, CONSENT_DATE and CONSENT_TEXT. They're the club's proof that the person agreed.
 - **Don't delete or rename the Newsletter, Promotions or Test lists.** The website uses their numbers.
 - **Don't share contact exports.** If you export contacts from Brevo, the file holds real people's personal information. Keep it somewhere secure and delete it when you're done.
@@ -83,17 +83,15 @@ People only get on the lists through the website.
 |---|---|---|
 | Newsletter signup form | Newsletter and Promotions | Until they unsubscribe |
 | "Also send me club news" box on the volunteer form | Newsletter and Promotions | Until they unsubscribe |
-| Registering for a program or buying a gift card (coming) | Newsletter and Promotions | 2 years after their last registration or purchase, unless they also signed up |
-| "Send me club news" box at checkout (coming) | Newsletter and Promotions | Until they unsubscribe |
+| "Send me club news" box at checkout, when registering or buying a gift card | Newsletter and Promotions | Until they unsubscribe |
+| Registered for a program or bought a gift card before the checkout box existed | Newsletter and Promotions | 2 years after their last registration or purchase, unless they also signed up |
 
 A few things to know:
 
-- **Registering gives us 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. Each new registration or gift card purchase restarts the 2 years. Opening our emails doesn't extend it.
-- **Saying no at checkout sticks.** Someone who leaves the "Send me club news" box unticked at checkout isn't added, even though the law would allow it. People who registered in 2026, before the box existed, were added on the 2-year rule.
+- **Checkout asks.** When someone registers or buys a gift card, the last step of checkout has a "Send me club news" box. It starts unticked. Ticking it adds them for good. Leaving it unticked means we don't add them, even though the law would allow it. People who already ticked it don't see it again.
+- **Earlier registrants get 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. People who registered or bought a gift card before the checkout box existed will be added on that rule, once, when the website starts sending people to Brevo. Opening our emails doesn't extend it.
 - **Signing up never runs out.** Someone who ticked a box or used the signup form asked to hear from us. They stay until they leave.
 - **The signup form's answers don't stay on the website.** Once Brevo has the person, the website deletes the form submission. Brevo is the only copy. The volunteer form is different: the club keeps those answers for 3 years so a coordinator can follow up.
-
-The program registration and checkout box are still being built. Until they're ready, only the signup form and the volunteer form add people.
 
 ## How people come off the lists
 
@@ -103,10 +101,10 @@ The program registration and checkout box are still being built. Until they're r
 | They unsubscribe from everything, mark us as spam, or their address bounces | Deleted from Brevo the next day. The website remembers, so they're never added back by accident. |
 | 2 years pass since their last registration, and they never signed up | Deleted from Brevo |
 | They sign up again later | They're back. Signing up again is new permission. If they sign up again the same day they unsubscribed, it can take up to a day to go through. |
-| They delete their website account | If they only got email because they registered, they're removed from Brevo. If they signed up on a form or ticked a box, they stay until they unsubscribe. |
+| They delete or cancel their website account | If they only got email because they registered, they're removed from Brevo. If they signed up on a form or ticked a box, they stay until they unsubscribe. |
 | They untick the newsletter box when editing their volunteer form | Nothing changes. They leave with the unsubscribe link in any email. |
 
-The daily cleanup that does the deleting is still being built.
+A daily cleanup on the website does the removing, overnight.
 
 People who stop opening our emails aren't removed. If the contact count ever gets close to 400, ask the website team about clearing out people who haven't opened or clicked in 2 years.
 

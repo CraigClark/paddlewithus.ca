@@ -98,12 +98,19 @@ class ContactSyncTest extends KernelTestBase {
   /**
    * Makes the fake API return an existing contact.
    */
-  protected function inBrevo(bool $blocklisted, array $interests = []): void {
+  protected function inBrevo(bool $blocklisted, array $interests = [], array $more = []): void {
     $this->api->method('getContactInfo')->willReturn(new GetExtendedContactDetails([
       'emailBlacklisted' => $blocklisted,
       'listIds' => [11],
-      'attributes' => (object) ['INTERESTS' => $interests],
+      'attributes' => (object) (['INTERESTS' => $interests] + $more),
     ]));
+  }
+
+  /**
+   * A registrant.
+   */
+  protected function registrant(string $date = '2026-07-01'): array {
+    return ['email' => 'parent@example.com', 'first_name' => 'Pat', 'language' => 'en', 'last_registration' => strtotime($date)];
   }
 
   /**
@@ -253,6 +260,76 @@ class ContactSyncTest extends KernelTestBase {
     $this->assertSame(['volunteering', 'camps'], $sync->interestKeysFromBrevo(['Volunteering', 'camps', 'Unknown']));
     $this->assertSame(['club_news', 'camps'], $sync->interestKeysFromBrevo('Club news,Camps'));
     $this->assertSame([], $sync->interestKeysFromBrevo(NULL));
+  }
+
+  /**
+   * A new registrant gets implied consent on both lists.
+   */
+  public function testImpliedCreates(): void {
+    $this->notInBrevo();
+    $this->api->expects($this->once())->method('createContact')
+      ->with($this->callback(function (CreateContact $body) {
+        $a = $body->getAttributes();
+        return $a['CONSENT_TYPE'] === 'implied' && $a['CONSENT_SOURCE'] === 'registration'
+          && $a['LAST_REGISTRATION'] === '2026-07-01' && $a['CONSENT_DATE'] === '2026-07-01'
+          && $body->getListIds() === [11, 22];
+      }));
+    $this->assertSame(ContactSync::CREATED, $this->sync()->addWithImpliedConsent($this->registrant()));
+  }
+
+  /**
+   * An existing contact only gets a later registration date. Nothing else.
+   */
+  public function testImpliedOnlyMovesDateForward(): void {
+    $this->inBrevo(FALSE, [], ['CONSENT_TYPE' => 'express', 'LAST_REGISTRATION' => '2026-03-01']);
+    $this->api->expects($this->once())->method('updateContact')
+      ->with($this->callback(fn(UpdateContact $body) => $body->getAttributes() === ['LAST_REGISTRATION' => '2026-07-01'] && $body->getListIds() === NULL));
+    $this->assertSame(ContactSync::UPDATED, $this->sync()->addWithImpliedConsent($this->registrant()));
+  }
+
+  /**
+   * An older registration changes nothing.
+   */
+  public function testImpliedIgnoresOlderDate(): void {
+    $this->inBrevo(FALSE, [], ['CONSENT_TYPE' => 'implied', 'LAST_REGISTRATION' => '2026-09-01']);
+    $this->api->expects($this->never())->method('updateContact');
+    $this->assertSame(ContactSync::UNCHANGED, $this->sync()->addWithImpliedConsent($this->registrant()));
+  }
+
+  /**
+   * Someone who opted out isn't added back by a registration.
+   */
+  public function testImpliedRespectsOptOut(): void {
+    $this->suppression->add('parent@example.com', 'unsubscribed');
+    $this->api->expects($this->never())->method('getContactInfo');
+    $this->assertSame(ContactSync::SUPPRESSED, $this->sync()->addWithImpliedConsent($this->registrant()));
+  }
+
+  /**
+   * Account deletion removes implied contacts only.
+   */
+  public function testRemoveIfImplied(): void {
+    $this->inBrevo(FALSE, [], ['CONSENT_TYPE' => 'express']);
+    $this->api->expects($this->never())->method('deleteContact');
+    $this->assertFalse($this->sync()->removeIfImplied('parent@example.com'));
+  }
+
+  /**
+   * Test mode never changes a contact that's on a real list.
+   */
+  public function testTestModeLeavesRealSubscribersAlone(): void {
+    $this->config('picc_brevo.settings')->set('mode', 'test')->save();
+    $this->api->method('getContactInfo')->willReturn(new GetExtendedContactDetails([
+      'emailBlacklisted' => FALSE,
+      'listIds' => [11, 99],
+      'attributes' => (object) ['CONSENT_TYPE' => 'express'],
+    ]));
+    $this->api->expects($this->never())->method('updateContact');
+    $this->api->expects($this->never())->method('deleteContact');
+    $sync = $this->sync();
+    $this->assertSame(ContactSync::SKIPPED_TEST, $sync->addWithExpressConsent($this->contact(['email' => 'tester@example.com'])));
+    $this->assertSame(ContactSync::SKIPPED_TEST, $sync->addWithImpliedConsent(['email' => 'tester@example.com'] + $this->registrant()));
+    $this->assertFalse($sync->removeIfImplied('tester@example.com'));
   }
 
 }

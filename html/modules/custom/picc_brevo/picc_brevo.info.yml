@@ -7,3 +7,5 @@ configure: picc_brevo.settings
 dependencies:
   - brevo:brevo
   - webform:webform
+  - commerce:commerce_checkout
+  - commerce:commerce_order
