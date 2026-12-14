@@ -5,7 +5,10 @@ namespace Drupal\picc_brevo\Plugin\QueueWorker;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Queue\QueueWorkerBase;
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Queue\DelayedRequeueException;
 use Drupal\Core\Queue\SuspendQueueException;
+use Psr\Log\LoggerInterface;
 use Drupal\picc_brevo\ContactSync;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -20,12 +23,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class WebformSignupWorker extends QueueWorkerBase implements ContainerFactoryPluginInterface {
 
+  /**
+   * How long to keep retrying a signup Brevo has blocklisted, in seconds.
+   */
+  const BLOCKLISTED_RETRY_FOR = 3 * 86400;
+
   public function __construct(
     array $configuration,
     $plugin_id,
     $plugin_definition,
     protected readonly ContactSync $contactSync,
     protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly TimeInterface $time,
+    protected readonly LoggerInterface $logger,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
@@ -40,6 +50,8 @@ class WebformSignupWorker extends QueueWorkerBase implements ContainerFactoryPlu
       $plugin_definition,
       $container->get('picc_brevo.contact_sync'),
       $container->get('entity_type.manager'),
+      $container->get('datetime.time'),
+      $container->get('logger.channel.picc_brevo'),
     );
   }
 
@@ -61,6 +73,17 @@ class WebformSignupWorker extends QueueWorkerBase implements ContainerFactoryPlu
       }
       // Test mode: Brevo doesn't have it, so keep the submission.
       if ($result === ContactSync::SKIPPED_TEST) {
+        return;
+      }
+      // Still blocklisted: the daily cleanup hasn't removed the old contact
+      // yet. Try again in an hour. After 3 days, give up and keep the
+      // submission, so someone can see it.
+      if ($result === ContactSync::BLOCKLISTED) {
+        $since = (int) ($data['since'] ?? 0);
+        if ($since && $this->time->getRequestTime() - $since < self::BLOCKLISTED_RETRY_FOR) {
+          throw new DelayedRequeueException(3600);
+        }
+        $this->logger->warning('Gave up on a signup for a contact Brevo still has blocklisted after 3 days. Webform submission @sid is kept. Check that the daily cleanup is running.', ['@sid' => $data['sid'] ?? '?']);
         return;
       }
     }

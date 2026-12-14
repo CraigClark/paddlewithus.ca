@@ -164,6 +164,23 @@ class BrevoContactHandler extends WebformHandlerBase {
   }
 
   /**
+   * Submission IDs that were drafts before this save.
+   *
+   * @var bool[]
+   */
+  protected array $wasDraft = [];
+
+  /**
+   * {@inheritdoc}
+   */
+  public function preSave(WebformSubmissionInterface $webform_submission) {
+    if (!$webform_submission->isNew()) {
+      $unchanged = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadUnchanged($webform_submission->id());
+      $this->wasDraft[$webform_submission->id()] = $unchanged && $unchanged->isDraft();
+    }
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function postSave(WebformSubmissionInterface $webform_submission, $update = TRUE) {
@@ -173,10 +190,10 @@ class BrevoContactHandler extends WebformHandlerBase {
     // An edited submission (the volunteer form allows this) only counts when
     // the box was just ticked. A box left ticked from last time isn't new
     // consent, and pushing it could re-add someone who unsubscribed since.
-    // A draft completed just now has completed == changed, so it counts as
-    // new.
-    $just_completed = (int) $webform_submission->getCompletedTime() === (int) $webform_submission->getChangedTime();
-    if ($update && !$just_completed) {
+    // A draft being completed now counts as new.
+    $was_draft = $this->wasDraft[$webform_submission->id()] ?? FALSE;
+    unset($this->wasDraft[$webform_submission->id()]);
+    if ($update && !$was_draft) {
       $key = $this->configuration['consent_key'];
       if (!empty($webform_submission->getOriginalData()[$key] ?? NULL)) {
         return;
@@ -191,12 +208,18 @@ class BrevoContactHandler extends WebformHandlerBase {
       'sid' => $webform_submission->id(),
       'delete' => $this->configuration['delete_submission'],
       'contact' => $contact,
+      'since' => \Drupal::time()->getRequestTime(),
     ];
     $queue = \Drupal::queue('picc_brevo_webform');
     try {
       $result = $this->contactSync->addWithExpressConsent($contact);
-      // Test mode skipped it, so Brevo doesn't have it: keep the submission.
-      if ($item['delete'] && $result !== ContactSync::SKIPPED_TEST) {
+      if ($result === ContactSync::BLOCKLISTED) {
+        // They left everything and signed up again before the daily cleanup
+        // removed the old contact. Retry after the cleanup, keeping the
+        // submission until then.
+        $queue->createItem($item);
+      }
+      elseif ($item['delete'] && in_array($result, [ContactSync::CREATED, ContactSync::UPDATED], TRUE)) {
         // Delete on cron, not now: the confirmation page still needs it.
         unset($item['contact']);
         $queue->createItem($item);

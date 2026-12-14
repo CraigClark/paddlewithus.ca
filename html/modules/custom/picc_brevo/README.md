@@ -133,6 +133,31 @@ ddev exec "SIMPLETEST_DB=sqlite://localhost//tmp/picc-brevo-test.sqlite SIMPLETE
 
 The one deprecation notice comes from the contrib brevo module (`brevo_requirements`), not this module.
 
+## Scenarios
+
+What should happen when one person reaches us several ways. Rows marked *planned* depend on code that isn't built yet. Build it to match.
+
+| What the person does | Result |
+|---|---|
+| Newsletter form, box ticked | Added to both lists with express consent. Submission deleted on cron. |
+| Volunteer form, newsletter box not ticked | Nothing sent to Brevo. |
+| Volunteer form, box ticked | Added with the Volunteering interest. Submission kept. |
+| Volunteer form edited, box left ticked | Nothing sent. Not new consent. |
+| Volunteer form edited, box ticked for the first time | Sent. |
+| Volunteer form edited, box unticked | Nothing happens. Leaving is done with the unsubscribe link (decided December 14, 2026). |
+| Volunteer form saved as a draft, submitted later | Sent when submitted. |
+| Signs up twice with different interests | One contact. Interests merge. Latest consent details win. |
+| Registers for a program or buys a gift card (*planned*) | New contact: implied consent, both lists, `LAST_REGISTRATION` set. Existing contact: only `LAST_REGISTRATION` is updated. Lists and express consent are never touched. Gift card purchases count (decided December 14, 2026). Swim-test-only ($0) orders don't. |
+| Unticks the checkout box (*planned*) | Not added. The account remembers the decline, so the registration sync and backfill skip them. Only 2026 registrants, who never saw the box, are added on implied consent (decided December 14, 2026). |
+| Ticks the checkout box (*planned*) | Express consent. Clears any earlier decline or opt-out. |
+| Registers, then signs up on a form | Express consent replaces implied. Never expires. |
+| Left Promotions, then registers again (*planned*) | Stays off Promotions. |
+| Left everything, signs up again after the daily cleanup | Cleanup removed the contact and recorded the opt-out. The signup is new consent: opt-out cleared, added to both lists. |
+| Left everything, signs up again before the daily cleanup | Brevo still has them blocklisted. The signup is held and retried every hour for up to 3 days, until the cleanup removes the old contact. Then it goes through. After 3 days the worker gives up, logs a warning and keeps the submission. |
+| 2 years since last registration, no express consent (*planned*) | Cleanup deletes them. Expiry isn't an opt-out, so nothing is recorded and they can come back. |
+| Changes their account email (*planned*) | The old address expires on its own 2-year clock. So the cleanup must read `CONSENT_TYPE` and `LAST_REGISTRATION` from Brevo, not look people up in Drupal. |
+| Deletes their account (*planned*) | Implied consent only: deleted from Brevo. Express consent: kept, because they asked for it separately (decided December 14, 2026). |
+
 ## Not built yet
 
 - Registrant sync when an order completes (implied consent, `LAST_REGISTRATION`).
