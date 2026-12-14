@@ -26,7 +26,7 @@ configuration:
       step: login
       weight: 0
       wrapper_element: container
-      allow_guest_checkout: true
+      allow_guest_checkout: false
       allow_registration: false
       registration_form_mode: register
     contact_information:
