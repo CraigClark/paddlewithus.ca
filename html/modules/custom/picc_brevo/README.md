@@ -43,7 +43,7 @@ $config['picc_brevo.settings']['mode'] = 'live';
 
 A site missing that line stays in test mode and syncs nothing real. The settings page shows the mode, read with overrides.
 
-The cleanup job and opt-out sync (not built yet) must follow the same rule: in test mode, read and delete only contacts on the test list. In any mode, touch only contacts Drupal created (those with a `CONSENT_TYPE` attribute). That leaves list 2 ("Your first list", made by Brevo) and anything else alone.
+The cleanup job and opt-out sync (not built yet) must follow the same rule: in test mode, read and delete only contacts on the test list. In any mode, touch only contacts Drupal created (those with a `CONSENT_TYPE` attribute). That leaves anything not made by Drupal alone.
 
 ## API key
 
@@ -105,7 +105,7 @@ The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language
 ## Brevo account
 
 - One shared account for all sites. Login details are kept privately, never in this repo (it's public). Free plan for now.
-- Lists: Newsletter 3, Promotions 4, Test 5 (development only). List 2 "Your first list" was made by Brevo. Ignore it.
+- Lists: Newsletter 3, Promotions 4, Test 5 (development only). There are no other lists.
 - petriecanoe.ca is authenticated. communications@ is the sender.
 
 ## Tests
@@ -124,5 +124,6 @@ The one deprecation notice comes from the contrib brevo module (`brevo_requireme
 - Daily cleanup job: pull unsubscribes, spam complaints and bounces into the opt-out record and delete those contacts. Delete registrants whose 2 years ran out and who never gave express consent. Must respect test mode and only touch contacts with `CONSENT_TYPE`.
 - Backfill command for existing registrants and newsletter submissions. Dry run by default.
 - Checkout box for express consent. Not decided: brevo_commerce's pane or our own. Ours would go through `ContactSync`, which brevo_commerce's doesn't.
-- Per-list unsubscribe through a Brevo preferences form (a Brevo setting, not code).
+- Per-list unsubscribe through Brevo's profile update form (a Brevo setting, not code). Campaign footers get "Update your preferences" (profile form with a multi-list field) and "Unsubscribe" (Brevo's unsubscribe form, which blocklists the contact everywhere).
+- The opt-out sync must handle both kinds of leaving. A preferences change only removes the contact from list 3 or 4 (it shows in `listUnsubscribed`) and doesn't set `emailBlacklisted`. A contact has left every list when they're on neither 3 nor 4, or they're blocklisted.
 - French strings for the admin UI go through `picc_registration/translations/fr.po`.

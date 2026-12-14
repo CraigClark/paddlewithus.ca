@@ -51,7 +51,6 @@ Every Brevo email has an unsubscribe link. Brevo adds it for you.
   - **Newsletter** (list 3)
   - **Promotions** (list 4)
   - **Test, development only** (list 5). The website's test copies write here. Never send a real campaign to it.
-  - **Your first list** (list 2). Brevo made it when the account was created. Ignore it.
 - Each contact has a **LANGUAGE** of en or fr. Send the English version to people with en and the French version to people with fr.
 
 ## The most important rule
@@ -108,6 +107,11 @@ The daily cleanup that does the deleting is still being built.
 
 People who stop opening our emails aren't removed. If the contact count ever gets close to 400, ask the website team about clearing out people who haven't opened or clicked in 2 years.
 
-## Things we're still checking
+## Unsubscribe links in campaigns
 
-- **Unsubscribing from one list only.** Brevo's standard unsubscribe link takes people off every list. We plan to set up a Brevo preferences page so people can leave Promotions and keep the Newsletter. Until then, an unsubscribe removes the person from both.
+Brevo's standard unsubscribe link takes people off every list. To let people leave one list and keep the other, campaign footers will have 2 links, in English and French:
+
+- **Update your preferences:** a Brevo page where people choose Newsletter, Promotions or both.
+- **Unsubscribe:** takes them off everything.
+
+The preferences page isn't set up yet. Until it is, an unsubscribe removes the person from both lists.
