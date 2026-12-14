@@ -1,0 +1,9 @@
+name: 'PICC Brevo'
+type: module
+description: 'Sends newsletter and promotion contacts to Brevo with their consent details, and keeps a record of opt-outs so nobody is added back after they leave.'
+package: PICC
+core_version_requirement: ^11
+configure: picc_brevo.settings
+dependencies:
+  - brevo:brevo
+  - webform:webform

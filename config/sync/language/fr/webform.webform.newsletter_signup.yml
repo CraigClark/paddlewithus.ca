@@ -1,5 +1,5 @@
 title: "Inscription à l'infolettre"
-description: 'Inscription aux nouvelles et mises à jour du club par courriel. Chaque soumission sert de preuve de consentement en vertu de la LCAP.'
+description: 'Inscription aux nouvelles, mises à jour et offres du club par courriel. Chaque inscription est envoyée à Brevo avec les détails du consentement (preuve en vertu de la LCAP), puis la soumission est supprimée.'
 elements: |
   email:
     '#title': Courriel
@@ -16,7 +16,7 @@ elements: |
       fundraising_events: 'Collectes de fonds et événements'
       club_news: 'Nouvelles du club'
   consent:
-    '#title': 'Oui, j''accepte que le Club de canoë-kayak de l''île Petrie m''envoie des nouvelles et des mises à jour sur le club par courriel. Vous pouvez joindre le club à petriecanoe@gmail.com. Vous pouvez vous désabonner en tout temps.'
+    '#title': 'Oui, j''accepte que le Club de canoë-kayak de l''île Petrie m''envoie des nouvelles, des mises à jour et des offres par courriel. Vous pouvez joindre le club à communications@petriecanoe.ca. Vous pouvez vous désabonner en tout temps.'
     '#required_error': 'Vous devez donner votre accord pour vous inscrire.'
   actions:
     '#title': 'Bouton(s) d''envoi'

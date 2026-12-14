@@ -10,7 +10,7 @@ template: false
 archive: false
 id: newsletter_signup
 title: 'Newsletter signup'
-description: 'Sign up for news and updates from the club by email. Each submission is our record of CASL consent.'
+description: 'Sign up for news, updates and offers from the club by email. Each signup goes to Brevo with its consent details (CASL record), then the submission is deleted.'
 categories: {  }
 elements: |-
   email:
@@ -40,7 +40,7 @@ elements: |-
       club_news: 'Club news'
   consent:
     '#type': checkbox
-    '#title': 'Yes, I agree that Petrie Island Canoe Club can send me news and updates about the club by email. You can contact the club at petriecanoe@gmail.com. You can unsubscribe at any time.'
+    '#title': 'Yes, I agree that Petrie Island Canoe Club can send me news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time.'
     '#required': true
     '#required_error': 'You need to agree before you can sign up.'
   actions:
@@ -235,5 +235,26 @@ access:
     roles: {  }
     users: {  }
     permissions: {  }
-handlers: {  }
+handlers:
+  brevo:
+    id: picc_brevo_contact
+    handler_id: brevo
+    label: 'Send contact to Brevo'
+    notes: ''
+    status: true
+    conditions: {  }
+    weight: 0
+    settings:
+      email_key: email
+      first_name_key: first_name
+      last_name_key: ''
+      language_key: preferred_language
+      interests_key: interests
+      fixed_interests: ''
+      consent_key: consent
+      source: newsletter_form
+      lists:
+        - newsletter
+        - promotions
+      delete_submission: true
 variants: {  }

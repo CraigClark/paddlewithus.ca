@@ -26,6 +26,8 @@ elements: |
       photography: Photographie
   comments:
     '#title': 'Avez-vous quelque chose à partager, à demander ou à suggérer?'
+  newsletter_opt_in:
+    '#title': 'Envoyez-moi aussi les nouvelles, mises à jour et offres du club par courriel. Vous pouvez joindre le club à communications@petriecanoe.ca. Vous pouvez vous désabonner en tout temps.'
   retention_notice:
     '#markup': '<p class="p1"><em>Nous conserverons votre intérêt pour le bénévolat au dossier pendant 3 ans.</em></p>'
   actions:

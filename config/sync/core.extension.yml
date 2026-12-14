@@ -13,6 +13,7 @@ module:
   block: 0
   block_content: 0
   breakpoint: 0
+  brevo: 0
   charts: 0
   charts_billboard: 0
   charts_blocks: 0
@@ -115,6 +116,7 @@ module:
   path: 0
   path_alias: 0
   picc_attendance: 0
+  picc_brevo: 0
   picc_discount: 0
   picc_ext: 0
   picc_giftcard: 0

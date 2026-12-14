@@ -1,0 +1,5 @@
+picc_brevo.settings:
+  title: 'PICC mailing lists'
+  description: 'Brevo list IDs and the switch that sends contacts to Brevo.'
+  parent: system.admin_config_services
+  route_name: picc_brevo.settings

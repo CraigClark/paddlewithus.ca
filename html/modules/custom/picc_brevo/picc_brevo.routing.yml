@@ -1,0 +1,7 @@
+picc_brevo.settings:
+  path: '/admin/config/services/brevo/picc'
+  defaults:
+    _form: '\Drupal\picc_brevo\Form\SettingsForm'
+    _title: 'PICC mailing lists'
+  requirements:
+    _permission: 'administer brevo'

@@ -1,0 +1,8 @@
+_core:
+  default_config_hash: LpPoaIKv3ueMX2O1HDJkdyXNKYtCVpePL3h7LpT7VzQ
+enabled: false
+mode: test
+newsletter_list_id: 3
+promotions_list_id: 4
+test_list_id: 5
+test_emails: ''

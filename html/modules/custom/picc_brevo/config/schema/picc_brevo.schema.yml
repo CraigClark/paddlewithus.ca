@@ -1,0 +1,59 @@
+picc_brevo.settings:
+  type: config_object
+  label: 'PICC Brevo settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Send contacts to Brevo'
+    mode:
+      type: string
+      label: 'Mode: test or live. Only prod sets live, in settings.local.php.'
+    newsletter_list_id:
+      type: integer
+      label: 'Newsletter list ID'
+    promotions_list_id:
+      type: integer
+      label: 'Promotions list ID'
+    test_list_id:
+      type: integer
+      label: 'Test list ID'
+    test_emails:
+      type: string
+      label: 'Emails allowed in test mode, one per line. A line starting with @ allows a whole domain.'
+
+webform.handler.picc_brevo_contact:
+  type: mapping
+  label: 'Send contact to Brevo'
+  mapping:
+    email_key:
+      type: string
+      label: 'Email element'
+    first_name_key:
+      type: string
+      label: 'First name element'
+    last_name_key:
+      type: string
+      label: 'Last name element'
+    language_key:
+      type: string
+      label: 'Language element'
+    interests_key:
+      type: string
+      label: 'Interests element'
+    fixed_interests:
+      type: string
+      label: 'Interests always added'
+    consent_key:
+      type: string
+      label: 'Consent element'
+    source:
+      type: string
+      label: 'Consent source'
+    lists:
+      type: sequence
+      label: 'Lists'
+      sequence:
+        type: string
+    delete_submission:
+      type: boolean
+      label: 'Delete the submission once Brevo has it'

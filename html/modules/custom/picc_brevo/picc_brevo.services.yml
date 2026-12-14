@@ -1,0 +1,17 @@
+services:
+  logger.channel.picc_brevo:
+    parent: logger.channel_base
+    arguments: ['picc_brevo']
+
+  picc_brevo.suppression:
+    class: Drupal\picc_brevo\Suppression
+    arguments: ['@database', '@datetime.time']
+
+  picc_brevo.contact_sync:
+    class: Drupal\picc_brevo\ContactSync
+    arguments:
+      - '@brevo.brevo_client_factory'
+      - '@config.factory'
+      - '@picc_brevo.suppression'
+      - '@datetime.time'
+      - '@logger.channel.picc_brevo'

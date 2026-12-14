@@ -1,0 +1,113 @@
+# Communications: website email and Brevo
+
+This guide is for the people who send club email. It covers which emails the website sends, which ones you send from Brevo, how people get on and off the mailing lists, and the rules that keep the club within Canada's anti-spam law (CASL) and privacy law.
+
+Keep this guide up to date. Whenever a feature that sends email or touches the mailing lists changes, update this page.
+
+## The 2 places email comes from
+
+### The website sends admin email
+
+The website sends these by itself. Nobody writes or sends them in Brevo.
+
+| Email | Who gets it | When |
+|---|---|---|
+| Receipt for activity | The parent who registered | When they register for a program |
+| Registration package (waiver and other info) | The parent who registered | When they register for a program |
+| Notification of an activity order | The club | When someone registers for a program |
+| Swim test confirmation | The parent who registered | When they register for a swim test |
+| Notification of a swim test registration | The club | When someone registers for a swim test |
+| Gift card email with the printable card | The buyer | When they buy a gift card |
+| Notification of a gift card order | The club | When someone buys a gift card |
+| Swim attestation confirmation | The parent | When they attest a participant can swim |
+| Notification of a swim attestation | The club | When a parent attests |
+| Volunteer form confirmation | The volunteer | When they fill in the volunteer form |
+| Notification of a volunteer form | The club | When someone fills in the volunteer form |
+| Contact form confirmation and notification | The person and the club | When someone uses the contact form |
+| Video consent copy | The person and the club | When someone fills in the video consent form |
+| Account emails (welcome, password reset, account blocked or cancelled) | The account holder | When those things happen |
+
+These go only to the people they're about. Someone with no child registered this season never gets a program email.
+
+The website sends through our web host, which allows 100 emails an hour. One program registration sends 3 emails: 2 to the parent and 1 to the club.
+
+Admin email stays plain. Never add a promotion to it, such as "Register for camp!" or "Buy a gift card". Under CASL, a promotion turns it into a marketing email, and then it can't go to people who unsubscribed.
+
+### Brevo sends newsletters and promotions
+
+You write and send these in Brevo.
+
+- **Newsletter list:** the monthly club newsletter.
+- **Promotions list:** registration opening, gift card sales, camp pushes and fundraising.
+
+Every Brevo email has an unsubscribe link. Brevo adds it for you.
+
+## Brevo account
+
+- Sign in at brevo.com with the club's shared Brevo login. It's shared privately and never written in the website's code or docs.
+- Campaigns go out from communications@petriecanoe.ca, the address people see on the signup forms.
+- The club is on the free plan for now. It allows 300 emails a day and puts a "Sent with Brevo" footer on every email. We'll move to the Standard plan later. Standard allows 500 contacts. Going over moves the account to a more expensive tier on its own.
+- Lists:
+  - **Newsletter** (list 3)
+  - **Promotions** (list 4)
+  - **Test, development only** (list 5). The website's test copies write here. Never send a real campaign to it.
+  - **Your first list** (list 2). Brevo made it when the account was created. Ignore it.
+- Each contact has a **LANGUAGE** of en or fr. Send the English version to people with en and the French version to people with fr.
+
+## The most important rule
+
+**Never upload a spreadsheet (CSV) to Brevo, and never add a person to Brevo by hand.**
+
+Here's why, in plain terms:
+
+1. **We can only email people who agreed to it.** That's the law (CASL). When someone joins through the website, the website records how and when they agreed and the exact words they agreed to, and sends that to Brevo with them. A person you type in or upload has no record. If anyone complains, the club can't prove they agreed.
+2. **The website keeps the list of people who said no.** To save money, we delete people from Brevo once they unsubscribe. When we delete someone, Brevo forgets they ever unsubscribed. The website remembers instead, and it won't add them back. A spreadsheet upload goes around the website. It can quietly put back someone who asked us to stop. That's a CASL violation, and it's exactly the kind of thing people complain about.
+3. **Every extra contact costs money** on the paid plan.
+
+If someone asks to join the list, send them the signup form:
+
+- English: https://petriecanoe.ca/en/form/newsletter-signup
+- French: https://petriecanoe.ca/fr/form/newsletter-signup
+
+## Other rules
+
+- **Removing people by hand is fine. Adding them is not.** If someone calls or emails to say "stop emailing me", unsubscribe them in Brevo or add them to Brevo's blocklist. Once the daily cleanup is built, the website will pick that up and remember it.
+- **Don't edit or delete the consent fields** on a contact: CONSENT_TYPE, CONSENT_SOURCE, CONSENT_DATE and CONSENT_TEXT. They're the club's proof that the person agreed.
+- **Don't delete or rename the Newsletter, Promotions or Test lists.** The website uses their numbers.
+- **Don't share contact exports.** If you export contacts from Brevo, the file holds real people's personal information. Keep it somewhere secure and delete it when you're done.
+
+## How people get on the lists
+
+People only get on the lists through the website.
+
+| How | Lists | How long they stay |
+|---|---|---|
+| Newsletter signup form | Newsletter and Promotions | Until they unsubscribe |
+| "Also send me club news" box on the volunteer form | Newsletter and Promotions | Until they unsubscribe |
+| Registering for a program (coming) | Newsletter and Promotions | 2 years after their last registration, unless they also signed up |
+| "Send me club news" box at checkout (coming) | Newsletter and Promotions | Until they unsubscribe |
+
+A few things to know:
+
+- **Registering gives us 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. Each new registration restarts the 2 years. Opening our emails doesn't extend it.
+- **Signing up never runs out.** Someone who ticked a box or used the signup form asked to hear from us. They stay until they leave.
+- **The signup form's answers don't stay on the website.** Once Brevo has the person, the website deletes the form submission. Brevo is the only copy. The volunteer form is different: the club keeps those answers for 3 years so a coordinator can follow up.
+
+The program registration and checkout box are still being built. Until they're ready, only the signup form and the volunteer form add people.
+
+## How people come off the lists
+
+| What happens | Result |
+|---|---|
+| They unsubscribe from one list | They stay on the other list |
+| They unsubscribe from everything, mark us as spam, or their address bounces | Deleted from Brevo the next day. The website remembers, so they're never added back by accident. |
+| 2 years pass since their last registration, and they never signed up | Deleted from Brevo |
+| They sign up again later | They're back. Signing up again is new permission. |
+
+The daily cleanup that does the deleting is still being built.
+
+People who stop opening our emails aren't removed. If the contact count ever gets close to 400, ask the website team about clearing out people who haven't opened or clicked in 2 years.
+
+## Things we're still checking
+
+- **Unsubscribing from one list only.** Brevo's standard unsubscribe link takes people off every list. We plan to set up a Brevo preferences page so people can leave Promotions and keep the Newsletter. Until then, an unsubscribe removes the person from both.

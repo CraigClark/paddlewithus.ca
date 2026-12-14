@@ -1,0 +1,6 @@
+enabled: false
+mode: test
+newsletter_list_id: 0
+promotions_list_id: 0
+test_list_id: 0
+test_emails: ''

@@ -55,6 +55,9 @@ elements: |-
     '#title': "Anything you'd like to share, ask, or suggest?"
     '#type': textarea
     '#rows': 4
+  newsletter_opt_in:
+    '#type': checkbox
+    '#title': 'Also send me club news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time.'
   retention_notice:
     '#type': webform_markup
     '#markup': "<p><em>We'll keep your volunteer interest on file for 3 years.</em></p>"
@@ -416,4 +419,25 @@ handlers:
       langcode: ''
       parameters: {  }
       debug: false
+  brevo:
+    id: picc_brevo_contact
+    handler_id: brevo
+    label: 'Send contact to Brevo'
+    notes: 'Only when the newsletter box is ticked. The submission stays in Drupal (3-year retention).'
+    status: true
+    conditions: {  }
+    weight: 2
+    settings:
+      email_key: email
+      first_name_key: first_name
+      last_name_key: last_name
+      language_key: ''
+      interests_key: ''
+      fixed_interests: volunteering
+      consent_key: newsletter_opt_in
+      source: volunteer_form
+      lists:
+        - newsletter
+        - promotions
+      delete_submission: false
 variants: {  }

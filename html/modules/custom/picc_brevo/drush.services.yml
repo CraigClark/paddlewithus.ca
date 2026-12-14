@@ -1,0 +1,9 @@
+services:
+  picc_brevo.commands:
+    class: Drupal\picc_brevo\Drush\Commands\PiccBrevoCommands
+    arguments:
+      - '@picc_brevo.contact_sync'
+      - '@config.factory'
+      - '@brevo.brevo_client_factory'
+    tags:
+      - { name: drush.command }

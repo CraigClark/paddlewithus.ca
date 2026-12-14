@@ -25,3 +25,7 @@ For developers maintaining or extending the site.
 ## Gift cards
 
 - [Architecture, testing and deployment](giftcard-architecture.md): commerce_giftcard plus picc_giftcard, PDF card, safety checks, deploy steps
+
+## Mailing lists (Brevo)
+
+- [picc_brevo README](../../html/modules/custom/picc_brevo/README.md): how contacts reach Brevo, the opt-out record, test mode, what is still to build. The user side is [communications](../user/communications.md).

@@ -1,0 +1,37 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for PICC Brevo.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function picc_brevo_schema(): array {
+  $schema['picc_brevo_suppression'] = [
+    'description' => 'People who left our mailing lists. Only a hash of the email is kept, so the record blocks re-adds without storing the address.',
+    'fields' => [
+      'email_hash' => [
+        'type' => 'varchar_ascii',
+        'length' => 64,
+        'not null' => TRUE,
+        'description' => 'SHA-256 of the trimmed, lowercased email.',
+      ],
+      'reason' => [
+        'type' => 'varchar_ascii',
+        'length' => 32,
+        'not null' => TRUE,
+        'description' => 'unsubscribed, spam, hard_bounce, left_all_lists or manual.',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'When the opt-out was recorded.',
+      ],
+    ],
+    'primary key' => ['email_hash'],
+  ];
+  return $schema;
+}
