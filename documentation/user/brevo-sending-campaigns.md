@@ -74,6 +74,8 @@ Don't change:
 - the footer. It has the mailing address and the links the law requires.
 - `{{ update_profile }}` and `{{ unsubscribe }}`. Brevo replaces them with each person's own links.
 
+Keep the layout simple: one column, text and a button. Most people read these emails on their phone. Columns, tables and side-by-side images often break or shrink on a small screen.
+
 If you need a new layout, make a copy of the template and change the copy. Keep the footer.
 
 ## Writing tips
@@ -82,7 +84,8 @@ If you need a new layout, make a copy of the template and change the copy. Keep 
 - Short sentences, short paragraphs.
 - One main action per email. If you need 2, make one of them a plain link.
 - Make link and button text say what happens. Don't write "Click here".
-- If you add an image, describe it in the alt text. Don't put important text only in an image.
+- Don't put text in images. Screen readers can't read it, and many email programs don't show images until the reader allows them, to block tracking. Write the text in the email itself.
+- If you add an image, describe it in the alt text.
 
 ## Limits
 
