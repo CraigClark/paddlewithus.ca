@@ -8,8 +8,9 @@ dependencies:
     - field.field.commerce_product.giftcard.field_primary_image
   module:
     - commerce
+    - media_library
     - path
-    - text
+    - text_with_summary
 id: commerce_product.giftcard.default
 targetEntityType: commerce_product
 bundle: giftcard

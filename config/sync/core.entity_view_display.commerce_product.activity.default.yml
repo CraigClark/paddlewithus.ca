@@ -13,9 +13,11 @@ dependencies:
     - field.field.commerce_product.activity.field_equipmenet_provided
     - field.field.commerce_product.activity.field_experience
     - field.field.commerce_product.activity.field_location
+    - field.field.commerce_product.activity.field_no_swim_test
     - field.field.commerce_product.activity.field_primary_image
     - field.field.commerce_product.activity.field_schedule
     - field.field.commerce_product.activity.field_season
+    - field.field.commerce_product.activity.field_track_attendance
     - field.field.commerce_product.activity.field_what_to_bring
     - filter.format.full_html
   module:
@@ -115,7 +117,7 @@ content:
                   value:
                     value: '<h3>Age range</h3>'
                     format: full_html
-                _weight: '-2'
+                _weight: -2
               0:
                 source_id: entity_field
                 source:
@@ -142,7 +144,7 @@ content:
                                 separator: '|'
                                 referenced_entity: ''
                           _weight: '0'
-                _weight: '-1'
+                _weight: -1
     third_party_settings:
       field_label:
         label_class: ''
@@ -285,8 +287,10 @@ hidden:
   created: true
   field_acivity_type: true
   field_audience: true
+  field_no_swim_test: true
   field_primary_image: true
   field_season: true
+  field_track_attendance: true
   langcode: true
   search_api_excerpt: true
   stores: true

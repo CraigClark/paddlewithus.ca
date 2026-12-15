@@ -8,7 +8,6 @@ dependencies:
     - field.field.commerce_order_item.swim_test_registration.field_swim_test_excuse_reason
     - field.field.commerce_order_item.swim_test_registration.field_swim_test_status
   module:
-    - options
     - text
 id: commerce_order_item.swim_test_registration.default
 targetEntityType: commerce_order_item

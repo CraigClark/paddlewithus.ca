@@ -5,8 +5,6 @@ dependencies:
   config:
     - field.storage.profile.field_swim_test_evaluated_by
     - profile.type.participant
-  module:
-    - user
 id: profile.participant.field_swim_test_evaluated_by
 field_name: field_swim_test_evaluated_by
 entity_type: profile

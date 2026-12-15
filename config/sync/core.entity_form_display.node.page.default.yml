@@ -12,7 +12,7 @@ dependencies:
     - hide_revision_field
     - media_library
     - path
-    - text
+    - text_with_summary
     - webform
 _core:
   default_config_hash: SfpLhPExzvR0MgFp0Wp7CrmgEnhcqQ-fXIWFhbf4ue0

@@ -18,7 +18,7 @@ dependencies:
     - hide_revision_field
     - linkit
     - media_library
-    - text
+    - text_with_summary
 id: node.story.default
 targetEntityType: node
 bundle: story

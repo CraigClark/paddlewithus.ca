@@ -7,7 +7,7 @@ dependencies:
     - field.storage.commerce_product.body
     - filter.format.full_html
   module:
-    - text
+    - text_with_summary
 id: commerce_product.giftcard.body
 field_name: body
 entity_type: commerce_product

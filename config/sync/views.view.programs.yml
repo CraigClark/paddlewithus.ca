@@ -18,7 +18,7 @@ dependencies:
     - options
     - picc_ext
     - range
-    - text
+    - text_with_summary
     - views_selective_filters
 id: programs
 label: 'Camps and programs'

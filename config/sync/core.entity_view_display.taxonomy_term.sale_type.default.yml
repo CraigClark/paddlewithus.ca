@@ -7,7 +7,7 @@ dependencies:
     - field.field.taxonomy_term.sale_type.field_sale_ends
     - taxonomy.vocabulary.sale_type
   module:
-    - datetime
+    - text
 id: taxonomy_term.sale_type.default
 targetEntityType: taxonomy_term
 bundle: sale_type

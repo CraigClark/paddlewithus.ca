@@ -27,6 +27,16 @@ content:
     settings:
       display_label: true
     third_party_settings: {  }
+  commerce_giftcards:
+    type: entity_reference_autocomplete
+    weight: 5
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 10
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
   field_order_notes:
     type: string_textarea
     weight: 21
@@ -53,12 +63,6 @@ content:
       collapsed: false
       allow_duplicate: false
     third_party_settings: {  }
-  state:
-    type: state_transition_form
-    weight: 10
-    region: content
-    settings: {  }
-    third_party_settings: {  }
 hidden:
   adjustments: true
   coupons: true
@@ -66,5 +70,6 @@ hidden:
   customer_comments: true
   ip_address: true
   order_number: true
+  state: true
   store_id: true
   uid: true

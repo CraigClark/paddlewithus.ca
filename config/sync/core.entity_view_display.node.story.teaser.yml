@@ -18,7 +18,7 @@ dependencies:
     - field_label
     - link
     - nomarkup
-    - text
+    - text_with_summary
     - user
 id: node.story.teaser
 targetEntityType: node

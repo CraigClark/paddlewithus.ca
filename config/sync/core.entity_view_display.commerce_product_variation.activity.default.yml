@@ -15,6 +15,7 @@ dependencies:
     - field.field.commerce_product_variation.activity.field_discount_4
     - field.field.commerce_product_variation.activity.field_discount_5_up
     - field.field.commerce_product_variation.activity.field_maximum_age
+    - field.field.commerce_product_variation.activity.field_sale_type
   module:
     - commerce_price
     - commerce_stock_field
@@ -320,6 +321,7 @@ hidden:
   commerce_variation_cart_form: true
   field_age_min: true
   field_maximum_age: true
+  field_sale_type: true
   langcode: true
   list_price: true
   product_id: true

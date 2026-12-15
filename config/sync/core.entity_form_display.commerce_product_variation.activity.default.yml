@@ -16,14 +16,12 @@ dependencies:
     - field.field.commerce_product_variation.activity.field_discount_5_up
     - field.field.commerce_product_variation.activity.field_maximum_age
     - field.field.commerce_product_variation.activity.field_sale_type
-    - taxonomy.vocabulary.sale_type
   module:
     - commerce_price
     - commerce_stock_field
     - datetime
     - datetime_range
     - field_group
-    - options
 third_party_settings:
   field_group:
     group_add_discounts:

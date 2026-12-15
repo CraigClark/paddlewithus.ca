@@ -19,6 +19,7 @@ dependencies:
     - commerce_stock_field
     - datetime
     - datetime_range
+    - picc_ext
 id: variant_session
 label: 'Activity session'
 module: views
