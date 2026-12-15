@@ -47,7 +47,7 @@ The queues and the cleanup run from the server's crontab with drush, never from 
 - `drush queue:run picc_brevo_webform`, `picc_brevo_checkout`, `picc_brevo_account`: every 15 minutes.
 - `drush picc-brevo:cleanup`: daily.
 
-The status report warns when the cleanup hasn't run in 36 hours.
+Cron must call PHP with `vendor/bin/drush.php`, not `vendor/bin/drush`, which is a shell script. The status report warns when the cleanup hasn't run in 36 hours.
 
 ## The daily cleanup
 
