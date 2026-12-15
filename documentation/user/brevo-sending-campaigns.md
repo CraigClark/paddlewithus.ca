@@ -2,6 +2,9 @@
 
 This guide is for the communications manager. It covers the day-to-day work of writing and sending the newsletter and promotions in Brevo.
 
+>[!CAUTION]
+>**Never upload a spreadsheet (CSV) to Brevo, and never add a person to Brevo by hand.**
+
 Read [Website email and Brevo](communications.md) first. It explains how people get on and off the lists, and the rules you must follow.
 
 ## What's already set up
@@ -15,6 +18,9 @@ Read [Website email and Brevo](communications.md) first. It explains how people 
 
 ## Send a campaign
 
+>[!CAUTION]
+>**Every campaign needs a French version, sent at the same time. English and French subscribers are separate lists. If you only send the English campaign, French-speaking members get nothing.**
+
 1. Go to **Marketing > Campaigns** and select **Create campaign**. Choose **Email**.
 2. Name it so you can find it later, like "Newsletter January 2027 (EN)".
 3. **Recipients:** choose one of the 4 segments, like "Newsletter, English". Never choose the Test list.
@@ -23,10 +29,13 @@ Read [Website email and Brevo](communications.md) first. It explains how people 
 6. Edit the text. See [Editing the template](#editing-the-template) below.
 7. Select **Preview & Test** and send a test to yourself. Check it on your phone and on a computer. Click every link.
 8. Send it or schedule it.
+9. Do steps 1 to 8 again for the French campaign. Send or schedule it for the same time as the English one.
 
 ### English and French
 
-Make 2 campaigns, one in each language. Each contact in Brevo has a **LANGUAGE** of en or fr, and the segments sort them for you.
+English and French subscribers are separate lists. Each contact in Brevo has a **LANGUAGE** of en or fr, and the segments sort them for you. Each person is in only one language's segments.
+
+So every time, make 2 campaigns, one in each language, and send them at the same time. Prepare the French campaign before you send the English one. If you send only the English campaign, French-speaking members get nothing, not even an English copy.
 
 | Campaign | Template | Send to |
 |---|---|---|
@@ -77,11 +86,12 @@ If you need a new layout, make a copy of the template and change the copy. Keep 
 
 ## Limits
 
-- The free plan sends up to **300 emails a day**. Check how many contacts are in the segments before you send. If the 2 languages together add up to more than 300, send one today and one tomorrow, or ask about moving to a paid plan.
+- The free plan sends up to **300 emails a day**. Each contact in a segment gets 1 email. Before you send, add up the contacts in the English and French segments you're sending to. If the total is more than 300, don't send. Ask the website team about moving to a paid plan. Never send one language today and the other tomorrow.
 - Each email shows a "Sent with Brevo" line until we move to a paid plan.
 
 ## Never do these
 
+- Don't send an English campaign without its French version, sent at the same time.
 - Don't upload a spreadsheet (CSV) or add people by hand. People only join through the website. [Website email and Brevo](communications.md) explains why.
 - Don't rename or delete the Newsletter, Promotions or Test lists.
 - Don't edit the consent fields on a contact.

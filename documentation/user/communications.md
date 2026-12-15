@@ -2,6 +2,9 @@
 
 This guide is for the people who send club email. It covers which emails the website sends, which ones you send from Brevo, how people get on and off the mailing lists, and the rules that keep the club within Canada's anti-spam law (CASL) and privacy law.
 
+>[!CAUTION]
+>**Never upload a spreadsheet (CSV) to Brevo, and never add a person to Brevo by hand.**
+
 Keep this guide up to date. Whenever a feature that sends email or touches the mailing lists changes, update this page.
 
 ## The 2 places email comes from
