@@ -40,7 +40,7 @@ You write and send these in Brevo.
 - **Newsletter list:** the monthly club newsletter.
 - **Promotions list:** registration opening, gift card sales, camp pushes and fundraising.
 
-Every Brevo email has an unsubscribe link. Brevo adds it for you.
+Every Brevo email has an unsubscribe link. The club's templates have it in the footer. To write and send a campaign, see [Sending a campaign in Brevo](brevo-sending-campaigns.md).
 
 ## Brevo account
 
@@ -110,9 +110,7 @@ People who stop opening our emails aren't removed. If the contact count ever get
 
 ## Unsubscribe links in campaigns
 
-Brevo's standard unsubscribe link takes people off every list. To let people leave one list and keep the other, campaign footers will have 2 links, in English and French:
+Brevo's standard unsubscribe link takes people off every list. To let people leave one list and keep the other, the club's templates have 2 links in the footer, in English or French to match the template:
 
-- **Update your preferences:** a Brevo page where people choose Newsletter, Promotions or both.
-- **Unsubscribe:** takes them off everything.
-
-The preferences page isn't set up yet. Until it is, an unsubscribe removes the person from both lists.
+- **Update your preferences:** a Brevo page where people choose Newsletter, Promotions or both. Unticking both takes them off both lists, and the website's daily cleanup then removes them from Brevo.
+- **Unsubscribe:** takes them off everything. The unsubscribe page is in English and French.
