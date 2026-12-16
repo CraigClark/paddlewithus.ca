@@ -6,7 +6,7 @@ id: notify_picc
 label: 'Notify PICC of activity order'
 from: '[site:mail]'
 toType: email
-to: petriecanoe@gmail.com
+to: '[site:contact-mail]'
 toRole: ''
 cc: ''
 bcc: ''

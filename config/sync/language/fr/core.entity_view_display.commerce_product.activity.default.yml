@@ -22,10 +22,6 @@ content:
     third_party_settings:
       field_label:
         label_value: "Langue utilisée pendant l'entraînement"
-  field_contact_email:
-    third_party_settings:
-      field_label:
-        label_value: 'Des questions? Contactez'
   field_experience:
     third_party_settings:
       field_label:

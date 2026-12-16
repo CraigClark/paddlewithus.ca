@@ -63,7 +63,7 @@ elements: |-
     '#required': true
   withdraw:
     '#type': webform_markup
-    '#markup': '<p>To withdraw your consent, email <a href="mailto:petriecanoe@gmail.com">petriecanoe@gmail.com</a>. We''ll remove the videos from the club''s website and social media.</p>'
+    '#markup': '<p>To withdraw your consent, email <a href="mailto:[site:contact-mail]">[site:contact-mail]</a>. We''ll remove the videos from the club''s website and social media.</p>'
   actions:
     '#type': webform_actions
     '#title': 'Submit button(s)'
@@ -272,19 +272,19 @@ handlers:
         - completed
       to_mail: '[webform_submission:values:consenter_email:raw]'
       to_options: {  }
-      bcc_mail: petriecanoe@gmail.com
+      bcc_mail: '[site:contact-mail]'
       bcc_options: {  }
       cc_mail: ''
       cc_options: {  }
       from_mail: '[site:mail]'
       from_options: {  }
       from_name: '[site:name]'
-      reply_to: petriecanoe@gmail.com
+      reply_to: '[site:contact-mail]'
       return_path: ''
       sender_mail: ''
       sender_name: ''
       subject: 'Your video consent for the Save the club campaign'
-      body: "<div style=\"color:#333333;font-family:Arial, sans-serif;font-size:14px;max-width:600px;\"><p>Hi {{ data.guardian_name }},</p><p>Thank you. This is your copy of the video consent you gave Petrie Island Canoe Club on {{ webform_submission.created.value|format_date('custom', 'F j, Y') }}.</p><p><strong>People who may be filmed</strong></p><ul>{% for key in ['person_1', 'person_2', 'person_3'] %}{% if data[key] %}<li>{{ data[key] }}</li>{% endif %}{% endfor %}</ul><p><strong>What you agreed to</strong></p><p>The club may film the people listed above for the Save the club fundraising campaign (September to December 2026) and share the videos on the club's website, social media and fundraising page. The videos may stay up after December 2026, but we won't film anything new under this consent.</p><p>{% if data.consent_first_name %}The club may show their first names in the video.{% else %}The club won't show their first names in the video.{% endif %}</p><p>You confirmed that, for each person listed, you are that person or their parent or legal guardian.</p><p>To withdraw your consent, email <a href=\"mailto:petriecanoe@gmail.com\">petriecanoe@gmail.com</a>. We'll remove the videos from the club's website and social media.</p><p>Petrie Island Canoe Club</p></div>"
+      body: "<div style=\"color:#333333;font-family:Arial, sans-serif;font-size:14px;max-width:600px;\"><p>Hi {{ data.guardian_name }},</p><p>Thank you. This is your copy of the video consent you gave Petrie Island Canoe Club on {{ webform_submission.created.value|format_date('custom', 'F j, Y') }}.</p><p><strong>People who may be filmed</strong></p><ul>{% for key in ['person_1', 'person_2', 'person_3'] %}{% if data[key] %}<li>{{ data[key] }}</li>{% endif %}{% endfor %}</ul><p><strong>What you agreed to</strong></p><p>The club may film the people listed above for the Save the club fundraising campaign (September to December 2026) and share the videos on the club's website, social media and fundraising page. The videos may stay up after December 2026, but we won't film anything new under this consent.</p><p>{% if data.consent_first_name %}The club may show their first names in the video.{% else %}The club won't show their first names in the video.{% endif %}</p><p>You confirmed that, for each person listed, you are that person or their parent or legal guardian.</p><p>To withdraw your consent, email <a href=\"mailto:{{ webform_token('[site:contact-mail]', webform_submission, [], options) }}\">{{ webform_token('[site:contact-mail]', webform_submission, [], options) }}</a>. We'll remove the videos from the club's website and social media.</p><p>Petrie Island Canoe Club</p></div>"
       excluded_elements: {  }
       ignore_access: false
       exclude_empty: true

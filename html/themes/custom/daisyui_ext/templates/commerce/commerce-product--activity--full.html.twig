@@ -29,7 +29,7 @@
   {{ title_prefix }}
   {{ title_suffix }}
 
-  {{- product|without('variation_attributes', 'field_contact_email') -}}
+  {{- product|without('variation_attributes') -}}
 
   {% if activity_registration > 0 %}
     <h2 class="mt-5">{{ 'Sessions'|t }}</h2>
@@ -46,8 +46,11 @@
   {% endif %}
 
 
-  {% if product.field_contact_email is not empty %}
-    {{ product.field_contact_email }}
+  {% if contact_mail %}
+    <div class="field field--name-contact-mail field--label-above">
+      <h2 class="field__label">{{ 'Questions? Contact'|t }}</h2>
+      <div class="field__item"><a href="mailto:{{ contact_mail }}" class="font-semibold">{{ contact_mail }}</a></div>
+    </div>
   {% endif %}
 
 </article>

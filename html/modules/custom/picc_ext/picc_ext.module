@@ -2,6 +2,7 @@
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
 use Drupal\commerce_product\Entity\ProductInterface;
@@ -622,4 +623,94 @@ function _picc_ext_event_image_url(ProductInterface $product): string {
         return '';
     }
     return $style->buildUrl($file->getFileUri());
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for system_site_information_settings.
+ *
+ * Adds the club's contact email next to the site email. The site email is the
+ * noreply address mail is sent from. The contact email is where people write
+ * to the club, and it's available everywhere as [site:contact-mail].
+ */
+function picc_ext_form_system_site_information_settings_alter(array &$form, FormStateInterface $form_state): void
+{
+    $form["site_information"]["picc_contact_mail"] = [
+        "#type" => "email",
+        "#title" => t("Contact email"),
+        "#description" => t("Where people write to the club. Shown on the site and in emails, and used as the address for club notifications. Use the token [site:contact-mail] to insert it."),
+        "#default_value" => \Drupal::config("picc_ext.settings")->get("contact_mail"),
+        "#required" => TRUE,
+        "#weight" => ($form["site_information"]["site_mail"]["#weight"] ?? 0) + 0.1,
+    ];
+    $form["#submit"][] = "picc_ext_site_information_submit";
+}
+
+/**
+ * Saves the contact email from the basic site settings form.
+ */
+function picc_ext_site_information_submit(array &$form, FormStateInterface $form_state): void
+{
+    \Drupal::configFactory()->getEditable("picc_ext.settings")
+        ->set("contact_mail", $form_state->getValue("picc_contact_mail"))
+        ->save();
+}
+
+/**
+ * Implements hook_token_info().
+ */
+function picc_ext_token_info(): array
+{
+    return [
+        "tokens" => [
+            "site" => [
+                "contact-mail" => [
+                    "name" => t("Contact email"),
+                    "description" => t("Where people write to the club, set in Basic site settings."),
+                ],
+            ],
+        ],
+    ];
+}
+
+/**
+ * Implements hook_tokens().
+ */
+function picc_ext_tokens($type, $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata): array
+{
+    $replacements = [];
+    if ($type === "site" && isset($tokens["contact-mail"])) {
+        $config = \Drupal::config("picc_ext.settings");
+        $bubbleable_metadata->addCacheableDependency($config);
+        $replacements[$tokens["contact-mail"]] = (string) $config->get("contact_mail");
+    }
+    return $replacements;
+}
+
+/**
+ * Implements hook_mail_alter().
+ *
+ * Core contact forms can't use tokens in their recipients, so the feedback
+ * form always goes to the contact email from Basic site settings.
+ */
+function picc_ext_mail_alter(array &$message): void
+{
+    if ($message["id"] === "contact_page_mail"
+        && ($message["params"]["contact_form"] ?? NULL)?->id() === "feedback") {
+        $message["to"] = \Drupal::config("picc_ext.settings")->get("contact_mail");
+    }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_product.
+ *
+ * Gives activity templates the club's contact email for the "Questions?
+ * Contact" line.
+ */
+function picc_ext_preprocess_commerce_product(array &$variables): void
+{
+    $config = \Drupal::config("picc_ext.settings");
+    $variables["contact_mail"] = $config->get("contact_mail");
+    CacheableMetadata::createFromRenderArray($variables)
+        ->addCacheableDependency($config)
+        ->applyTo($variables);
 }

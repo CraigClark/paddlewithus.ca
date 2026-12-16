@@ -13,7 +13,6 @@ Activities are **products**; each offering of an activity is a **variation** (a.
    - **Activity type** (taxonomy): camp, lesson, training, etc.
    - **Who is this for**: audience (youth/adult/all ages), age range, experience level.
    - **Coach language**: primarily French, primarily English, or bilingual.
-   - **Contact email**: who fields questions about this activity.
    - **Location**: e.g. "Petrie Island".
    - **Schedule**: free-form text describing the activity schedule.
    - **Equipment provided**: what the club provides.

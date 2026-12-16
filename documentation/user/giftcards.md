@@ -79,8 +79,9 @@ Each gift card type has a **Can be sold on the site** setting (Commerce > Config
 
 Go to **Commerce > Configuration > Gift cards > Gift card design**.
 
-- **Card graphic**: the image across the top of the card (the holly for the holidays). Upload a PNG or JPG at least 1200 pixels wide, or select **Remove** to print the card with the logo only.
-- **Contact email on the card**.
+**Card graphic** is the image across the top of the card (the holly for the holidays). Upload a PNG or JPG at least 1200 pixels wide, or select **Remove** to print the card with the logo only.
+
+The card shows the club's contact email from **Configuration > System > Basic site settings**.
 
 Changes apply to every card emailed or printed after you save.
 

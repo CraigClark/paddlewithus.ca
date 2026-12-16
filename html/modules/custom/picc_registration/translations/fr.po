@@ -613,3 +613,15 @@ msgstr "Oui, envoyez-moi les nouvelles, mises à jour et offres du club par cour
 
 msgid "No club news by email."
 msgstr "Pas de nouvelles du club par courriel."
+
+msgid "Contact email"
+msgstr "Courriel de contact"
+
+msgid "Where people write to the club. Shown on the site and in emails, and used as the address for club notifications. Use the token [site:contact-mail] to insert it."
+msgstr "L'adresse où les gens écrivent au club. Elle s'affiche sur le site et dans les courriels, et reçoit les avis destinés au club. Utilisez le jeton [site:contact-mail] pour l'insérer."
+
+msgid "Where people write to the club, set in Basic site settings."
+msgstr "L'adresse où les gens écrivent au club, définie dans les paramètres de base du site."
+
+msgid "Questions? Contact"
+msgstr "Des questions? Contactez"

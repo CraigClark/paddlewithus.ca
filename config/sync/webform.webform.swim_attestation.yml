@@ -261,7 +261,7 @@ handlers:
       sender_mail: ''
       sender_name: ''
       subject: '[site:name] - Swim attestation confirmation'
-      body: '<table class="table" style="color:#333333;font-family:Arial, sans-serif;margin-bottom:0;margin-top:0;max-width:600px;width:100%px;" cellpadding="0" cellspacing="0"><tbody><tr><td style="background-color:#0066cc;padding:20px;text-align:center;"><h1 style="color:#ffffff;font-size:24px;margin:0;">Swim Attestation</h1></td></tr><tr><td style="background-color:#ffffff;padding:20px;"><p style="font-size:16px;margin:0 0 15px;">Hi [current-user:display-name],</p><p style="font-size:14px;margin:0 0 15px;">Thank you for submitting your [current-date:custom:Y] swim attestation. This confirms that the following participants have been attested as able to swim.</p></td></tr><tr><td style="background-color:#ffffff;padding:0 20px 20px;"><h2 style="color:#0066cc;font-size:18px;margin:0 0 15px;">Participants:</h2><div style="background-color:#fafafa;border:1px solid #dddddd;padding:15px;font-size:14px;">[webform_submission:values:participants:entity:field_name]</div></td></tr><tr><td style="background-color:#ffffff;border-top:1px solid #dddddd;padding:20px;"><p style="font-size:14px;margin:0 0 10px;">If you have any questions, please contact us.</p><p style="color:#666666;font-size:14px;margin:0;"><strong>Petrie Island Canoe Club</strong><br>Email: <a href="mailto:petriecanoe@gmail.com">petriecanoe@gmail.com</a></p></td></tr><tr><td style="background-color:#f5f5f5;color:#999999;font-size:12px;padding:20px;text-align:center;"><p style="margin:0;">This is an automated message. Please do not reply to this email.</p></td></tr></tbody></table>'
+      body: '<table class="table" style="color:#333333;font-family:Arial, sans-serif;margin-bottom:0;margin-top:0;max-width:600px;width:100%px;" cellpadding="0" cellspacing="0"><tbody><tr><td style="background-color:#0066cc;padding:20px;text-align:center;"><h1 style="color:#ffffff;font-size:24px;margin:0;">Swim Attestation</h1></td></tr><tr><td style="background-color:#ffffff;padding:20px;"><p style="font-size:16px;margin:0 0 15px;">Hi [current-user:display-name],</p><p style="font-size:14px;margin:0 0 15px;">Thank you for submitting your [current-date:custom:Y] swim attestation. This confirms that the following participants have been attested as able to swim.</p></td></tr><tr><td style="background-color:#ffffff;padding:0 20px 20px;"><h2 style="color:#0066cc;font-size:18px;margin:0 0 15px;">Participants:</h2><div style="background-color:#fafafa;border:1px solid #dddddd;padding:15px;font-size:14px;">[webform_submission:values:participants:entity:field_name]</div></td></tr><tr><td style="background-color:#ffffff;border-top:1px solid #dddddd;padding:20px;"><p style="font-size:14px;margin:0 0 10px;">If you have any questions, please contact us.</p><p style="color:#666666;font-size:14px;margin:0;"><strong>Petrie Island Canoe Club</strong><br>Email: <a href="mailto:[site:contact-mail]">[site:contact-mail]</a></p></td></tr><tr><td style="background-color:#f5f5f5;color:#999999;font-size:12px;padding:20px;text-align:center;"><p style="margin:0;">This is an automated message. Please do not reply to this email.</p></td></tr></tbody></table>'
       excluded_elements: {  }
       ignore_access: false
       exclude_empty: true
@@ -285,7 +285,7 @@ handlers:
     settings:
       states:
         - completed
-      to_mail: petriecanoe@gmail.com
+      to_mail: '[site:contact-mail]'
       to_options: {  }
       bcc_mail: ''
       bcc_options: {  }

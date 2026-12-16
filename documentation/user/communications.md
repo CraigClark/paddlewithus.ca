@@ -34,6 +34,17 @@ These go only to the people they're about. Someone with no child registered this
 
 The website sends through our web host, which allows 100 emails an hour. One program registration sends 3 emails: 2 to the parent and 1 to the club.
 
+### The club's contact email
+
+The website uses 2 addresses:
+
+- **noreply@petriecanoe.ca** sends all admin email. Nobody reads replies to it.
+- **The contact email** is where people write to the club. It's petriecanoe@gmail.com for now.
+
+To change the contact email, go to **Configuration > System > Basic site settings** and edit **Contact email**. The change applies right away to every "Notification of..." email in the table above, the contact form, gift cards, the "Questions? Contact" line on activity pages, and the receipts, confirmations and forms that show the address.
+
+When you write a page or an email template, type `[site:contact-mail]` instead of the address. The website fills it in. In pages this works only with the **Full HTML** text format.
+
 Admin email stays plain. Never add a promotion to it, such as "Register for camp!" or "Buy a gift card". Under CASL, a promotion turns it into a marketing email, and then it can't go to people who unsubscribed.
 
 ### Brevo sends newsletters and promotions

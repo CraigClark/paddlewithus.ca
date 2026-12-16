@@ -28,12 +28,13 @@ Holds both activity variations AND swim test slot variations (shared product typ
 - `field_audience` — youth/adult/all ages
 - `field_experience` — experience level
 - `field_coach_lang` — coaching language
-- `field_contact_email`
 - `field_location`
 - `field_schedule`
 - `field_equipmenet_provided`
 - `field_what_to_bring`
 - `field_season` — taxonomy
+
+The "Questions? Contact" line on the activity page isn't a field. The template prints the contact email from Basic site settings (`contact_mail`, set in `picc_ext_preprocess_commerce_product()`).
 
 ### Variation type `activity`
 
@@ -202,7 +203,7 @@ Display `data_export_1`: CSV export at `participant-roster/YYYY-MM-DD-picc-parti
 Three `commerce_email` configs fire on `order_placed`, all filtered to `variation_types: [activity]`:
 
 1. **`receipt.yml`** — to the customer. HTML table with order details, total, `[commerce_order:order_items_formatted]` token showing each participant.
-2. **`notify_picc.yml`** — to petriecanoe@gmail.com. Same format, plus a checklist of what the customer received.
+2. **`notify_picc.yml`** — to `[site:contact-mail]` (the contact email in Basic site settings, defined in `picc_ext`). Same format, plus a checklist of what the customer received.
 3. **`registration.yml`** — to the customer. Registration package with embedded policy PDFs (waiver, concussion policy, code of conduct, swim test policy) via node references.
 
 All three are French-translatable via `config/sync/language/fr/commerce_email.commerce_email.*.yml`.

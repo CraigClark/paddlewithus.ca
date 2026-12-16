@@ -9,7 +9,6 @@ dependencies:
     - field.field.commerce_product.activity.field_age_range
     - field.field.commerce_product.activity.field_audience
     - field.field.commerce_product.activity.field_coach_lang
-    - field.field.commerce_product.activity.field_contact_email
     - field.field.commerce_product.activity.field_equipmenet_provided
     - field.field.commerce_product.activity.field_experience
     - field.field.commerce_product.activity.field_location
@@ -168,14 +167,6 @@ content:
     weight: 6
     region: content
     settings: {  }
-    third_party_settings: {  }
-  field_contact_email:
-    type: email_default
-    weight: 4
-    region: content
-    settings:
-      placeholder: ''
-      size: 60
     third_party_settings: {  }
   field_equipmenet_provided:
     type: text_textarea

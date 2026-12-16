@@ -16,6 +16,7 @@ use Drupal\Component\Utility\Crypt;
 use Drupal\Core\PrivateKey;
 use Drupal\Core\Site\Settings;
 use Drupal\Core\Url;
+use Drupal\Core\Utility\Token;
 use Drupal\file\FileInterface;
 
 /**
@@ -32,16 +33,6 @@ class GiftcardCardBuilder {
    */
   const STATE_GRAPHIC = 'picc_giftcard.graphic_fid';
 
-  /**
-   * State key for the contact email printed on the card.
-   */
-  const STATE_CONTACT = 'picc_giftcard.contact_email';
-
-  /**
-   * Contact email used when none has been set.
-   */
-  const DEFAULT_CONTACT = 'petriecanoe@gmail.com';
-
   public function __construct(
     protected readonly RendererInterface $renderer,
     protected readonly StateInterface $state,
@@ -50,13 +41,16 @@ class GiftcardCardBuilder {
     protected readonly FileSystemInterface $fileSystem,
     protected readonly LanguageManagerInterface $languageManager,
     protected readonly PrivateKey $privateKey,
+    protected readonly Token $token,
   ) {}
 
   /**
    * Returns the contact email printed on cards.
+   *
+   * It's the club's contact email from Basic site settings.
    */
   public function getContactEmail(): string {
-    return $this->state->get(static::STATE_CONTACT) ?: static::DEFAULT_CONTACT;
+    return $this->token->replace('[site:contact-mail]');
   }
 
   /**

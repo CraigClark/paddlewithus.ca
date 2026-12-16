@@ -14,7 +14,7 @@ services:
       - { name: commerce_order.order_processor, priority: -1010 }
   picc_giftcard.card_builder:
     class: Drupal\picc_giftcard\GiftcardCardBuilder
-    arguments: ['@renderer', '@state', '@entity_type.manager', '@extension.list.module', '@file_system', '@language_manager', '@private_key']
+    arguments: ['@renderer', '@state', '@entity_type.manager', '@extension.list.module', '@file_system', '@language_manager', '@private_key', '@token']
   picc_giftcard.mailer:
     class: Drupal\picc_giftcard\GiftcardMailer
     arguments: ['@Drupal\symfony_mailer\MailerPlusInterface', '@picc_giftcard.card_builder', '@entity_type.manager', '@logger.channel.picc_giftcard', '@date.formatter', '@language_manager']

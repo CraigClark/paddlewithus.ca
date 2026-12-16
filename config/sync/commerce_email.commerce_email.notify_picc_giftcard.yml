@@ -6,7 +6,7 @@ id: notify_picc_giftcard
 label: 'Notify PICC of gift card order'
 from: '[site:mail]'
 toType: email
-to: petriecanoe@gmail.com
+to: '[site:contact-mail]'
 toRole: ''
 cc: ''
 bcc: ''

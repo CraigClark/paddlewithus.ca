@@ -34,10 +34,7 @@ function picc_giftcard_install(): void {
  * Implements hook_uninstall().
  */
 function picc_giftcard_uninstall(): void {
-  \Drupal::state()->deleteMultiple([
-    GiftcardCardBuilder::STATE_GRAPHIC,
-    GiftcardCardBuilder::STATE_CONTACT,
-  ]);
+  \Drupal::state()->delete(GiftcardCardBuilder::STATE_GRAPHIC);
 }
 
 /**
@@ -61,4 +58,13 @@ function picc_giftcard_update_10001() {
     }
   }
   return $changed ? t('Prices changed: @list.', ['@list' => implode(', ', $changed)]) : t('No prices to change.');
+}
+
+/**
+ * Remove the gift card's own contact email.
+ *
+ * Cards now use the club's contact email from Basic site settings.
+ */
+function picc_giftcard_update_10002() {
+  \Drupal::state()->delete('picc_giftcard.contact_email');
 }

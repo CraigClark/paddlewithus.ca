@@ -1,0 +1,7 @@
+picc_ext.settings:
+  type: config_object
+  label: 'PICC site settings'
+  mapping:
+    contact_mail:
+      type: email
+      label: 'Contact email'

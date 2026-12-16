@@ -325,3 +325,11 @@ function picc_registration_update_10027() {
   _picc_registration_import_translations();
   return 'Re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-import module translations: adds the site contact email setting.
+ */
+function picc_registration_update_10028() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}

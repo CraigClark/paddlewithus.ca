@@ -11,7 +11,10 @@ use Drupal\picc_giftcard\GiftcardCardBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Lets admins swap the decorative graphic and contact email on the card.
+ * Lets admins swap the decorative graphic on the card.
+ *
+ * The contact email on the card is the club's contact email from Basic site
+ * settings.
  *
  * Stored in State, not config, so a deploy (config import) never overwrites
  * what an admin chose on the live site.
@@ -58,12 +61,6 @@ class GiftcardSettingsForm extends FormBase {
       ],
       '#default_value' => $fid ? [$fid] : [],
     ];
-    $form['contact_email'] = [
-      '#type' => 'email',
-      '#title' => $this->t('Contact email on the card'),
-      '#default_value' => $this->state->get(GiftcardCardBuilder::STATE_CONTACT) ?: GiftcardCardBuilder::DEFAULT_CONTACT,
-      '#required' => TRUE,
-    ];
     $form['preview'] = [
       '#markup' => '<p>' . $this->t('To check the result, open any gift card at Commerce > Gift cards and select Print.') . '</p>',
     ];
@@ -94,7 +91,6 @@ class GiftcardSettingsForm extends FormBase {
     }
 
     $this->state->set(GiftcardCardBuilder::STATE_GRAPHIC, $new_fid ? (int) $new_fid : NULL);
-    $this->state->set(GiftcardCardBuilder::STATE_CONTACT, $form_state->getValue('contact_email'));
     $this->messenger()->addStatus($this->t('Gift card design saved.'));
   }
 

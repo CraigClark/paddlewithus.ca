@@ -344,7 +344,7 @@ handlers:
     settings:
       states:
         - completed
-      to_mail: petriecanoe@gmail.com
+      to_mail: '[site:contact-mail]'
       to_options: {  }
       bcc_mail: ''
       bcc_options: {  }

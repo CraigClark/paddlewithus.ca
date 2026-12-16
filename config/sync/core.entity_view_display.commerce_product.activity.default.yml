@@ -9,7 +9,6 @@ dependencies:
     - field.field.commerce_product.activity.field_age_range
     - field.field.commerce_product.activity.field_audience
     - field.field.commerce_product.activity.field_coach_lang
-    - field.field.commerce_product.activity.field_contact_email
     - field.field.commerce_product.activity.field_equipmenet_provided
     - field.field.commerce_product.activity.field_experience
     - field.field.commerce_product.activity.field_location
@@ -23,7 +22,6 @@ dependencies:
   module:
     - field_group
     - field_label
-    - formatter_suite
     - layout_builder
     - nomarkup
     - options
@@ -170,26 +168,6 @@ content:
         separator: '|'
         referenced_entity: ''
     weight: 11
-    region: content
-  field_contact_email:
-    type: formatter_suite_general_email
-    label: above
-    settings:
-      emailStyle: mailto
-      linkText: Email
-      classes: font-semibold
-      listStyle: span
-      listSeparator: ', '
-    third_party_settings:
-      field_label:
-        label_class: ''
-        label_value: 'Questions? Contact'
-        label_tag: h2
-      nomarkup:
-        enabled: false
-        separator: '|'
-        referenced_entity: ''
-    weight: 14
     region: content
   field_equipmenet_provided:
     type: text_default

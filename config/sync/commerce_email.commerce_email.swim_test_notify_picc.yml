@@ -6,7 +6,7 @@ id: swim_test_notify_picc
 label: 'Notify PICC of swim test registration'
 from: '[site:mail]'
 toType: email
-to: petriecanoe@gmail.com
+to: '[site:contact-mail]'
 toRole: ''
 cc: ''
 bcc: ''
