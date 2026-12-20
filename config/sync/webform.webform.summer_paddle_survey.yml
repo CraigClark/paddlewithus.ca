@@ -1,6 +1,6 @@
 uuid: 0dd3ccf5-6c83-475b-b554-a4019634f330
 langcode: en
-status: open
+status: closed
 dependencies:
   module:
     - webform_analysis

@@ -1,6 +1,6 @@
 uuid: 4812e5e0-2fd0-44dc-8c72-1b3eaef90027
 langcode: en
-status: true
+status: false
 dependencies:
   config:
     - webform.webform.summer_paddle_survey
