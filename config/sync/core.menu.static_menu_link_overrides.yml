@@ -8,11 +8,11 @@ definitions:
     expanded: false
     enabled: false
   user__page:
-    weight: -45
     menu_name: main
     parent: ''
+    weight: -45
     expanded: true
-    enabled: true
+    enabled: false
   user__logout:
     menu_name: account
     parent: ''
@@ -24,7 +24,7 @@ definitions:
     parent: ''
     weight: -50
     expanded: true
-    enabled: true
+    enabled: false
   'admin_toolbar_tools__extra_links:user__admin_create':
     menu_name: admin
     parent: entity.user.collection

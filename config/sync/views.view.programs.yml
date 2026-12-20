@@ -10,7 +10,6 @@ dependencies:
     - field.storage.commerce_product.field_audience
     - field.storage.commerce_product.field_coach_lang
     - field.storage.commerce_product.field_primary_image
-    - system.menu.main
     - taxonomy.vocabulary.activity_type
   content:
     - 'block_content:basic:b8a1f4d8-b137-407e-8c28-1ddfffca058d'
@@ -1373,7 +1372,7 @@ display:
         ui_styles: {  }
       path: program
       menu:
-        type: normal
+        type: none
         title: Programs
         description: ''
         weight: -49
