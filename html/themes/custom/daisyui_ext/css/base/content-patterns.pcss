@@ -1,0 +1,647 @@
+/**
+ * Section patterns for Full HTML body fields (2027 refresh).
+ *
+ * Content editors add these classes in CKEditor source mode. The guide
+ * that lists the markup for each pattern is kept with the 2027 content
+ * notes. Keep class names stable: content in the database depends on them.
+ *
+ * These rules sit outside a layer on purpose, so they win over the
+ * unlayered element rules in base.pcss (p, li and heading max-width).
+ */
+
+/* ------------------------------------------------------------------
+ * Shared pieces
+ * ------------------------------------------------------------------ */
+
+.picc-lead {
+  font-size: 1.15rem;
+  line-height: 1.55;
+  color: var(--color-stone-700);
+  max-width: 42rem;
+}
+
+.picc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.picc-small {
+  font-size: 0.85rem;
+  color: var(--color-stone-500);
+}
+
+/* Full-width background band. The content stays in the page container;
+   only the colour reaches the screen edges, so nothing scrolls sideways. */
+.picc-band {
+  box-shadow: 0 0 0 100vmax var(--picc-band-bg);
+  clip-path: inset(0 -100vmax);
+  background: var(--picc-band-bg);
+  padding-block: 3rem;
+  margin-block: 2.5rem;
+}
+
+.picc-band--grey {
+  --picc-band-bg: var(--color-stone-100);
+}
+
+.picc-band--green {
+  --picc-band-bg: oklch(0.96 0.025 145);
+}
+
+.picc-band--dark {
+  --picc-band-bg: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.picc-band--dark h2,
+.picc-band--dark h3,
+.picc-band--dark p {
+  color: inherit;
+}
+
+.picc-band--dark a:not(.btn) {
+  color: inherit;
+}
+
+.picc-section {
+  margin-block: 3rem;
+}
+
+.picc-section > h2:first-child,
+.picc-band > h2:first-child {
+  margin-top: 0;
+}
+
+/* ------------------------------------------------------------------
+ * Hero: photo with the page title on top
+ * ------------------------------------------------------------------ */
+
+.picc-hero {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  min-height: 28rem;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--color-primary);
+  color: #fff;
+  margin-bottom: 2.5rem;
+}
+
+.picc-hero .media,
+.picc-hero picture,
+.picc-hero > img {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.picc-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  margin: 0 !important;
+}
+
+/* Dark wash on the text side so the title stays readable. */
+.picc-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(10 30 15 / 85%) 0%,
+    rgb(10 30 15 / 55%) 50%,
+    rgb(10 30 15 / 5%) 85%
+  );
+}
+
+.picc-hero__body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 4rem 1rem 3rem;
+}
+
+.picc-hero__body > * {
+  max-width: 36rem;
+}
+
+.picc-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  font-weight: 800;
+  margin: 0 0 1rem;
+}
+
+.picc-hero .picc-lead {
+  color: oklch(0.96 0.01 145);
+}
+
+@media (max-width: 767px) {
+  .picc-hero {
+    min-height: 32rem;
+  }
+
+  .picc-hero::after {
+    background: linear-gradient(
+      0deg,
+      rgb(10 30 15 / 88%) 0%,
+      rgb(10 30 15 / 55%) 55%,
+      rgb(10 30 15 / 10%) 100%
+    );
+  }
+}
+
+/* ------------------------------------------------------------------
+ * Date strip: one line with a button, such as the registration date
+ * ------------------------------------------------------------------ */
+
+.picc-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  margin-block: 1.5rem;
+}
+
+.picc-strip p {
+  margin: 0;
+  font-weight: 700;
+  color: inherit;
+}
+
+.picc-strip .btn {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------
+ * Cards and card rows
+ * ------------------------------------------------------------------ */
+
+.picc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem;
+  margin-block: 1.5rem;
+}
+
+.picc-cards--2 {
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}
+
+.picc-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.picc-card .media,
+.picc-card > img,
+.picc-card picture {
+  display: block;
+  margin: 0;
+}
+
+.picc-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin: 0 !important;
+}
+
+.picc-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.picc-card h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.picc-card p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--color-stone-700);
+}
+
+/* The last link or button sits at the bottom of the card. */
+.picc-card__body > :last-child:is(a, .btn, p:has(> a:only-child)) {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+/* ------------------------------------------------------------------
+ * Key details: a short list of labels and values
+ * ------------------------------------------------------------------ */
+
+.picc-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 0.9rem;
+  margin: 0.25rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-stone-100);
+  font-size: 0.9rem;
+}
+
+.picc-details dt {
+  color: var(--color-stone-500);
+}
+
+.picc-details dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* On its own, outside a card, the details list gets a box. */
+:not(.picc-card__body) > .picc-details {
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  max-width: 32rem;
+}
+
+/* ------------------------------------------------------------------
+ * Image and text side by side
+ * ------------------------------------------------------------------ */
+
+.picc-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  align-items: center;
+  margin-block: 3rem;
+}
+
+.picc-split > * {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+.picc-split--reverse {
+  flex-direction: row-reverse;
+}
+
+.picc-split img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 0.875rem;
+  margin: 0 !important;
+}
+
+.picc-split h2 {
+  margin-top: 0;
+}
+
+/* ------------------------------------------------------------------
+ * Image with a caption
+ * ------------------------------------------------------------------ */
+
+.picc-figure {
+  margin: 2rem 0;
+}
+
+.picc-figure img {
+  width: 100%;
+  border-radius: 0.75rem;
+  margin: 0 !important;
+}
+
+.picc-figure figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-stone-600);
+  max-width: var(--readable-width);
+}
+
+/* ------------------------------------------------------------------
+ * Questions (FAQ)
+ * ------------------------------------------------------------------ */
+
+.picc-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+  max-width: 48rem;
+}
+
+.picc-faq details {
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1.1rem;
+}
+
+.picc-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.picc-faq summary::after {
+  content: "+";
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.picc-faq details[open] summary::after {
+  content: "\2212";
+}
+
+.picc-faq details > :not(summary) {
+  margin: 0.6rem 0 0;
+  color: var(--color-stone-700);
+}
+
+/* ------------------------------------------------------------------
+ * Link list: a few next steps, each with a short line
+ * ------------------------------------------------------------------ */
+
+.picc-links {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.picc-links li {
+  margin: 0;
+  max-width: none;
+}
+
+.picc-links a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.875rem;
+  padding: 1.1rem 1.25rem;
+  text-decoration: none !important;
+  color: var(--color-stone-900) !important;
+}
+
+.picc-links a:hover,
+.picc-links a:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.picc-links strong {
+  color: var(--color-primary);
+  font-size: 1.05rem;
+}
+
+.picc-links span {
+  font-size: 0.95rem;
+  color: var(--color-stone-700);
+}
+
+/* ------------------------------------------------------------------
+ * Callouts
+ * ------------------------------------------------------------------ */
+
+.picc-callout {
+  border-radius: 1rem;
+  padding: 1.5rem 1.75rem;
+  margin-block: 2rem;
+  background: oklch(0.96 0.025 145);
+}
+
+.picc-callout > :first-child {
+  margin-top: 0;
+}
+
+.picc-callout > :last-child {
+  margin-bottom: 0;
+}
+
+.picc-callout--dark {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.picc-callout--dark :is(h2, h3, p, li) {
+  color: inherit;
+}
+
+.picc-callout--dark a:not(.btn) {
+  color: inherit;
+}
+
+.picc-callout--note {
+  background: oklch(0.97 0.03 80);
+  border: 1px solid oklch(0.88 0.06 80);
+}
+
+/* ------------------------------------------------------------------
+ * Checklist and timeline
+ * ------------------------------------------------------------------ */
+
+.picc-checklist {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.picc-checklist li {
+  margin: 0;
+  max-width: none;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
+
+.picc-checklist li::before {
+  content: "";
+  flex: 0 0 1.1rem;
+  height: 1.1rem;
+  background: var(--color-primary-md);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.picc-timeline {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem 1.25rem;
+  margin: 1.5rem 0;
+}
+
+.picc-timeline dt {
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--color-primary);
+}
+
+.picc-timeline dd {
+  margin: 0;
+  max-width: var(--readable-width);
+}
+
+/* ------------------------------------------------------------------
+ * Table of contents for long pages
+ * ------------------------------------------------------------------ */
+
+.picc-with-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5rem;
+  align-items: flex-start;
+}
+
+.picc-toc {
+  flex: 1 1 12rem;
+  max-width: 15rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.picc-toc > p {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-stone-500);
+}
+
+.picc-toc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.picc-toc li {
+  margin: 0;
+}
+
+.picc-toc a {
+  display: block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  text-decoration: none !important;
+  color: var(--color-stone-900) !important;
+}
+
+.picc-toc a:hover,
+.picc-toc a:focus-visible {
+  background: var(--color-stone-100);
+}
+
+.picc-toc-content {
+  flex: 999 1 30rem;
+  min-width: 0;
+}
+
+.picc-toc-content > section {
+  padding-bottom: 1.75rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--color-stone-200);
+  scroll-margin-top: 1rem;
+}
+
+.picc-toc-content > section > h2:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 767px) {
+  .picc-toc {
+    position: static;
+    max-width: none;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 0.75rem;
+    padding: 1rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * Review markup for policy drafts
+ * Shows what changed. Remove it before the page goes live.
+ * ------------------------------------------------------------------ */
+
+del {
+  background: oklch(0.94 0.04 25);
+  color: oklch(0.45 0.16 25);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+ins {
+  background: oklch(0.94 0.05 145);
+  color: oklch(0.38 0.1 145);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.picc-changes {
+  border-left: 4px solid var(--color-secondary);
+  background: oklch(0.97 0.03 80);
+  border-radius: 0 0.75rem 0.75rem 0;
+  padding: 1rem 1.25rem;
+  margin-block: 1.5rem;
+}
+
+.picc-changes > :first-child {
+  margin-top: 0;
+}
+
+.picc-changes > :last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------------
+ * Buttons inside the patterns
+ * ------------------------------------------------------------------ */
+
+.field--name-body .btn,
+[class*="picc-"] .btn {
+  text-decoration: none !important;
+}
+
+/* A plain .btn on a photo or dark background is white with green text. */
+:is(.picc-hero, .picc-strip, .picc-band--dark, .picc-callout--dark)
+  .btn:not(.btn-primary, .btn-secondary, .btn-outline) {
+  background: #fff;
+  border-color: #fff;
+  color: var(--color-primary) !important;
+}
+
+:is(.picc-hero, .picc-band--dark, .picc-callout--dark) .btn-outline {
+  border-color: #fff;
+  color: #fff !important;
+}

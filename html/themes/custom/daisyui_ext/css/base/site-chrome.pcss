@@ -1,0 +1,93 @@
+/**
+ * Header Register link, phone bottom bar and footer (2027 refresh).
+ */
+
+/* Header Register button. */
+.picc-register {
+  text-decoration: none !important;
+}
+
+/* Phone bottom bar. Sits under the menu drawer (z-index 1100). */
+.picc-bottombar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1000;
+  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid var(--color-stone-200);
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
+}
+
+.picc-bottombar .btn {
+  text-decoration: none !important;
+}
+
+.picc-bottombar-spacer {
+  height: calc(4.25rem + env(safe-area-inset-bottom));
+  background: var(--color-primary-md);
+}
+
+/* Footer. */
+.picc-footer {
+  color: var(--color-stone-50);
+  padding-block: 2rem 0.5rem;
+}
+
+.picc-footer__columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 4rem;
+}
+
+.picc-footer__club {
+  flex: 1 1 16rem;
+}
+
+.picc-footer__col {
+  flex: 1 1 10rem;
+}
+
+.picc-footer p,
+.picc-footer li {
+  margin: 0 0 0.35rem;
+  color: inherit;
+  max-width: none;
+}
+
+.picc-footer__name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.picc-footer h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.picc-footer ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.picc-footer a,
+.picc-footer a:visited {
+  color: var(--color-stone-50) !important;
+  text-decoration: none !important;
+}
+
+.picc-footer a:hover,
+.picc-footer a:focus-visible {
+  text-decoration: underline !important;
+}
+
+.picc-footer__more {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.5rem !important;
+  padding-top: 1rem !important;
+  border-top: 1px solid rgb(255 255 255 / 20%);
+}

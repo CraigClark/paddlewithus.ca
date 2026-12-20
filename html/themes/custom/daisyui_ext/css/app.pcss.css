@@ -14,6 +14,8 @@
  */
 @import "./base/base.pcss";
 @import "./base/evening-status.pcss";
+@import "./base/content-patterns.pcss";
+@import "./base/site-chrome.pcss";
 
 /**
  * Import new utilities

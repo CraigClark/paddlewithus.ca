@@ -15,11 +15,22 @@
 {# ------------------------------------------------------------
  # Top navbar (branding, cart, account)
  # ------------------------------------------------------------ #}
+{# Register link: amber button in the header on tablets and desktops.
+   Phones get the bottom bar instead (see the end of this template).
+   show_register is FALSE on the cart and checkout (daisyui_ext.theme). #}
+{% set register_url = path('view.programs.page_1') %}
+{% set navbar_end %}
+  {% if show_register %}
+    <a href="{{ register_url }}" class="btn btn-secondary picc-register max-md:hidden">{{ 'Register'|t }}</a>
+  {% endif %}
+  {{ page.navbar_end }}
+{% endset %}
+
 {% set navbar %}
   {{ include('ui_suite_daisyui:navbar', {
     start: page.navbar_start,
     center: page.navbar_center,
-    end: page.navbar_end,
+    end: navbar_end,
   }, with_context: false) }}
 {% endset %}
 
@@ -111,3 +122,12 @@
 <div class="footer-content-wrapper color-bg-primary-md pt-3 pb-8">
  {{ page.footer }}
 </div>
+
+{# Phone bottom bar with the Register link. The spacer keeps it from
+   covering the end of the footer. #}
+{% if show_register %}
+  <div class="picc-bottombar-spacer md:hidden" aria-hidden="true"></div>
+  <div class="picc-bottombar md:hidden">
+    <a href="{{ register_url }}" class="btn btn-secondary btn-block">{{ 'Register'|t }}</a>
+  </div>
+{% endif %}

@@ -348,3 +348,45 @@ function daisyui_ext_preprocess_field(array &$variables): void {
     ])));
   }
 }
+
+/**
+ * Implements hook_preprocess_HOOK() for page_title.
+ *
+ * A node page whose body has a hero section (an element with the class
+ * "picc-hero") prints its own H1 in the hero, so the regular page title is
+ * left out. That keeps one H1 per page. Only the canonical node route is
+ * affected, so revisions and previews keep their title.
+ */
+function daisyui_ext_preprocess_page_title(array &$variables): void {
+  $variables['#cache']['contexts'][] = 'route';
+  if (\Drupal::routeMatch()->getRouteName() !== 'entity.node.canonical') {
+    return;
+  }
+  $node = \Drupal::routeMatch()->getParameter('node');
+  if (!$node instanceof \Drupal\node\NodeInterface || !$node->hasField('body')) {
+    return;
+  }
+  \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($variables)
+    ->addCacheableDependency($node)
+    ->applyTo($variables);
+  $body = (string) ($node->get('body')->value ?? '');
+  if (preg_match('/class="[^"]*(?<=["\s])picc-hero(?![\w-])/', $body)) {
+    $variables['title'] = NULL;
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for page.
+ *
+ * Decides whether the Register link shows in the header and the phone
+ * bottom bar. It's left off the cart and checkout, where it would pull
+ * people out of paying.
+ */
+function daisyui_ext_preprocess_page(array &$variables): void {
+  $route = (string) \Drupal::routeMatch()->getRouteName();
+  $variables['show_register'] = !in_array($route, [
+    'commerce_cart.page',
+    'commerce_checkout.form',
+  ], TRUE);
+  $variables['#cache']['contexts'][] = 'route';
+}

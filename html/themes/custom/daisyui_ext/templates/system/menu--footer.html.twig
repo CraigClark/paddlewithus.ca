@@ -1,34 +1,48 @@
 {#
 /**
  * @file
- * Default theme implementation to display a menu.
+ * Footer menu, laid out in columns.
+ *
+ * Menu structure the footer expects (menu "footer"):
+ * - Each top-level link that has child links becomes a column. The
+ *   top-level link is the column heading (use route:<nolink>), and its
+ *   children are the column's links.
+ * - Top-level links without children show in a row under the columns
+ *   (social links, for example).
+ *
+ * The first column is the club's name and address, from this template.
  *
  * Available variables:
  * - menu_name: The machine name of the menu.
- * - items: A nested list of menu items. Each menu item contains:
- *   - attributes: HTML attributes for the menu item.
- *   - below: The menu item child items.
- *   - title: The menu link title.
- *   - url: The menu link url, instance of \Drupal\Core\Url
- *   - localized_options: Menu link localized options.
- *   - is_expanded: TRUE if the link has visible children within the current
- *     menu tree.
- *   - is_collapsed: TRUE if the link has children within the current menu tree
- *     that are not currently visible.
- *   - in_active_trail: TRUE if the link is in the active trail.
+ * - items: A nested list of menu items, with title, url and below.
  *
  * @ingroup themeable
  */
 #}
-
-{% if items %}
-  <nav class="footer flex gap-4 container-md">
-  {% for link in items %}
-    {{ include('ui_suite_daisyui:link', {
-      url: link.url,
-      label: link.title,
-      underline_hover: true,
-    }, with_context: false) }}
-  {% endfor %}
-  </nav>
-{% endif %}
+{% set columns = items|filter(link => link.below) %}
+{% set singles = items|filter(link => not link.below) %}
+<nav class="picc-footer container-md" aria-label="{{ 'Footer'|t }}">
+  <div class="picc-footer__columns">
+    <div class="picc-footer__club">
+      <p class="picc-footer__name">{{ 'Petrie Island Canoe Club'|t }}</p>
+      <p>795 Tweddle Road<br>Orléans, ON K4A 3P4</p>
+    </div>
+    {% for column in columns %}
+      <div class="picc-footer__col">
+        <h2>{{ column.title }}</h2>
+        <ul>
+          {% for link in column.below %}
+            <li>{{ link(link.title, link.url) }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+  {% if singles %}
+    <ul class="picc-footer__more">
+      {% for link in singles %}
+        <li>{{ link(link.title, link.url) }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</nav>
