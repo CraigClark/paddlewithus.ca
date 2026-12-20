@@ -1,12 +1,13 @@
 uuid: 15716757-63e8-4483-9ca4-42e942686bb4
 langcode: en
-status: true
+status: false
 dependencies:
   content:
     - 'block_content:basic:7b80dbbc-d0aa-4d22-bccb-e73d48c8cbc8'
   module:
     - block_content
     - system
+    - ui_styles
   theme:
     - daisyui_ext
 third_party_settings:

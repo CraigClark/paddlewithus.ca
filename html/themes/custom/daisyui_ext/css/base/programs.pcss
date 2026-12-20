@@ -1,0 +1,197 @@
+/**
+ * Programs page and landing page program cards (2027 refresh, H3).
+ */
+
+/* Filters: link pills for audience and type, plus the age box. */
+.picc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-end;
+  padding: 1rem 0 1.25rem;
+  border-bottom: 1px solid var(--color-stone-200);
+  margin-bottom: 1rem;
+}
+
+.picc-filters fieldset {
+  margin: 0;
+  min-width: 0;
+}
+
+.picc-filters .label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  color: var(--color-stone-900);
+}
+
+.picc-filters .bef-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.picc-filters .bef-links li {
+  margin: 0;
+}
+
+.picc-filters .bef-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-stone-300);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-stone-900) !important;
+  text-decoration: none !important;
+}
+
+.picc-filters .bef-link:hover,
+.picc-filters .bef-link:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.picc-filters .bef-link--selected {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content) !important;
+}
+
+.picc-filters .form-item-age input {
+  width: 6rem;
+}
+
+.picc-filters .form-actions {
+  margin: 0;
+}
+
+/* Groups and grid. */
+.picc-pgroup {
+  margin-block: 1.5rem 2.5rem;
+}
+
+.picc-pgroup__title {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+}
+
+.picc-pgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1.25rem;
+}
+
+/* Card. */
+.picc-pcard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.picc-pcard__image img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin: 0 !important;
+}
+
+.picc-pcard__image .media,
+.picc-pcard__image picture {
+  display: block;
+  margin: 0;
+}
+
+.picc-pcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.picc-pcard__body p {
+  margin: 0;
+  max-width: none;
+}
+
+.picc-pcard__title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.picc-pcard__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.picc-tag {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-stone-100);
+  color: var(--color-stone-700);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.picc-tag--green {
+  background: oklch(0.95 0.03 145);
+  color: var(--color-primary);
+}
+
+.picc-pcard__summary {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-stone-700);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.picc-pcard__summary p {
+  margin: 0;
+}
+
+.picc-pcard__facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-stone-100);
+  font-size: 0.85rem;
+  color: var(--color-stone-600);
+}
+
+.picc-pcard__price {
+  font-weight: 700;
+  color: var(--color-stone-900);
+}
+
+.picc-pcard__sessions {
+  font-size: 0.85rem;
+  color: var(--color-stone-600);
+}
+
+.picc-pcard__body > .picc-pcard__sessions:first-of-type:not(.picc-pcard__facts + .picc-pcard__sessions) {
+  margin-top: auto;
+}
+
+.picc-pcard__cta {
+  text-decoration: none !important;
+}

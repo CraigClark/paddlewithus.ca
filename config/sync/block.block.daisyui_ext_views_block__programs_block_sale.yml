@@ -18,7 +18,7 @@ third_party_settings:
 id: daisyui_ext_views_block__programs_block_sale
 theme: daisyui_ext
 region: content
-weight: 0
+weight: 10
 provider: null
 plugin: 'views_block:programs-block_sale'
 settings:

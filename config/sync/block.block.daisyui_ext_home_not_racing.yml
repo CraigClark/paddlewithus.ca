@@ -1,0 +1,28 @@
+uuid: 60c76090-eff8-482b-8e28-6c444a036b70
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:842e28dc-d446-4368-876e-4845625ae33c'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_not_racing
+theme: daisyui_ext
+region: content
+weight: 6
+provider: null
+plugin: 'block_content:842e28dc-d446-4368-876e-4845625ae33c'
+settings:
+  id: 'block_content:842e28dc-d446-4368-876e-4845625ae33c'
+  label: 'Home not racing'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

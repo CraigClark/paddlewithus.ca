@@ -608,7 +608,8 @@ ins {
   text-decoration-thickness: 2px;
 }
 
-.picc-changes {
+.picc-changes,
+.policy-review-note {
   border-left: 4px solid var(--color-secondary);
   background: oklch(0.97 0.03 80);
   border-radius: 0 0.75rem 0.75rem 0;
@@ -616,11 +617,13 @@ ins {
   margin-block: 1.5rem;
 }
 
-.picc-changes > :first-child {
+.picc-changes > :first-child,
+.policy-review-note > :first-child {
   margin-top: 0;
 }
 
-.picc-changes > :last-child {
+.picc-changes > :last-child,
+.policy-review-note > :last-child {
   margin-bottom: 0;
 }
 

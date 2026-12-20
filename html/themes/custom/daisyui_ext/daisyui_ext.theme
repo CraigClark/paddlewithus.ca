@@ -356,10 +356,17 @@ function daisyui_ext_preprocess_field(array &$variables): void {
  * "picc-hero") prints its own H1 in the hero, so the regular page title is
  * left out. That keeps one H1 per page. Only the canonical node route is
  * affected, so revisions and previews keep their title. Activity product
- * pages print their H1 in the product hero, so they leave it out too.
+ * pages print their H1 in the product hero, so they leave it out too, and
+ * so does the front page, whose hero block holds the H1.
  */
 function daisyui_ext_preprocess_page_title(array &$variables): void {
   $variables['#cache']['contexts'][] = 'route';
+  $variables['#cache']['contexts'][] = 'url.path.is_front';
+  // The home page hero block holds the H1.
+  if (\Drupal::service('path.matcher')->isFrontPage()) {
+    $variables['title'] = NULL;
+    return;
+  }
   $route_name = \Drupal::routeMatch()->getRouteName();
   // Program pages print the title as an H1 in the product hero
   // (field--commerce-product--title--activity.html.twig).
@@ -408,4 +415,66 @@ function daisyui_ext_preprocess_page(array &$variables): void {
   }
   $variables['show_register'] = $show;
   $variables['#cache']['contexts'][] = 'route';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_product.
+ *
+ * The activity product template switches on logged_in (log-in box or
+ * register buttons), so the output varies by authenticated role.
+ */
+function daisyui_ext_preprocess_commerce_product(array &$variables): void {
+  $variables['#cache']['contexts'][] = 'user.roles:authenticated';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for views_view_fields.
+ *
+ * Programs view cards: formats the price and dates from program_summary
+ * (set by picc_registration) for display.
+ * - program_price: whole-dollar prices without cents ("$400"), others with
+ *   cents ("$307.50"), in the current language's format.
+ * - program_dates: "November 2, 2026 to April 24, 2027" when the years
+ *   differ, "June 29 to August 21, 2027" when they're the same. French puts
+ *   the day first.
+ */
+function daisyui_ext_preprocess_views_view_fields(array &$variables): void {
+  if ($variables['view']->id() !== 'programs' || empty($variables['program_summary'])) {
+    return;
+  }
+  $summary = $variables['program_summary'];
+  $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
+  $is_fr = $langcode === 'fr';
+
+  if (isset($summary['price_number']) && $summary['price_number'] !== '') {
+    $number = (string) $summary['price_number'];
+    $store = \Drupal::service('commerce_store.current_store')->getStore();
+    $currency = $store ? $store->getDefaultCurrencyCode() : 'CAD';
+    $options = [];
+    if (fmod((float) $number, 1.0) == 0.0) {
+      $options = ['minimum_fraction_digits' => 0, 'maximum_fraction_digits' => 0];
+    }
+    $variables['program_price'] = \Drupal::service('commerce_price.currency_formatter')
+      ->format($number, $currency, $options);
+  }
+
+  $start = $summary['date_start'] ?? '';
+  $end = $summary['date_end'] ?? '';
+  if ($start) {
+    $formatter = \Drupal::service('date.formatter');
+    $short = $is_fr ? 'j F' : 'F j';
+    $long = $is_fr ? 'j F Y' : 'F j, Y';
+    $ts_start = strtotime($start . ' 12:00:00');
+    if ($end && $end !== $start) {
+      $ts_end = strtotime($end . ' 12:00:00');
+      $same_year = substr($start, 0, 4) === substr($end, 0, 4);
+      $variables['program_dates'] = t('@start to @end', [
+        '@start' => $formatter->format($ts_start, 'custom', $same_year ? $short : $long, NULL, $langcode),
+        '@end' => $formatter->format($ts_end, 'custom', $long, NULL, $langcode),
+      ]);
+    }
+    else {
+      $variables['program_dates'] = $formatter->format($ts_start, 'custom', $long, NULL, $langcode);
+    }
+  }
 }

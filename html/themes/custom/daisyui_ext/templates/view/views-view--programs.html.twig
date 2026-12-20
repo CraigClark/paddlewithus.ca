@@ -52,9 +52,9 @@
   {{ attachment_before }}
 
   {% if rows -%}
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-fr">
-    {{ rows }}
-  </div>
+    <div class="picc-programs">
+      {{ rows }}
+    </div>
   {% elseif empty -%}
     {{ empty }}
   {% endif %}

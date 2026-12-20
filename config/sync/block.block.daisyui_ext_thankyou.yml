@@ -24,7 +24,7 @@ third_party_settings:
 id: daisyui_ext_thankyou
 theme: daisyui_ext
 region: content
-weight: 0
+weight: 9
 provider: null
 plugin: 'block_content:c437b545-49c4-4c9e-af3c-0171746f91fe'
 settings:
@@ -37,4 +37,4 @@ visibility:
   request_path:
     id: request_path
     negate: false
-    pages: "<front>\r\n/en/save-the-club\r\n/fr/sauvons-le-club\r\n/en/story/ask-5-people\r\n/fr/histoires/demandez-5-personnes-daider-sauver-notre-club"
+    pages: "/en/save-the-club\r\n/fr/sauvons-le-club\r\n/en/story/ask-5-people\r\n/fr/histoires/demandez-5-personnes-daider-sauver-notre-club"

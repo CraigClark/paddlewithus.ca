@@ -1,0 +1,23 @@
+{#
+/**
+ * @file
+ * Home page stories (front_page_feed): the first story is featured large,
+ * the next ones are compact. The view sorts sticky first and shows 3.
+ */
+#}
+{% if rows %}
+  <section class="picc-stories" aria-labelledby="picc-stories-title">
+    <h2 id="picc-stories-title" class="picc-stories__title">{{ "What's happening at the club"|t }}</h2>
+    <div class="picc-stories__layout">
+      {% for row in rows %}
+        {% if loop.first %}
+          <div class="picc-stories__featured">{{- row.content -}}</div>
+          {% if rows|length > 1 %}<div class="picc-stories__more">{% endif %}
+        {% else %}
+          {{- row.content -}}
+        {% endif %}
+        {% if loop.last and rows|length > 1 %}</div>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}

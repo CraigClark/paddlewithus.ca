@@ -1,0 +1,28 @@
+uuid: c8d49719-46cd-40f7-a451-f9df640ac704
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:0cef6d3f-0174-4758-b2ba-dd5e2dee4258'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_hero
+theme: daisyui_ext
+region: content
+weight: 1
+provider: null
+plugin: 'block_content:0cef6d3f-0174-4758-b2ba-dd5e2dee4258'
+settings:
+  id: 'block_content:0cef6d3f-0174-4758-b2ba-dd5e2dee4258'
+  label: 'Home hero'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

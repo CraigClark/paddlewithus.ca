@@ -92,7 +92,7 @@ display:
           click_sort_column: target_id
           type: entity_reference_entity_view
           settings:
-            view_mode: flag
+            view_mode: card_3x2
           group_column: target_id
           group_columns: {  }
           group_rows: true
@@ -241,7 +241,7 @@ display:
           label: ''
           exclude: true
           alter:
-            alter_text: true
+            alter_text: false
             text: '{{ field_audience }} <span class="lowercase">{{ field_acivity_type }}</span>'
             make_link: false
             path: ''
@@ -589,55 +589,6 @@ display:
           hide_empty: false
           empty_zero: false
           hide_alter_empty: true
-        nothing:
-          id: nothing
-          table: views
-          field: nothing
-          relationship: none
-          group_type: group
-          admin_label: ''
-          plugin_id: custom
-          label: ''
-          exclude: false
-          alter:
-            alter_text: true
-            text: "<div class=\"card bg-base-100 shadow-sm h-full\">\r\n  {{ field_primary_image }}\r\n\r\n  <div class=\"card-body prose pt-4 flex flex-col\">\r\n    {{ picc_sale_badge }}\r\n\r\n    <h2 class=\"mt-0\">{{ title }}</h2>\r\n\r\n    {{ field_age_range }}\r\n\r\n    <div>\r\n      {{ field_coach_lang }}\r\n      {{ body }}\r\n    </div>\r\n\r\n    <div class=\"card-actions justify-end mt-auto\">\r\n      {{ view_commerce_product }}\r\n    </div>\r\n  </div>\r\n</div>"
-            make_link: false
-            path: ''
-            absolute: false
-            external: false
-            replace_spaces: false
-            path_case: none
-            trim_whitespace: false
-            alt: ''
-            rel: ''
-            link_class: ''
-            prefix: ''
-            suffix: ''
-            target: ''
-            nl2br: false
-            max_length: 0
-            word_boundary: true
-            ellipsis: true
-            more_link: false
-            more_link_text: ''
-            more_link_path: ''
-            strip_tags: false
-            trim: false
-            preserve_tags: ''
-            html: false
-          element_type: ''
-          element_class: ''
-          element_label_type: ''
-          element_label_class: ''
-          element_label_colon: false
-          element_wrapper_type: ''
-          element_wrapper_class: ''
-          element_default_classes: true
-          empty: ''
-          hide_empty: false
-          empty_zero: false
-          hide_alter_empty: false
       pager:
         type: none
         options:
@@ -676,7 +627,7 @@ display:
                   sort_options_method: alphabetical_asc
                   sort_options_natural: true
                   rewrite:
-                    filter_rewrite_values: ''
+                    filter_rewrite_values: '- Any -|All'
                     filter_rewrite_values_key: false
                   collapsible: false
                   collapsible_disable_automatic_open: false
@@ -692,7 +643,7 @@ display:
                   sort_options_method: alphabetical_asc
                   sort_options_natural: true
                   rewrite:
-                    filter_rewrite_values: ''
+                    filter_rewrite_values: '- Any -|All'
                     filter_rewrite_values_key: false
                   collapsible: false
                   collapsible_disable_automatic_open: false

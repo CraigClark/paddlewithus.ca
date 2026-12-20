@@ -1,0 +1,28 @@
+uuid: 266c4534-aa74-4f70-91df-c323456cbca7
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:bad2094c-afae-428f-9025-91d10e48f634'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_program_path
+theme: daisyui_ext
+region: content
+weight: 3
+provider: null
+plugin: 'block_content:bad2094c-afae-428f-9025-91d10e48f634'
+settings:
+  id: 'block_content:bad2094c-afae-428f-9025-91d10e48f634'
+  label: 'Home program path'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

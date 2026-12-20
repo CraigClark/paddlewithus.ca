@@ -1,0 +1,263 @@
+/**
+ * Home page: stories feed, plus small patterns used by the home blocks
+ * (eyebrow, link cards, chips, thank-you band).
+ */
+
+/* Stories: 1 featured, up to 2 compact. */
+.picc-stories {
+  box-shadow: 0 0 0 100vmax var(--color-stone-100);
+  clip-path: inset(0 -100vmax);
+  background: var(--color-stone-100);
+  padding-block: 3rem;
+  margin-block: 2.5rem;
+}
+
+.picc-stories__title {
+  margin: 0 0 1.5rem;
+}
+
+.picc-stories__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.picc-stories__featured {
+  flex: 2 1 28rem;
+  min-width: 0;
+  display: flex;
+}
+
+.picc-stories__more {
+  flex: 1 1 18rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.picc-story {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #fff;
+  border-radius: 0.875rem;
+  overflow: hidden;
+}
+
+.picc-story__image .media,
+.picc-story__image picture,
+.picc-story__image .field {
+  display: block;
+  height: 100%;
+  margin: 0;
+}
+
+.picc-story__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  margin: 0 !important;
+}
+
+.picc-stories__featured .picc-story__image img {
+  aspect-ratio: 2 / 1;
+}
+
+.picc-story__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem 1.6rem 1.75rem;
+}
+
+.picc-story__title {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.picc-story__summary {
+  margin: 0;
+  color: var(--color-stone-700);
+  max-width: none;
+}
+
+.picc-story__cta {
+  font-weight: 700;
+  color: var(--color-primary) !important;
+  text-decoration: none !important;
+}
+
+.picc-story__cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.picc-story:hover .picc-story__cta,
+.picc-story__cta:focus-visible {
+  text-decoration: underline !important;
+}
+
+.picc-story:focus-within {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.picc-story__cta:focus-visible {
+  outline: none;
+}
+
+/* Compact stories: thumbnail on the left. */
+.picc-stories__more .picc-story {
+  flex-direction: row;
+  flex: 1;
+}
+
+.picc-stories__more .picc-story__image {
+  flex: 0 0 8rem;
+}
+
+.picc-stories__more .picc-story__body {
+  padding: 1rem 1rem 1rem 0;
+  gap: 0.35rem;
+}
+
+.picc-stories__more .picc-story__image + .picc-story__body {
+  padding-left: 0;
+}
+
+.picc-stories__more .picc-story__body:only-child {
+  padding-left: 1rem;
+}
+
+.picc-stories__more .picc-story__title {
+  font-size: 1.05rem;
+}
+
+.picc-stories__more .picc-story__summary {
+  font-size: 0.9rem;
+}
+
+/* Eyebrow: a short label above a heading or in a card. */
+.picc-eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+/* A card that is one big link. */
+a.picc-card {
+  text-decoration: none !important;
+  color: var(--color-stone-900) !important;
+}
+
+a.picc-card:hover,
+a.picc-card:focus-visible {
+  border-color: var(--color-primary);
+}
+
+a.picc-card:hover h3,
+a.picc-card:focus-visible h3 {
+  text-decoration: underline;
+}
+
+.picc-cards--path {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.picc-cards--path .picc-card img {
+  aspect-ratio: 4 / 3;
+}
+
+/* Chips: a row of short links as pills. */
+.picc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.picc-chips li {
+  margin: 0;
+  max-width: none;
+}
+
+.picc-chips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-stone-300);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-stone-900) !important;
+  text-decoration: none !important;
+}
+
+.picc-chips a:hover,
+.picc-chips a:focus-visible {
+  border-color: var(--color-primary);
+  color: var(--color-primary) !important;
+}
+
+/* Thank-you band: one slim line to the donors page. */
+.picc-thanks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  padding-block: 1.75rem;
+  margin-block: 2rem;
+  border-top: 1px solid var(--color-stone-200);
+  border-bottom: 1px solid var(--color-stone-200);
+}
+
+.picc-thanks h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.picc-thanks p {
+  flex: 1 1 24rem;
+  margin: 0;
+  color: var(--color-stone-700);
+}
+
+.picc-thanks a {
+  font-weight: 600;
+}
+
+/* Eyebrow on a photo or dark background. */
+:is(.picc-hero, .picc-band--dark, .picc-callout--dark) .picc-eyebrow {
+  color: oklch(0.88 0.08 80);
+}
+
+.picc-card .picc-eyebrow {
+  color: var(--color-secondary);
+  font-size: 0.75rem;
+}
+
+/* Keep story summaries short: editors write them for the full story. */
+.picc-story__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.picc-stories__more .picc-story__summary {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}

@@ -1,0 +1,88 @@
+{#
+/**
+ * @file
+ * Program card for the programs view (page and landing page blocks).
+ *
+ * The view's fields are excluded from display, so the card reads them with
+ * view.style_plugin.getField(). program_summary comes from
+ * picc_registration_preprocess_views_view_fields(): price_from (formatted),
+ * price_number, session_count, date_start and date_end (YYYY-MM-DD). It's
+ * NULL when the product has no published session. program_price and
+ * program_dates are display strings from daisyui_ext.theme.
+ */
+#}
+{% set i = row.index %}
+{% set product = row._entity %}
+{% set pid = product.id() %}
+{% set product_path = path('entity.commerce_product.canonical', {commerce_product: pid}) %}
+{% set s = program_summary %}
+
+{# Ages from the range field: "Ages 7 to 12", "Ages 25 and up", "All ages". #}
+{% set age_from = product.field_age_range.from %}
+{% set age_to = product.field_age_range.to %}
+{% if age_from is same as(null) or age_from == '' %}
+  {% set ages = '' %}
+{% elseif age_from == 0 %}
+  {% set ages = 'All ages'|t %}
+{% elseif age_to >= 99 or age_to is empty %}
+  {% set ages = 'Ages @from and up'|t({'@from': age_from}) %}
+{% else %}
+  {% set ages = 'Ages @from to @to'|t({'@from': age_from, '@to': age_to}) %}
+{% endif %}
+
+{% set image = view.style_plugin.getField(i, 'field_primary_image') %}
+{% set badge = view.style_plugin.getField(i, 'picc_sale_badge') %}
+{# Short coaching language labels for the card tag. #}
+{% set lang_key = product.field_coach_lang.value %}
+{% set lang = {
+  'bilingual': 'English and French'|t,
+  'fr': 'French'|t,
+  'en': 'English'|t,
+  'en_primary_bi': 'Mostly English'|t,
+}[lang_key]|default('') %}
+{% set summary = view.style_plugin.getField(i, 'body') %}
+
+<article class="picc-pcard">
+  {% if image|render|trim %}
+    <div class="picc-pcard__image">{{ image }}</div>
+  {% endif %}
+  <div class="picc-pcard__body">
+    {% if badge|render|trim %}{{ badge }}{% endif %}
+    <h3 class="picc-pcard__title">{{ view.style_plugin.getField(i, 'title') }}</h3>
+
+    {% if ages or lang %}
+      <p class="picc-pcard__tags">
+        {% if ages %}<span class="picc-tag picc-tag--green">{{ ages }}</span>{% endif %}
+        {% if lang %}<span class="picc-tag">{{ lang }}</span>{% endif %}
+      </p>
+    {% endif %}
+
+    {% if summary|render|striptags|trim %}
+      <div class="picc-pcard__summary">{{ summary }}</div>
+    {% endif %}
+
+    {% if s %}
+      <div class="picc-pcard__facts">
+        {% if program_dates %}
+          <p class="picc-pcard__dates">{{ program_dates }}</p>
+        {% endif %}
+        {% if program_price %}
+          <p class="picc-pcard__price">
+            {% if s.session_count > 1 %}
+              {{ 'From @price'|t({'@price': program_price}) }}
+            {% else %}
+              {{ program_price }}
+            {% endif %}
+          </p>
+        {% endif %}
+      </div>
+      <p class="picc-pcard__sessions">
+        {% trans %}1 session{% plural s.session_count %}@count sessions{% endtrans %}
+      </p>
+      <a class="btn btn-primary btn-block picc-pcard__cta" href="{{ product_path }}">{{ 'See sessions and register'|t }}</a>
+    {% else %}
+      <p class="picc-pcard__sessions">{{ 'No sessions open right now.'|t }}</p>
+      <a class="btn btn-outline btn-block picc-pcard__cta" href="{{ product_path }}">{{ 'See program details'|t }}</a>
+    {% endif %}
+  </div>
+</article>

@@ -1,0 +1,28 @@
+uuid: 275adfe2-edd9-425e-9bee-0c81bc346abe
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:15f0687d-3833-4047-ab11-c203bf0c2506'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_thank_you
+theme: daisyui_ext
+region: content
+weight: 7
+provider: null
+plugin: 'block_content:15f0687d-3833-4047-ab11-c203bf0c2506'
+settings:
+  id: 'block_content:15f0687d-3833-4047-ab11-c203bf0c2506'
+  label: 'Home thank you'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

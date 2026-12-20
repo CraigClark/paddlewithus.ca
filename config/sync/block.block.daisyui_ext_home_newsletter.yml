@@ -1,0 +1,28 @@
+uuid: 475d9c58-94b3-45f4-aaf2-c1871d5e7baf
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:6b0fda41-c2e6-4103-9923-2c0105ec9aa0'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_newsletter
+theme: daisyui_ext
+region: content
+weight: 8
+provider: null
+plugin: 'block_content:6b0fda41-c2e6-4103-9923-2c0105ec9aa0'
+settings:
+  id: 'block_content:6b0fda41-c2e6-4103-9923-2c0105ec9aa0'
+  label: 'Home newsletter'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

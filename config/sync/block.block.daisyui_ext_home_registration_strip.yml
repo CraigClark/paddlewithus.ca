@@ -1,0 +1,28 @@
+uuid: 71473475-eec5-4ebe-8f19-29f80255c4e7
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:7b0508ac-1941-48a2-872d-7dc8f228af4b'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_registration_strip
+theme: daisyui_ext
+region: content
+weight: 2
+provider: null
+plugin: 'block_content:7b0508ac-1941-48a2-872d-7dc8f228af4b'
+settings:
+  id: 'block_content:7b0508ac-1941-48a2-872d-7dc8f228af4b'
+  label: 'Home registration strip'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

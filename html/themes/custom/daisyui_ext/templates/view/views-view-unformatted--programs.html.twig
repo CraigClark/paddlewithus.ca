@@ -1,4 +1,17 @@
-{% for row in rows %}
-  {{- row.content -}}
-{% endfor %}
-
+{#
+/**
+ * @file
+ * Programs view rows. Results are grouped by program type, and each group
+ * gets its own heading and card grid. Ungrouped displays have no title.
+ */
+#}
+<section class="picc-pgroup">
+  {% if title %}
+    <h2 class="picc-pgroup__title">{{ title }}</h2>
+  {% endif %}
+  <div class="picc-pgrid">
+    {% for row in rows %}
+      {{- row.content -}}
+    {% endfor %}
+  </div>
+</section>
