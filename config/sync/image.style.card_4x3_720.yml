@@ -1,0 +1,23 @@
+uuid: 637872b6-1674-4fca-8317-b06cbcbbd312
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: card_4x3_720
+label: 'Card 4:3 (720x540)'
+effects:
+  31f17e98-6e7b-469f-83a8-5aa5ce4454e8:
+    uuid: 31f17e98-6e7b-469f-83a8-5aa5ce4454e8
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 720
+      height: 540
+      crop_type: focal_point
+  494854b7-4f5c-4c43-8848-6b2dcccad780:
+    uuid: 494854b7-4f5c-4c43-8848-6b2dcccad780
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

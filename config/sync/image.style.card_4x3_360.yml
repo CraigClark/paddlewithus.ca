@@ -1,0 +1,23 @@
+uuid: fd8c530c-36b1-4f76-8eb8-512083e8acc7
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: card_4x3_360
+label: 'Card 4:3 (360x270)'
+effects:
+  93081128-e424-400c-a79b-c77913c3002d:
+    uuid: 93081128-e424-400c-a79b-c77913c3002d
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 360
+      height: 270
+      crop_type: focal_point
+  13a49113-ca03-4f3a-9369-f86f8ffbf685:
+    uuid: 13a49113-ca03-4f3a-9369-f86f8ffbf685
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

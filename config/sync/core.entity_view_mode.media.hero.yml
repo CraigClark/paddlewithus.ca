@@ -1,0 +1,11 @@
+uuid: 790b5a0c-f070-4a2b-91a0-510c1a06d2c5
+langcode: en
+status: true
+dependencies:
+  module:
+    - media
+id: media.hero
+label: Hero
+description: null
+targetEntityType: media
+cache: true

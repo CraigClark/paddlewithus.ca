@@ -1,0 +1,23 @@
+uuid: eaf55504-dde8-4313-9007-eeee5679dc73
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: card_3x2_960
+label: 'Card 3:2 (960x640)'
+effects:
+  5b51b0bc-3ce6-4824-a38d-2d2e22aac32f:
+    uuid: 5b51b0bc-3ce6-4824-a38d-2d2e22aac32f
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 960
+      height: 640
+      crop_type: focal_point
+  f092af14-81d5-419e-b294-4ea130d47b7a:
+    uuid: f092af14-81d5-419e-b294-4ea130d47b7a
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

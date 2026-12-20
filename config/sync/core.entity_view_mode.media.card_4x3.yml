@@ -1,0 +1,11 @@
+uuid: dbe4cffb-7187-4bcd-93e7-7b2bec7a9ef0
+langcode: en
+status: true
+dependencies:
+  module:
+    - media
+id: media.card_4x3
+label: 'Card 4:3'
+description: null
+targetEntityType: media
+cache: true

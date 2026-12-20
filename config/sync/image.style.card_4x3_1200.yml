@@ -1,0 +1,23 @@
+uuid: ea10c206-4a85-4c7e-aef8-f3fccb09d761
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: card_4x3_1200
+label: 'Card 4:3 (1200x900)'
+effects:
+  27048f4b-6e16-40e9-8d3d-f132e83ad831:
+    uuid: 27048f4b-6e16-40e9-8d3d-f132e83ad831
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 1200
+      height: 900
+      crop_type: focal_point
+  032d437f-0b07-42db-8aaf-b34c71299952:
+    uuid: 032d437f-0b07-42db-8aaf-b34c71299952
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

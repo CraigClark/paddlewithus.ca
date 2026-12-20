@@ -1,0 +1,23 @@
+uuid: d956d85b-3878-44eb-8925-c8716521d71e
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: card_3x2_480
+label: 'Card 3:2 (480x320)'
+effects:
+  1d7bc101-44c5-421b-aa7a-e58464de66da:
+    uuid: 1d7bc101-44c5-421b-aa7a-e58464de66da
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 480
+      height: 320
+      crop_type: focal_point
+  a02e46b0-54f1-46d8-9cfb-8e5f585e6399:
+    uuid: a02e46b0-54f1-46d8-9cfb-8e5f585e6399
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

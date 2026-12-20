@@ -1,0 +1,23 @@
+uuid: 78adf660-5197-40d6-b643-7f1c25765d44
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: hero_narrow_480
+label: 'Hero narrow 5:8 (480x768)'
+effects:
+  f1e9585c-1574-4bda-ba46-9f24aaaf73ed:
+    uuid: f1e9585c-1574-4bda-ba46-9f24aaaf73ed
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 480
+      height: 768
+      crop_type: focal_point
+  3778d5b1-fad3-4f0a-8887-e114352aecdd:
+    uuid: 3778d5b1-fad3-4f0a-8887-e114352aecdd
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

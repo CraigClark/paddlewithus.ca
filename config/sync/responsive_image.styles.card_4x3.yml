@@ -1,0 +1,25 @@
+uuid: 10bd5651-37c0-44e1-8b61-ad3300e777ee
+langcode: en
+status: true
+dependencies:
+  config:
+    - image.style.card_4x3_1200
+    - image.style.card_4x3_1680
+    - image.style.card_4x3_360
+    - image.style.card_4x3_720
+id: card_4x3
+label: 'Card 4:3'
+image_style_mappings:
+  -
+    image_mapping_type: sizes
+    image_mapping:
+      sizes: '(min-width: 1200px) 560px, (min-width: 768px) 50vw, 100vw'
+      sizes_image_styles:
+        - card_4x3_360
+        - card_4x3_720
+        - card_4x3_1200
+        - card_4x3_1680
+    breakpoint_id: responsive_image.viewport_sizing
+    multiplier: 1x
+breakpoint_group: responsive_image
+fallback_image_style: card_4x3_360

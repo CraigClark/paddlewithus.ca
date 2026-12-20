@@ -1,0 +1,23 @@
+uuid: 5c69e884-ca55-4603-abef-be3101cbfb02
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: hero_wide_1920
+label: 'Hero wide 2:1 (1920x960)'
+effects:
+  205b2076-94a8-4ebe-88e7-e70d6f379a02:
+    uuid: 205b2076-94a8-4ebe-88e7-e70d6f379a02
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 1920
+      height: 960
+      crop_type: focal_point
+  b35cfdc7-66c5-43c0-90b0-76b518f05184:
+    uuid: b35cfdc7-66c5-43c0-90b0-76b518f05184
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

@@ -1,0 +1,23 @@
+uuid: 8bce3a12-1d19-45fa-9477-0363477c1aac
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: card_3x2_1680
+label: 'Card 3:2 (1680x1120)'
+effects:
+  69b6d88c-91c4-48af-8e9a-351e994fd555:
+    uuid: 69b6d88c-91c4-48af-8e9a-351e994fd555
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 1680
+      height: 1120
+      crop_type: focal_point
+  e7013ad4-0abd-4c80-b888-ad3d2a10aeeb:
+    uuid: e7013ad4-0abd-4c80-b888-ad3d2a10aeeb
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

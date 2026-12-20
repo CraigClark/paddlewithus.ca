@@ -1,0 +1,23 @@
+uuid: 27e0cc68-e607-469a-bc70-c2f535679659
+langcode: en
+status: true
+dependencies:
+  config:
+    - image.style.card_3x2_1680
+    - image.style.card_3x2_480
+    - image.style.card_3x2_960
+id: card_3x2
+label: 'Card 3:2'
+image_style_mappings:
+  -
+    image_mapping_type: sizes
+    image_mapping:
+      sizes: '(min-width: 1200px) 600px, (min-width: 768px) 50vw, 100vw'
+      sizes_image_styles:
+        - card_3x2_480
+        - card_3x2_960
+        - card_3x2_1680
+    breakpoint_id: responsive_image.viewport_sizing
+    multiplier: 1x
+breakpoint_group: responsive_image
+fallback_image_style: card_3x2_480

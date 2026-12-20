@@ -1,0 +1,36 @@
+uuid: 44b67efd-249d-4476-b892-aa0978d3f150
+langcode: en
+status: true
+dependencies:
+  config:
+    - image.style.hero_narrow_480
+    - image.style.hero_narrow_960
+    - image.style.hero_wide_1280
+    - image.style.hero_wide_1920
+    - image.style.hero_wide_2560
+  theme:
+    - daisyui_ext
+id: hero
+label: 'Hero (2:1 wide, 5:8 narrow)'
+image_style_mappings:
+  -
+    image_mapping_type: sizes
+    image_mapping:
+      sizes: 100vw
+      sizes_image_styles:
+        - hero_wide_1280
+        - hero_wide_1920
+        - hero_wide_2560
+    breakpoint_id: gcds.wide
+    multiplier: 1x
+  -
+    image_mapping_type: sizes
+    image_mapping:
+      sizes: 100vw
+      sizes_image_styles:
+        - hero_narrow_480
+        - hero_narrow_960
+    breakpoint_id: gcds.standard
+    multiplier: 1x
+breakpoint_group: daisyui_ext
+fallback_image_style: hero_narrow_960
