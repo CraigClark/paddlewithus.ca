@@ -699,3 +699,44 @@ ins {
 :is(.picc-callout, .picc-band, .picc-strip, .picc-changes):not(:has(*)) {
   display: none;
 }
+
+/* ------------------------------------------------------------------
+ * Unconfirmed facts (review markup, like del/ins). Wrap a fact that isn't
+ * settled in <span class="picc-unconfirmed">. Remove before go-live.
+ * ------------------------------------------------------------------ */
+.picc-unconfirmed {
+  background: oklch(0.95 0.06 85);
+  text-decoration: underline dotted oklch(0.6 0.13 70);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  border-radius: 0.2em;
+  padding-inline: 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.picc-unconfirmed::before {
+  content: "To confirm";
+  display: inline-block;
+  margin-right: 0.35em;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: oklch(0.6 0.13 70);
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 700;
+  line-height: 1.6;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: 0.15em;
+  text-decoration: none;
+}
+
+:lang(fr) .picc-unconfirmed::before {
+  content: "À confirmer";
+}
+
+/* On dark backgrounds keep the text dark so it stays readable. */
+:is(.picc-hero, .picc-band--dark, .picc-callout--dark, .picc-strip) .picc-unconfirmed {
+  color: var(--color-stone-900);
+}

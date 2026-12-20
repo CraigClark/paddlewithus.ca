@@ -26,7 +26,9 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Notification of a swim attestation | The club | When a parent attests |
 | Volunteer form confirmation | The volunteer | When they fill in the volunteer form |
 | Notification of a volunteer form | The club | When someone fills in the volunteer form |
-| Contact form confirmation and notification | The person and the club | When someone uses the contact form |
+| Contact form notification | The club (the contact email), with reply-to set to the person | When someone uses the contact form at /form/contact |
+| Contact form confirmation ("We got your message") | The person | When someone uses the contact form. It's fixed text and never repeats what they typed, so nobody can use the form to send their own text from the club's address. |
+| Try paddling waiver copy | The person who signed | When someone signs the try-it evening waiver at /try-paddling-waiver |
 | Video consent copy | The person and the club | When someone fills in the video consent form |
 | Account emails (welcome, password reset, account blocked or cancelled) | The account holder | When those things happen |
 
@@ -103,6 +105,7 @@ People only get on the lists through the website.
 
 A few things to know:
 
+- **Where the signup form is promoted.** The home page has a newsletter section, the footer has "Get club news by email" on every page, and the Summer camps page links to the form with Camps already ticked (/form/newsletter-signup?interests[]=camps). The old blue signup banner across the top of every page is turned off. It's the "Newsletter" block in Block layout if you want it back.
 - **Checkout asks.** When someone registers or buys a gift card, the checkout step with their billing details has a "Send me club news" box. The review page shows their answer. It starts unticked. Ticking it adds them for good. Leaving it unticked means we don't add them, even though the law would allow it. People who already ticked it don't see it again.
 - **Earlier registrants get 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. People who registered or bought a gift card before the checkout box existed will be added on that rule, once, when the website starts sending people to Brevo. Opening our emails doesn't extend it.
 - **Signing up never runs out.** Someone who ticked a box or used the signup form asked to hear from us. They stay until they leave.
