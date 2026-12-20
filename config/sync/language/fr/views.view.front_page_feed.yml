@@ -7,17 +7,6 @@ display:
       fields:
         title:
           separator: ', '
-      pager:
-        options:
-          tags:
-            next: 'Suivant ›'
-            previous: '‹ Précédent'
-            first: '« Premier'
-            last: 'Dernier »'
-          expose:
-            items_per_page_label: 'Éléments par page'
-            items_per_page_options_all_label: '- Tous -'
-            offset_label: Décalage
       exposed_form:
         options:
           submit_button: Appliquer
