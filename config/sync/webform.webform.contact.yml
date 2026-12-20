@@ -17,14 +17,14 @@ id: contact
 title: Contact
 description: 'Basic email contact webform.'
 categories: {  }
-elements: |
+elements: |-
   name:
-    '#title': 'Your Name'
+    '#title': 'Your name'
     '#type': textfield
     '#required': true
     '#default_value': '[current-user:display-name]'
   email:
-    '#title': 'Your Email'
+    '#title': 'Your email'
     '#type': email
     '#required': true
     '#default_value': '[current-user:mail]'
@@ -237,7 +237,7 @@ handlers:
     settings:
       states:
         - completed
-      to_mail: '[current-user:mail]'
+      to_mail: '[webform_submission:values:email:raw]'
       to_options: {  }
       bcc_mail: ''
       bcc_options: {  }
@@ -250,8 +250,8 @@ handlers:
       return_path: ''
       sender_mail: ''
       sender_name: ''
-      subject: '[webform_submission:values:subject:raw]'
-      body: '[webform_submission:values:message:value]'
+      subject: 'We got your message'
+      body: '<p>Thanks for writing to Petrie Island Canoe Club. We got your message and will reply to this address.</p>'
       excluded_elements: {  }
       ignore_access: false
       exclude_empty: true
@@ -275,16 +275,16 @@ handlers:
     settings:
       states:
         - completed
-      to_mail: _default
+      to_mail: '[site:contact-mail]'
       to_options: {  }
       bcc_mail: ''
       bcc_options: {  }
       cc_mail: ''
       cc_options: {  }
-      from_mail: '[webform_submission:values:email:raw]'
+      from_mail: _default
       from_options: {  }
       from_name: '[webform_submission:values:name:raw]'
-      reply_to: ''
+      reply_to: '[webform_submission:values:email:raw]'
       return_path: ''
       sender_mail: ''
       sender_name: ''
