@@ -666,7 +666,7 @@ display:
               reset_button_always_show: false
             filter:
               field_audience_value_selective:
-                plugin_id: default
+                plugin_id: bef_links
                 advanced:
                   sort_options: false
                   sort_options_method: alphabetical_asc
@@ -682,7 +682,7 @@ display:
                   hide_label: false
                   field_classes: ''
               field_acivity_type_target_id_selective:
-                plugin_id: default
+                plugin_id: bef_links
                 advanced:
                   sort_options: false
                   sort_options_method: alphabetical_asc
@@ -695,6 +695,14 @@ display:
                   open_by_default: false
                   is_secondary: false
                   no_reset: false
+                  hide_label: false
+                  field_classes: ''
+              field_age_range:
+                plugin_id: default
+                advanced:
+                  placeholder_text: ''
+                  collapsible: false
+                  is_secondary: false
                   hide_label: false
                   field_classes: ''
       access:
@@ -885,10 +893,42 @@ display:
             default_group: All
             default_group_multiple: {  }
             group_items: {  }
+        field_age_range:
+          id: field_age_range
+          table: commerce_product__field_age_range
+          field: field_age_range
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: range
+          operator: within
+          value: null
+          group: 1
+          exposed: true
+          expose:
+            operator_id: field_age_range_op
+            label: "Paddler's age"
+            description: ''
+            use_operator: false
+            operator: field_age_range_op
+            operator_limit_selection: false
+            operator_list: {  }
+            identifier: age
+            required: false
+            remember: false
+            multiple: false
+            remember_roles:
+              authenticated: authenticated
+          is_grouped: false
+          include_endpoints: true
       style:
         type: default
         options:
-          grouping: {  }
+          grouping:
+            -
+              field: field_acivity_type
+              rendered: true
+              rendered_strip: false
           row_class: ''
           default_row_class: false
       row:

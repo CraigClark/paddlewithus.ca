@@ -615,6 +615,17 @@ function _picc_registration_disable_future_swim_registered($element, FormStateIn
  * read. This avoids N per-row DB hits when a product has many sessions.
  */
 function picc_registration_views_post_execute(ViewExecutable $view) {
+  if ($view->id() === 'programs') {
+    $product_ids = [];
+    foreach ($view->result as $row) {
+      if (!empty($row->_entity) && $row->_entity->getEntityTypeId() === 'commerce_product') {
+        $product_ids[] = (int) $row->_entity->id();
+      }
+    }
+    _picc_registration_program_summaries(array_unique($product_ids));
+    return;
+  }
+
   if ($view->id() !== 'variant_session') {
     return;
   }
@@ -696,6 +707,18 @@ function picc_registration_views_post_execute(ViewExecutable $view) {
  */
 function picc_registration_preprocess_views_view_fields(&$variables) {
   $view = $variables['view'];
+
+  // Programs view: price and session summary for each product card. Keys:
+  // price_from (formatted), price_number, session_count, date_start and
+  // date_end (YYYY-MM-DD). NULL when the product has no published session.
+  if ($view->id() === 'programs') {
+    $row = $variables['row'];
+    $summaries = &drupal_static('_picc_registration_program_summaries', []);
+    $pid = !empty($row->_entity) ? (int) $row->_entity->id() : 0;
+    $variables['program_summary'] = $summaries[$pid] ?? NULL;
+    return;
+  }
+
   if ($view->id() !== 'variant_session') {
     return;
   }
@@ -956,4 +979,159 @@ function picc_registration_tokens($type, $tokens, array $data, array $options, B
   }
 
   return $replacements;
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for commerce_product_variation.
+ */
+function picc_registration_commerce_product_variation_insert(EntityInterface $variation) {
+  _picc_registration_sync_product_age_range($variation);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for commerce_product_variation.
+ */
+function picc_registration_commerce_product_variation_update(EntityInterface $variation) {
+  _picc_registration_sync_product_age_range($variation);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_delete() for commerce_product_variation.
+ */
+function picc_registration_commerce_product_variation_delete(EntityInterface $variation) {
+  _picc_registration_sync_product_age_range($variation);
+}
+
+/**
+ * Sets an activity product's age range from its published sessions.
+ *
+ * The registration check uses each variation's minimum and maximum age, so
+ * those are the source of truth. The product's field_age_range only drives
+ * the programs page filter and card. Keeping it in step here means the two
+ * can't drift apart. The range becomes the lowest minimum and the highest
+ * maximum of the published activity variations. If no published variation
+ * has ages, the product range is left alone.
+ */
+function _picc_registration_sync_product_age_range(EntityInterface $variation) {
+  if ($variation->bundle() !== 'activity') {
+    return;
+  }
+  $product_id = $variation->get('product_id')->target_id;
+  if (!$product_id) {
+    return;
+  }
+  $product = \Drupal::entityTypeManager()->getStorage('commerce_product')->load($product_id);
+  if (!$product || !$product->hasField('field_age_range')) {
+    return;
+  }
+
+  $storage = \Drupal::entityTypeManager()->getStorage('commerce_product_variation');
+  $ids = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('type', 'activity')
+    ->condition('product_id', $product_id)
+    ->condition('status', 1)
+    ->condition('default_langcode', 1)
+    ->execute();
+
+  $min = NULL;
+  $max = NULL;
+  foreach ($storage->loadMultiple($ids) as $session) {
+    $session_min = $session->get('field_age_min')->value;
+    $session_max = $session->get('field_maximum_age')->value;
+    if ($session_min !== NULL && $session_min !== '') {
+      $min = $min === NULL ? (int) $session_min : min($min, (int) $session_min);
+    }
+    if ($session_max !== NULL && $session_max !== '') {
+      $max = $max === NULL ? (int) $session_max : max($max, (int) $session_max);
+    }
+  }
+  if ($min === NULL || $max === NULL) {
+    return;
+  }
+
+  $current = $product->get('field_age_range')->first();
+  if ($current && (int) $current->from === $min && (int) $current->to === $max) {
+    return;
+  }
+  $product->set('field_age_range', ['from' => $min, 'to' => $max]);
+  $product->save();
+}
+
+/**
+ * Builds the price and session summary for each product on the programs view.
+ *
+ * Counts published activity variations only. For each product it stores the
+ * lowest price, the number of sessions and the first start and last end date.
+ * One query for all products on the page, read by the row preprocess.
+ *
+ * @param int[] $product_ids
+ *   The product IDs in the view result.
+ */
+function _picc_registration_program_summaries(array $product_ids) {
+  $summaries = &drupal_static(__FUNCTION__, []);
+  if (empty($product_ids)) {
+    return;
+  }
+
+  $storage = \Drupal::entityTypeManager()->getStorage('commerce_product_variation');
+  $ids = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('type', 'activity')
+    ->condition('product_id', $product_ids, 'IN')
+    ->condition('status', 1)
+    ->condition('default_langcode', 1)
+    ->execute();
+
+  $formatter = \Drupal::service('commerce_price.currency_formatter');
+  $raw = [];
+  foreach ($storage->loadMultiple($ids) as $session) {
+    $pid = (int) $session->get('product_id')->target_id;
+    $raw[$pid] = $raw[$pid] ?? ['price' => NULL, 'count' => 0, 'start' => NULL, 'end' => NULL];
+    $raw[$pid]['count']++;
+
+    $price = $session->getPrice();
+    if ($price && ($raw[$pid]['price'] === NULL || $price->lessThan($raw[$pid]['price']))) {
+      $raw[$pid]['price'] = $price;
+    }
+
+    if ($session->hasField('field_date_range') && !$session->get('field_date_range')->isEmpty()) {
+      $range = $session->get('field_date_range')->first();
+      if ($range->value && ($raw[$pid]['start'] === NULL || $range->value < $raw[$pid]['start'])) {
+        $raw[$pid]['start'] = $range->value;
+      }
+      $end = $range->end_value ?: $range->value;
+      if ($end && ($raw[$pid]['end'] === NULL || $end > $raw[$pid]['end'])) {
+        $raw[$pid]['end'] = $end;
+      }
+    }
+  }
+
+  foreach ($raw as $pid => $data) {
+    $summaries[$pid] = [
+      'price_from' => $data['price'] ? $formatter->format($data['price']->getNumber(), $data['price']->getCurrencyCode()) : NULL,
+      'price_number' => $data['price'] ? $data['price']->getNumber() : NULL,
+      'session_count' => $data['count'],
+      // ISO dates (YYYY-MM-DD). Format them in the template.
+      'date_start' => $data['start'] ? substr($data['start'], 0, 10) : NULL,
+      'date_end' => $data['end'] ? substr($data['end'], 0, 10) : NULL,
+    ];
+  }
+}
+
+/**
+ * Implements hook_views_pre_render().
+ *
+ * The programs view shows a price and session summary read from variations,
+ * but the page only carries product cache tags. Add the variation list tag so
+ * a change to a session's price, date or status clears the cached page.
+ */
+function picc_registration_views_pre_render(ViewExecutable $view) {
+  if ($view->id() !== 'programs') {
+    return;
+  }
+  $view->element['#cache']['tags'] = \Drupal\Core\Cache\Cache::mergeTags(
+    $view->element['#cache']['tags'] ?? [],
+    ['commerce_product_variation_list']
+  );
 }
