@@ -3,6 +3,9 @@ langcode: en
 status: true
 dependencies:
   config:
+    - core.entity_view_mode.media.card_3x2
+    - core.entity_view_mode.media.card_4x3
+    - core.entity_view_mode.media.hero
     - core.entity_view_mode.media.responsive_image_full
     - core.entity_view_mode.media.responsive_image_landscape
     - core.entity_view_mode.media.responsive_image_medium
@@ -100,6 +103,7 @@ filters:
     settings:
       allowed_icon_pack: {  }
       wrapper: true
+      selector_format: icon_autocomplete
       result_format: list
       max_result: 24
   media_embed:
@@ -117,6 +121,9 @@ filters:
         responsive_image_small: responsive_image_small
         responsive_image_square: responsive_image_square
         responsive_image_thumbnail: responsive_image_thumbnail
+        hero: hero
+        card_3x2: card_3x2
+        card_4x3: card_4x3
       allowed_media_types: {  }
   token_filter:
     id: token_filter
