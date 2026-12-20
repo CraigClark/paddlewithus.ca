@@ -261,3 +261,46 @@ a.picc-card:focus-visible h3 {
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
+
+/* Phones: path cards become compact rows, photo on the left. */
+@media (max-width: 39.99rem) {
+  .picc-cards--path {
+    gap: 0.75rem;
+  }
+
+  .picc-cards--path .picc-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .picc-cards--path .picc-card > :not(.picc-card__body) {
+    flex: 0 0 7.5rem;
+  }
+
+  .picc-cards--path .picc-card > :not(.picc-card__body) :is(div, picture, img) {
+    height: 100%;
+    margin: 0;
+  }
+
+  .picc-cards--path .picc-card img {
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+
+  .picc-cards--path .picc-card__body {
+    padding: 0.75rem 1rem;
+    gap: 0.2rem;
+  }
+
+  .picc-cards--path .picc-card h3 {
+    font-size: 1.05rem;
+  }
+
+  .picc-cards--path .picc-card__body p:not(.picc-eyebrow) {
+    font-size: 0.85rem;
+  }
+
+  .picc-callout--dark h2 {
+    font-size: 1.45rem;
+  }
+}

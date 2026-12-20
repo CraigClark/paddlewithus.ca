@@ -7,7 +7,7 @@ mail: noreply@petriecanoe.ca
 slogan: 'Paddle with us!'
 page:
   403: ''
-  404: ''
+  404: /page-not-found
   front: /home
 weight_select_max: 100
 default_langcode: en

@@ -3,8 +3,8 @@ langcode: en
 status: true
 dependencies:
   config:
-    - image.style.hero_narrow_480
-    - image.style.hero_narrow_960
+    - image.style.card_4x3_1200
+    - image.style.card_4x3_720
     - image.style.hero_wide_1280
     - image.style.hero_wide_1920
     - image.style.hero_wide_2560
@@ -28,9 +28,9 @@ image_style_mappings:
     image_mapping:
       sizes: 100vw
       sizes_image_styles:
-        - hero_narrow_480
-        - hero_narrow_960
+        - card_4x3_720
+        - card_4x3_1200
     breakpoint_id: gcds.standard
     multiplier: 1x
 breakpoint_group: daisyui_ext
-fallback_image_style: hero_narrow_960
+fallback_image_style: card_4x3_720

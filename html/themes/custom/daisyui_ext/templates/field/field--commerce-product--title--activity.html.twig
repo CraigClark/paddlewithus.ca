@@ -3,39 +3,33 @@
  * @file
  * field--commerce-product--title--activity.html.twig
  *
- * Render the product title field as a DaisyUI hero header.
+ * Program page hero (2027 refresh): text on the left, photo on the right.
+ * The eyebrow is the subtitle ("Youth sprint program"). The tags match the
+ * program cards. The button jumps to the sessions aside, which sits below
+ * the details on phones.
+ *
+ * Variables come from daisyui_ext_preprocess_field__commerce_product__title:
+ * product_title, subtitle, hero_image_url, hero_image_alt, hero_tags.
  */
 #}
-
-{% set hero_classes = [
-  'hero',
-  'bg-base-200',
-  'min-h-40',
-  'md:min-h-96'
-] %}
-
 <div{{ attributes.addClass('field', 'field--name-title', 'field--type-string', 'field--label-hidden', 'field__item') }}>
-  <div class="{{ hero_classes|join(' ') }}"
-    {% if hero_image_url %}
-      style="background-image: url({{ hero_image_url }})"
-    {% endif %}
-  >
-    {% if hero_image_url %}
-      <div class="hero-overlay bg-opacity-60"></div>
-    {% endif %}
-
-    <div class="hero-content">
-      <div class="max-w-md{% if hero_image_url %} text-neutral-content{% endif %}">
-        <h1 class="text-5xl font-bold">
-          {{ product_title|default(items|first.content) }}
-        </h1>
-
-        {% if audience_label or activity_type_label %}
-          {% if subtitle %}
-            <p>{{ subtitle }}</p>
-          {% endif %}
-        {% endif %}
-      </div>
+  <div class="picc-phero{% if not hero_image_url %} picc-phero--no-image{% endif %}">
+    <div class="picc-phero__body">
+      {% if subtitle %}
+        <p class="picc-eyebrow">{{ subtitle }}</p>
+      {% endif %}
+      <h1 class="picc-phero__title">{{ product_title|default(items|first.content) }}</h1>
+      {% if hero_tags %}
+        <p class="picc-phero__tags">
+          {% for tag in hero_tags %}
+            <span class="picc-tag{% if loop.first %} picc-tag--green{% endif %}">{{ tag }}</span>
+          {% endfor %}
+        </p>
+      {% endif %}
+      <a class="btn btn-primary picc-phero__cta" href="#picc-sessions-heading">{{ 'See sessions and prices'|t }}</a>
     </div>
+    {% if hero_image_url %}
+      <img class="picc-phero__image" src="{{ hero_image_url }}" alt="{{ hero_image_alt }}" fetchpriority="high">
+    {% endif %}
   </div>
 </div>

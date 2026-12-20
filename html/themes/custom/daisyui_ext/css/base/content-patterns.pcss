@@ -146,18 +146,35 @@
   color: oklch(0.96 0.01 145);
 }
 
+/* Phones: the text would cover most of the photo (and the faces in it), so
+   the photo sits on top and the text below it on green. The hero image
+   style already crops around the focal point, so a centred crop keeps it. */
 @media (max-width: 767px) {
   .picc-hero {
-    min-height: 32rem;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .picc-hero .media,
+  .picc-hero picture,
+  .picc-hero > img {
+    position: static;
+  }
+
+  .picc-hero img {
+    display: block;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-position: center;
   }
 
   .picc-hero::after {
-    background: linear-gradient(
-      0deg,
-      rgb(10 30 15 / 88%) 0%,
-      rgb(10 30 15 / 55%) 55%,
-      rgb(10 30 15 / 10%) 100%
-    );
+    display: none;
+  }
+
+  .picc-hero__body {
+    padding: 1.5rem 1rem 2rem;
   }
 }
 
@@ -587,6 +604,20 @@
     border-radius: 0.75rem;
     padding: 1rem;
   }
+
+  /* A wrapped row of short links, so the list doesn't push the page down. */
+  .picc-toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .picc-toc a {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 999px;
+    font-size: 0.85rem;
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -647,4 +678,24 @@ ins {
 :is(.picc-hero, .picc-band--dark, .picc-callout--dark) .btn-outline {
   border-color: #fff;
   color: #fff !important;
+}
+
+/* ------------------------------------------------------------------
+ * CKEditor clean-up. When a link wraps block content (a.picc-card),
+ * CKEditor 5 adds a <br> between items and an empty <p> inside the link.
+ * The <br>s become grid items and break the card rows, so hide them.
+ * ------------------------------------------------------------------ */
+:is(.picc-cards, .picc-chips, .picc-links, .picc-strip, .picc-split) > br,
+.picc-card__body ~ p {
+  display: none;
+}
+
+/* The editor may wrap the strip button in its own paragraph. */
+.picc-strip {
+  justify-content: space-between;
+}
+
+/* Never show an empty box (a callout or band left with no content). */
+:is(.picc-callout, .picc-band, .picc-strip, .picc-changes):not(:has(*)) {
+  display: none;
 }

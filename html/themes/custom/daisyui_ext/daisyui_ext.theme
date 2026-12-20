@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 
 /**
@@ -322,7 +323,52 @@ function daisyui_ext_preprocess_field(array &$variables): void {
     if ($file instanceof \Drupal\file\FileInterface) {
       $uri = $file->getFileUri();
       $style = \Drupal\image\Entity\ImageStyle::load('max_1300x1300');
-      $variables['hero_image_url'] = $style ? $style->buildUrl($uri) : file_create_url($uri);
+      $variables['hero_image_url'] = $style ? $style->buildUrl($uri) : \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
+      if ($image_entity instanceof \Drupal\media\MediaInterface && isset($media_field) && $image_entity->hasField($media_field)) {
+        $variables['hero_image_alt'] = (string) ($image_entity->get($media_field)->alt ?? '');
+      }
+    }
+  }
+
+  // The hero image and alt text come from the media entity and its file, so
+  // the field must be rebuilt when either changes.
+  $cache = CacheableMetadata::createFromRenderArray($variables);
+  if ($image_entity) {
+    $cache->addCacheableDependency($image_entity);
+  }
+  if (!empty($file)) {
+    $cache->addCacheableDependency($file);
+  }
+  $cache->applyTo($variables);
+
+  // Hero tags (2027 refresh): ages and coaching language, worded the same
+  // as the program cards.
+  $variables['hero_tags'] = [];
+  if ($product->hasField('field_age_range') && !$product->get('field_age_range')->isEmpty()) {
+    $from = $product->get('field_age_range')->from;
+    $to = $product->get('field_age_range')->to;
+    if ($from !== NULL && $from !== '') {
+      if ((int) $from === 0) {
+        $variables['hero_tags'][] = t('All ages');
+      }
+      elseif ($to === NULL || $to === '' || (int) $to >= 99) {
+        $variables['hero_tags'][] = t('Ages @from and up', ['@from' => $from]);
+      }
+      else {
+        $variables['hero_tags'][] = t('Ages @from to @to', ['@from' => $from, '@to' => $to]);
+      }
+    }
+  }
+  if ($product->hasField('field_coach_lang') && !$product->get('field_coach_lang')->isEmpty()) {
+    $languages = [
+      'bilingual' => t('English and French'),
+      'fr' => t('French'),
+      'en' => t('English'),
+      'en_primary_bi' => t('Mostly English'),
+    ];
+    $key = (string) $product->get('field_coach_lang')->value;
+    if (isset($languages[$key])) {
+      $variables['hero_tags'][] = $languages[$key];
     }
   }
 

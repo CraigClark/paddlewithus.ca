@@ -1,0 +1,16 @@
+{#
+/**
+ * @file
+ * Empty cart page (2027 refresh): point people back to the programs, so the
+ * page isn't a dead end. The cart page hides the Register button, so this
+ * is the only way on.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="cart-empty-page picc-cart-empty">
+  <p>{{ 'Your shopping cart is empty.'|t }}</p>
+  <p class="picc-actions">
+    <a class="btn btn-primary" href="{{ path('view.programs.page_1') }}">{{ 'Find a camp or program'|t }}</a>
+  </p>
+</div>
