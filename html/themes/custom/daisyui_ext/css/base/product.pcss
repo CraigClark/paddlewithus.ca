@@ -1,0 +1,88 @@
+/**
+ * Program (activity product) page: details plus a sessions aside.
+ */
+
+.picc-product__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 2.5rem;
+  align-items: flex-start;
+  margin-top: 2rem;
+}
+
+.picc-product__main {
+  flex: 999 1 30rem;
+  min-width: 0;
+}
+
+.picc-product__aside {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--color-stone-100);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .picc-product__aside {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+.picc-product__aside-title {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.picc-product__aside .card {
+  margin-bottom: 0;
+}
+
+.picc-signin {
+  background: #fff;
+  border: 2px solid var(--color-primary);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.picc-signin p {
+  margin: 0;
+}
+
+.picc-signin .btn {
+  text-decoration: none !important;
+}
+
+.picc-signin__new {
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.picc-product__closed {
+  background: #fff;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.picc-product__closed p {
+  margin: 0.5rem 0 0;
+}
+
+.picc-product__contact-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.picc-product__contact a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

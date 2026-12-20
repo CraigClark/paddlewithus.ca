@@ -355,11 +355,22 @@ function daisyui_ext_preprocess_field(array &$variables): void {
  * A node page whose body has a hero section (an element with the class
  * "picc-hero") prints its own H1 in the hero, so the regular page title is
  * left out. That keeps one H1 per page. Only the canonical node route is
- * affected, so revisions and previews keep their title.
+ * affected, so revisions and previews keep their title. Activity product
+ * pages print their H1 in the product hero, so they leave it out too.
  */
 function daisyui_ext_preprocess_page_title(array &$variables): void {
   $variables['#cache']['contexts'][] = 'route';
-  if (\Drupal::routeMatch()->getRouteName() !== 'entity.node.canonical') {
+  $route_name = \Drupal::routeMatch()->getRouteName();
+  // Program pages print the title as an H1 in the product hero
+  // (field--commerce-product--title--activity.html.twig).
+  if ($route_name === 'entity.commerce_product.canonical') {
+    $product = \Drupal::routeMatch()->getParameter('commerce_product');
+    if ($product instanceof \Drupal\commerce_product\Entity\ProductInterface && $product->bundle() === 'activity') {
+      $variables['title'] = NULL;
+    }
+    return;
+  }
+  if ($route_name !== 'entity.node.canonical') {
     return;
   }
   $node = \Drupal::routeMatch()->getParameter('node');
@@ -383,10 +394,18 @@ function daisyui_ext_preprocess_page_title(array &$variables): void {
  * people out of paying.
  */
 function daisyui_ext_preprocess_page(array &$variables): void {
-  $route = (string) \Drupal::routeMatch()->getRouteName();
-  $variables['show_register'] = !in_array($route, [
+  $route_match = \Drupal::routeMatch();
+  $route = (string) $route_match->getRouteName();
+  $show = !in_array($route, [
     'commerce_cart.page',
     'commerce_checkout.form',
   ], TRUE);
+  // People on a registration form are mid-registration too.
+  if ($show && $route === 'entity.webform.canonical') {
+    $webform = $route_match->getParameter('webform');
+    $id = is_object($webform) ? $webform->id() : (string) $webform;
+    $show = !in_array($id, ['program_registration', 'swim_test_registration'], TRUE);
+  }
+  $variables['show_register'] = $show;
   $variables['#cache']['contexts'][] = 'route';
 }
