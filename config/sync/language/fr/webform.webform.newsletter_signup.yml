@@ -16,7 +16,7 @@ elements: |
       fundraising_events: 'Collectes de fonds et événements'
       club_news: 'Nouvelles du club'
   consent:
-    '#title': 'Oui, j''accepte que le Club de canoë-kayak de l''île Petrie m''envoie des nouvelles, des mises à jour et des offres par courriel. Vous pouvez joindre le club à communications@petriecanoe.ca. Vous pouvez vous désabonner en tout temps.'
+    '#title': 'Oui, j''accepte que le Club de canoë-kayak de l''île Petrie m''envoie des nouvelles, des mises à jour et des offres par courriel. Vous pouvez joindre le club à [site:contact-mail]. Vous pouvez vous désabonner en tout temps.'
     '#required_error': 'Vous devez donner votre accord pour vous inscrire.'
   actions:
     '#title': 'Bouton(s) d''envoi'

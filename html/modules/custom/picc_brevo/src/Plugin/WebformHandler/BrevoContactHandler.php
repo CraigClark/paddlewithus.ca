@@ -261,7 +261,9 @@ class BrevoContactHandler extends WebformHandlerBase {
       'language' => in_array($language, ['en', 'fr'], TRUE) ? $language : 'en',
       'interests' => array_values(array_unique(array_filter($interests))),
       'source' => $c['source'],
-      'consent_text' => isset($consent_element['#title']) ? strip_tags((string) $consent_element['#title']) : NULL,
+      // Replace tokens so the record holds the exact wording the person saw,
+      // for example the club address from [site:contact-mail].
+      'consent_text' => isset($consent_element['#title']) ? strip_tags((string) $this->replaceTokens($consent_element['#title'], $submission)) : NULL,
       'lists' => $c['lists'],
     ];
   }

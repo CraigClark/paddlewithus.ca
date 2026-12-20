@@ -1,7 +1,9 @@
 uuid: ea28869f-5afb-4a31-ba9d-15b76ce0e676
 langcode: en
 status: open
-dependencies: {  }
+dependencies:
+  module:
+    - picc_brevo
 weight: 0
 open: null
 close: null
@@ -40,7 +42,7 @@ elements: |-
       club_news: 'Club news'
   consent:
     '#type': checkbox
-    '#title': 'Yes, I agree that Petrie Island Canoe Club can send me news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time.'
+    '#title': 'Yes, I agree that Petrie Island Canoe Club can send me news, updates and offers by email. You can contact the club at [site:contact-mail]. You can unsubscribe at any time.'
     '#required': true
     '#required_error': 'You need to agree before you can sign up.'
   actions:

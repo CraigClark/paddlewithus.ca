@@ -59,7 +59,8 @@ Every Brevo email has an unsubscribe link. The club's templates have it in the f
 ## Brevo account
 
 - Sign in at brevo.com with the club's shared Brevo login. It's shared privately and never written in the website's code or docs.
-- Campaigns go out from communications@petriecanoe.ca, the address people see on the signup forms.
+- Campaigns go out from communications@petriecanoe.ca.
+- The signup forms tell people they can contact the club at the site contact email. It's set in Basic site settings and comes in through the `[site:contact-mail]` token, so changing the setting changes the forms. Brevo's CONSENT_TEXT records the wording with the real address filled in.
 - The club is on the free plan for now. It allows 300 emails a day and puts a "Sent with Brevo" footer on every email. We'll move to the Standard plan later. Standard allows 500 contacts. Going over moves the account to a more expensive tier on its own.
 - Lists:
   - **Newsletter** (list 3)

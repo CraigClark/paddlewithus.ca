@@ -2,6 +2,8 @@ uuid: 318fd157-5986-42ea-a142-52038345b7b8
 langcode: en
 status: open
 dependencies:
+  module:
+    - picc_brevo
   enforced:
     module:
       - webform
@@ -57,7 +59,7 @@ elements: |-
     '#rows': 4
   newsletter_opt_in:
     '#type': checkbox
-    '#title': 'Also send me club news, updates and offers by email. You can contact the club at communications@petriecanoe.ca. You can unsubscribe at any time.'
+    '#title': 'Also send me club news, updates and offers by email. You can contact the club at [site:contact-mail]. You can unsubscribe at any time.'
   retention_notice:
     '#type': webform_markup
     '#markup': "<p><em>We'll keep your volunteer interest on file for 3 years.</em></p>"
