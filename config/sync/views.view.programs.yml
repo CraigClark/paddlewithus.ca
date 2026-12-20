@@ -13,6 +13,7 @@ dependencies:
     - system.menu.main
     - taxonomy.vocabulary.activity_type
   content:
+    - 'block_content:basic:b8a1f4d8-b137-407e-8c28-1ddfffca058d'
     - 'taxonomy_term:activity_type:4e5d1bb7-e7d8-4c89-8172-d71e22c11986'
   module:
     - better_exposed_filters
@@ -1110,6 +1111,20 @@ display:
           expose_sort_order: true
           sort_asc_label: Asc
           sort_desc_label: Desc
+      empty:
+        entity_block_content:
+          id: entity_block_content
+          table: views
+          field: entity_block_content
+          relationship: none
+          group_type: group
+          admin_label: 'Camps: before registration opens'
+          plugin_id: entity
+          empty: true
+          target: b8a1f4d8-b137-407e-8c28-1ddfffca058d
+          view_mode: full
+          tokenize: false
+          bypass_access: false
       filters:
         status:
           id: status
@@ -1203,6 +1218,7 @@ display:
           row_class: ''
           default_row_class: false
       defaults:
+        empty: false
         exposed_form: false
         style: false
         row: true
@@ -1211,7 +1227,7 @@ display:
       display_description: 'Summer camp program cards for the Summer camps landing page.'
       display_extenders:
         ui_styles: {  }
-      block_hide_empty: true
+      block_hide_empty: false
     cache_metadata:
       max-age: -1
       contexts:

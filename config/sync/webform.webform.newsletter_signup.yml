@@ -40,6 +40,7 @@ elements: |-
       volunteering: Volunteering
       fundraising_events: 'Fundraising and events'
       club_news: 'Club news'
+    '#prepopulate': true
   consent:
     '#type': checkbox
     '#title': 'Yes, I agree that Petrie Island Canoe Club can send me news, updates and offers by email. You can contact the club at [site:contact-mail]. You can unsubscribe at any time.'
