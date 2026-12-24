@@ -13,6 +13,9 @@ use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Render\Markup;
 use Drupal\views\ViewExecutable;
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\datetime\Plugin\Field\FieldType\DateTimeItemInterface;
 
 /**
  * Spots-remaining threshold for the "low availability" status on the activity
@@ -26,6 +29,7 @@ const PICC_REGISTRATION_LOW_STOCK_THRESHOLD = 3;
 function picc_registration_cron() {
   _picc_registration_annual_swim_status_reset();
   _picc_registration_auto_no_show_sweep();
+  _picc_registration_clear_opened_products();
 }
 
 /**
@@ -1134,4 +1138,99 @@ function picc_registration_views_pre_render(ViewExecutable $view) {
     $view->element['#cache']['tags'] ?? [],
     ['commerce_product_variation_list']
   );
+}
+
+
+/**
+ * Returns when a product's registration opens, if that's still to come.
+ *
+ * Products use the optional field_registration_opens date. Until then, the
+ * program page says when registration opens and the registration handler
+ * refuses sign-ups.
+ *
+ * @return int|null
+ *   The opening time as a Unix timestamp, or NULL when registration isn't
+ *   waiting on a date.
+ */
+function _picc_registration_opens_at(EntityInterface $product): ?int {
+  if (!$product->hasField('field_registration_opens') || $product->get('field_registration_opens')->isEmpty()) {
+    return NULL;
+  }
+  $date = $product->get('field_registration_opens')->date;
+  if (!$date) {
+    return NULL;
+  }
+  $opens = $date->getTimestamp();
+  return $opens > \Drupal::time()->getCurrentTime() ? $opens : NULL;
+}
+
+/**
+ * Formats a registration opening date for the current language.
+ */
+function _picc_registration_format_opens(int $timestamp): string {
+  $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
+  $format = $langcode === 'fr' ? 'j F Y' : 'F j, Y';
+  return \Drupal::service('date.formatter')->format($timestamp, 'custom', $format, 'America/Toronto', $langcode);
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for commerce_product.
+ *
+ * Adds registration_opens (a formatted date) while a product's registration
+ * opening date is still to come. Logged-in pages expire at the opening time.
+ * The page cache for anonymous visitors ignores max-age, so cron clears the
+ * product's cache tags once the time has passed.
+ */
+function picc_registration_preprocess_commerce_product(array &$variables): void {
+  $product = $variables['elements']['#commerce_product'] ?? NULL;
+  if (!$product || $product->bundle() !== 'activity') {
+    return;
+  }
+  $variables['registration_opens'] = NULL;
+  $opens = _picc_registration_opens_at($product);
+  if ($opens === NULL) {
+    return;
+  }
+  $variables['registration_opens'] = _picc_registration_format_opens($opens);
+  $cache = CacheableMetadata::createFromRenderArray($variables);
+  $cache->setCacheMaxAge(max(0, $opens - \Drupal::time()->getCurrentTime()));
+  $cache->applyTo($variables);
+}
+
+/**
+ * Clears cached pages of products whose registration has just opened.
+ *
+ * Runs on cron. A state value remembers which opening date was already
+ * handled for each product, so each opening clears the cache once.
+ */
+function _picc_registration_clear_opened_products(): void {
+  $now = new DrupalDateTime('now', 'UTC');
+  $storage = \Drupal::entityTypeManager()->getStorage('commerce_product');
+  $ids = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('type', 'activity')
+    ->condition('field_registration_opens', $now->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT), '<=')
+    ->execute();
+  if (!$ids) {
+    return;
+  }
+
+  $state = \Drupal::state();
+  $handled = $state->get('picc_registration.opened_products', []);
+  $tags = [];
+  $opened = 0;
+  foreach ($storage->loadMultiple($ids) as $product) {
+    $value = $product->get('field_registration_opens')->value;
+    if (($handled[$product->id()] ?? NULL) === $value) {
+      continue;
+    }
+    $tags = Cache::mergeTags($tags, $product->getCacheTags());
+    $handled[$product->id()] = $value;
+    $opened++;
+  }
+  if ($tags) {
+    Cache::invalidateTags(Cache::mergeTags($tags, ['commerce_product_list']));
+    $state->set('picc_registration.opened_products', $handled);
+    \Drupal::logger('picc_registration')->notice('Registration opened: cleared cached pages for @count products.', ['@count' => $opened]);
+  }
 }

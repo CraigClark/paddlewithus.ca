@@ -1,0 +1,20 @@
+uuid: 478445a4-84bf-4a72-86b1-023c37b2cca6
+langcode: en
+status: true
+dependencies:
+  module:
+    - commerce_product
+    - datetime
+id: commerce_product.field_registration_opens
+field_name: field_registration_opens
+entity_type: commerce_product
+type: datetime
+settings:
+  datetime_type: datetime
+module: datetime
+locked: false
+cardinality: 1
+translatable: false
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

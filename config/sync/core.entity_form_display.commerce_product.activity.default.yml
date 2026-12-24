@@ -14,12 +14,14 @@ dependencies:
     - field.field.commerce_product.activity.field_location
     - field.field.commerce_product.activity.field_no_swim_test
     - field.field.commerce_product.activity.field_primary_image
+    - field.field.commerce_product.activity.field_registration_opens
     - field.field.commerce_product.activity.field_schedule
     - field.field.commerce_product.activity.field_season
     - field.field.commerce_product.activity.field_track_attendance
     - field.field.commerce_product.activity.field_what_to_bring
   module:
     - conditional_fields
+    - datetime
     - field_group
     - media_library
     - range
@@ -203,6 +205,12 @@ content:
     region: content
     settings:
       media_types: {  }
+    third_party_settings: {  }
+  field_registration_opens:
+    type: datetime_default
+    weight: 5
+    region: content
+    settings: {  }
     third_party_settings: {  }
   field_schedule:
     type: text_textarea

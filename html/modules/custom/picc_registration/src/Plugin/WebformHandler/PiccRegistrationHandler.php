@@ -59,7 +59,8 @@ class PiccRegistrationHandler extends WebformHandlerBase {
       // Step 1: Validate product/variation exists
       $variation = $this->validateVariation($data);
 
-      // Step 2: Validate session has not ended
+      // Step 2: Validate registration has opened and the session hasn't ended
+      $this->validateRegistrationOpen($variation);
       $this->validateSessionDate($variation);
 
       // Step 3: Validate age for all selected participants
@@ -157,6 +158,22 @@ class PiccRegistrationHandler extends WebformHandlerBase {
     if (!empty($invalid_participants)) {
       $calc_info = $age_calc_date ? " as of " . $calc_date->format('F j, Y') : "";
       throw new \Exception("The following participants do not meet age requirements ({$age_min}-{$age_max}{$calc_info}): " . implode(', ', $invalid_participants));
+    }
+  }
+
+  /**
+   * Validates that the program's registration has opened.
+   */
+  protected function validateRegistrationOpen($variation) {
+    $product = $variation->getProduct();
+    if (!$product) {
+      return;
+    }
+    $opens = _picc_registration_opens_at($product);
+    if ($opens !== NULL) {
+      throw new \Exception($this->t('Registration for this program opens on @date.', [
+        '@date' => _picc_registration_format_opens($opens),
+      ]));
     }
   }
 

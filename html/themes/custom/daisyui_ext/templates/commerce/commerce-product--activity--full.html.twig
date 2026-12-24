@@ -46,7 +46,13 @@
     </div>
 
     <aside class="picc-product__aside" aria-labelledby="picc-sessions-heading">
-      {% if activity_registration > 0 %}
+      {% if registration_opens %}
+        <div class="picc-product__closed picc-product__opens">
+          <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Registration opens @date'|t({'@date': registration_opens}) }}</h2>
+          <p>{{ 'You can pick a session and register starting @date.'|t({'@date': registration_opens}) }}</p>
+          <p><a href="{{ path('entity.webform.canonical', {'webform': 'newsletter_signup'}) }}">{{ 'Get club news by email'|t }}</a></p>
+        </div>
+      {% elseif activity_registration > 0 %}
         <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Sessions'|t }}</h2>
 
         {% if not logged_in %}
@@ -60,9 +66,9 @@
         {{ drupal_view('variant_session', 'block_session') }}
       {% else %}
         <div class="picc-product__closed">
-          <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Registration closed'|t }}</h2>
+          <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Full or finished for the season'|t }}</h2>
           <p>{% trans %}
-            All sessions may be complete for the season, or details such as coaching, schedule, and fees may still be in development. Please <a href="/contact-us">contact us</a> for more information.
+            Sessions may be full or finished for the season, or details such as coaching, schedule and fees may still be in development. Please <a href="/contact-us">contact us</a> for more information.
           {% endtrans %}</p>
         </div>
       {% endif %}

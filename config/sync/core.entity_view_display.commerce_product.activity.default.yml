@@ -14,6 +14,7 @@ dependencies:
     - field.field.commerce_product.activity.field_location
     - field.field.commerce_product.activity.field_no_swim_test
     - field.field.commerce_product.activity.field_primary_image
+    - field.field.commerce_product.activity.field_registration_opens
     - field.field.commerce_product.activity.field_schedule
     - field.field.commerce_product.activity.field_season
     - field.field.commerce_product.activity.field_track_attendance
@@ -267,6 +268,7 @@ hidden:
   field_audience: true
   field_no_swim_test: true
   field_primary_image: true
+  field_registration_opens: true
   field_season: true
   field_track_attendance: true
   langcode: true

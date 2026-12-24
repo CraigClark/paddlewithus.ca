@@ -51,7 +51,12 @@ class PiccSwimTestRegistrationHandler extends WebformHandlerBase {
       // Step 1: Validate variation exists and is a swim test slot.
       $variation = $this->validateVariation($data);
 
-      // Step 2: Validate slot date hasn't passed.
+      // Step 2: Validate booking has opened and the slot date hasn't passed.
+      $slot_product = $variation->getProduct();
+      $opens = $slot_product ? _picc_registration_opens_at($slot_product) : NULL;
+      if ($opens !== NULL) {
+        throw new \Exception($this->t('Swim test booking opens on @date.', ['@date' => _picc_registration_format_opens($opens)]));
+      }
       $this->validateSessionDate($variation);
 
       // Step 3: Validate participants are under 15 and eligible.
