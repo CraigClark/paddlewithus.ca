@@ -226,6 +226,20 @@
   margin-block: 1.5rem;
 }
 
+/* Exactly 4 cards: 2 by 2 on tablets, 4 across on desktop, so no card
+   sits alone on a row (auto-fit gave 3 plus 1). */
+@media (min-width: 36rem) {
+  .picc-cards:has(> .picc-card:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 56rem) {
+  .picc-cards:has(> .picc-card:nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .picc-cards--2 {
   grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
 }
@@ -520,7 +534,9 @@
   padding: 0;
   margin: 1.5rem 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  /* At most 3 across (each column at least a third of the row, after the
+     gaps), so 5 or 6 items wrap evenly. Narrower screens drop to 2 or 1. */
+  grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc((100% - 1.5rem) / 3)), 1fr));
   gap: 0.75rem;
 }
 
