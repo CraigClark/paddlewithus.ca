@@ -227,15 +227,17 @@
 }
 
 /* Exactly 4 cards: 2 by 2 on tablets, 4 across on desktop, so no card
-   sits alone on a row (auto-fit gave 3 plus 1). */
+   sits alone on a row (auto-fit gave 3 plus 1). "of .picc-card" counts
+   cards only, so the hidden <br>s CKEditor puts between link cards don't
+   count: the last card in the row must be the 4th card. */
 @media (min-width: 36rem) {
-  .picc-cards:has(> .picc-card:nth-child(4):last-child) {
+  .picc-cards:has(> .picc-card:nth-last-child(1 of .picc-card):nth-child(4 of .picc-card)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 56rem) {
-  .picc-cards:has(> .picc-card:nth-child(4):last-child) {
+  .picc-cards:has(> .picc-card:nth-last-child(1 of .picc-card):nth-child(4 of .picc-card)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
