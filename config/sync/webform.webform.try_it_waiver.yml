@@ -15,7 +15,7 @@ categories: {  }
 elements: |-
   intro:
     '#type': processed_text
-    '#text': '<p>Fill in this form before you come to a try-it evening. <span class="picc-unconfirmed">One signature covers every try-it evening this summer.</span></p><p>An adult signs for themselves and for their own children under 18. Every other adult who paddles signs their own form.</p>'
+    '#text': '<p>Fill in this form before you come to a try-it evening. Your signature covers every try-it evening until December 31 of the year you sign it.</p><p>An adult signs for themselves and for their own children under 18. Every other adult who paddles signs their own form.</p>'
     '#format': full_html
   signer:
     '#type': fieldset
@@ -96,7 +96,7 @@ elements: |-
       '#required': true
     waiver_agreement:
       '#type': checkbox
-      '#title': 'I have read and agree to the <a href="/node/130" target="_blank"><em>Release of Liability and Waiver of Claims</em></a>, for myself and the children listed.'
+      '#title': 'I have read and agree to the <a href="/node/130" target="_blank"><em>Release of Liability and Waiver of Claims</em></a>, for myself and the children listed. This waiver is valid until December 31 of the year I sign it.'
       '#required': true
     concussion_acknowledgment:
       '#type': checkbox
@@ -110,7 +110,7 @@ elements: |-
     '#type': value
     '#title': 'Waiver version'
     '#description': "Update this when the waiver, concussion code, code of conduct or this form's agreement wording changes, so each submission records which version was agreed to."
-    '#value': 'Family form v2 (December 24, 2026): waiver node 130, concussion code node 123, code of conduct node 122, versions in force December 2026'
+    '#value': 'Family form v3 (December 24, 2026): valid until December 31 of the year signed; waiver node 130, concussion code node 123, code of conduct node 122, versions in force December 2026'
   actions:
     '#type': webform_actions
     '#title': 'Submit button(s)'
@@ -243,8 +243,8 @@ settings:
   entity_limit_total_interval: null
   entity_limit_user: null
   entity_limit_user_interval: null
-  purge: none
-  purge_days: null
+  purge: completed
+  purge_days: 2557
   results_disabled: false
   results_disabled_ignore: false
   results_customize: false
@@ -331,6 +331,7 @@ handlers:
       body: |-
         <p>Thanks for signing the try paddling waiver with Petrie Island Canoe Club.</p>
         <p><strong>Signed:</strong> [webform_submission:created:long]<br>
+        <strong>Valid until:</strong> December 31, [webform_submission:created:custom:Y]<br>
         <strong>Waiver version:</strong> [webform_submission:values:waiver_version]</p>
         <p>You agreed to:</p>
         <ul>
@@ -339,6 +340,44 @@ handlers:
         <li><a href="[site:url]/node/122">Code of Conduct</a></li>
         </ul>
         <p>Try-it evenings run Wednesdays from 6:30 to 8:30 pm. Questions? Write to [site:contact-mail].</p>
+      excluded_elements: {  }
+      ignore_access: false
+      exclude_empty: true
+      exclude_empty_checkbox: false
+      exclude_attachments: false
+      html: true
+      attachments: false
+      twig: false
+      theme_name: ''
+      langcode: ''
+      parameters: {  }
+      debug: false
+  club_copy:
+    id: email
+    handler_id: club_copy
+    label: 'Club copy'
+    notes: 'Full copy of each signed waiver to the club (Craig, December 24, 2026). The cc is hardcoded on purpose: Craig wants petriecanoe@gmail.com copied even if the site contact address changes. Do not swap it for the token.'
+    status: true
+    conditions: {  }
+    weight: 1
+    settings:
+      states:
+        - completed
+      to_mail: '[site:contact-mail]'
+      to_options: {  }
+      bcc_mail: ''
+      bcc_options: {  }
+      cc_mail: petriecanoe@gmail.com
+      cc_options: {  }
+      from_mail: _default
+      from_options: {  }
+      from_name: _default
+      reply_to: '[webform_submission:values:email:raw]'
+      return_path: ''
+      sender_mail: ''
+      sender_name: ''
+      subject: 'Try-it waiver signed: [webform_submission:values:signer_name]'
+      body: _default
       excluded_elements: {  }
       ignore_access: false
       exclude_empty: true

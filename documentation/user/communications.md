@@ -32,7 +32,8 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Website feedback confirmation | The person | When someone uses the website feedback form. Fixed text. Submissions are deleted after 90 days. |
 | Leadership program application | The club (the contact email), with reply-to set to the applicant | When a teen applies at /form/leadership-application |
 | Leadership application confirmation | The applicant | When a teen applies. Fixed text. Applications are deleted after 1 year. |
-| Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see signed waivers under Participants > Try-it waivers. |
+| Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the date the waiver is valid until (December 31 of that year), the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see this year's signed waivers under Participants > Try-it waivers. |
+| Try paddling waiver, club copy | The site contact address, with a copy to petriecanoe@gmail.com | When someone signs the try-it evening waiver. It has everything on the form, including the children and the emergency contact. Reply goes to the adult who signed. Signed waivers are kept 7 years on the site, then deleted automatically. The email copies stay in the club mailbox until someone deletes them. |
 | Video consent copy | The person and the club | When someone fills in the video consent form |
 | Account emails (welcome, password reset, account blocked or cancelled) | The account holder | When those things happen |
 
