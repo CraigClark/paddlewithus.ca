@@ -1,0 +1,222 @@
+uuid: 724145e0-ba5f-4bff-96e5-127c67404804
+langcode: en
+status: true
+dependencies:
+  config:
+    - system.menu.main
+    - user.role.board_member
+    - user.role.coach
+    - user.role.coach_manager
+    - webform.webform.try_it_waiver
+  module:
+    - user
+    - webform
+    - webform_views
+id: try_it_waivers
+label: 'Try-it waivers'
+module: views
+description: 'Signed try-it evening waivers, for coaches on the dock.'
+tag: ''
+base_table: webform_submission
+base_field: sid
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Try-it waivers'
+      fields:
+        created:
+          id: created
+          table: webform_submission
+          field: created
+          entity_type: webform_submission
+          entity_field: created
+          plugin_id: field
+          label: Signed
+          type: timestamp
+          settings:
+            date_format: custom
+            custom_date_format: 'M j, Y'
+            timezone: ''
+        signer_name:
+          id: signer_name
+          table: webform_submission_field_try_it_waiver_signer_name
+          field: webform_submission_value
+          plugin_id: webform_submission_field
+          label: 'Signed by'
+          exclude: false
+          element_label_colon: false
+          webform_element_format: value
+          webform_multiple_value: true
+          webform_multiple_delta: 0
+          webform_check_access: 1
+        signer_paddling:
+          id: signer_paddling
+          table: webform_submission_field_try_it_waiver_signer_paddling
+          field: webform_submission_value
+          plugin_id: webform_submission_field
+          label: Paddling
+          exclude: false
+          element_label_colon: false
+          webform_element_format: value
+          webform_multiple_value: true
+          webform_multiple_delta: 0
+          webform_check_access: 1
+        kids_summary:
+          id: kids_summary
+          table: webform_submission_field_try_it_waiver_kids_summary
+          field: webform_submission_value
+          plugin_id: webform_submission_field
+          label: 'Children (age)'
+          exclude: false
+          element_label_colon: false
+          webform_element_format: value
+          webform_multiple_value: true
+          webform_multiple_delta: 0
+          webform_check_access: 1
+        emergency_name:
+          id: emergency_name
+          table: webform_submission_field_try_it_waiver_emergency_name
+          field: webform_submission_value
+          plugin_id: webform_submission_field
+          label: 'Emergency contact'
+          exclude: false
+          element_label_colon: false
+          webform_element_format: value
+          webform_multiple_value: true
+          webform_multiple_delta: 0
+          webform_check_access: 1
+        emergency_phone:
+          id: emergency_phone
+          table: webform_submission_field_try_it_waiver_emergency_phone
+          field: webform_submission_value
+          plugin_id: webform_submission_field
+          label: 'Emergency phone'
+          exclude: false
+          element_label_colon: false
+          webform_element_format: value
+          webform_multiple_value: true
+          webform_multiple_delta: 0
+          webform_check_access: 1
+      pager:
+        type: full
+        options:
+          items_per_page: 50
+      exposed_form:
+        type: basic
+        options:
+          submit_button: Show
+      access:
+        type: role
+        options:
+          role:
+            coach: coach
+            coach_manager: coach_manager
+            board_member: board_member
+      cache:
+        type: tag
+        options: {  }
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          plugin_id: text_custom
+          empty: true
+          content: 'No waivers signed for this choice.'
+      sorts:
+        created:
+          id: created
+          table: webform_submission
+          field: created
+          entity_type: webform_submission
+          entity_field: created
+          plugin_id: date
+          order: DESC
+      filters:
+        webform_id:
+          id: webform_id
+          table: webform_submission
+          field: webform_id
+          entity_type: webform_submission
+          entity_field: webform_id
+          plugin_id: bundle
+          operator: in
+          value:
+            try_it_waiver: try_it_waiver
+        created:
+          id: created
+          table: webform_submission
+          field: created
+          entity_type: webform_submission
+          entity_field: created
+          plugin_id: date
+          operator: '>='
+          value:
+            min: ''
+            max: ''
+            value: 'first day of January this year 00:00'
+            type: offset
+          group: 1
+          exposed: false
+        signer_name:
+          id: signer_name
+          table: webform_submission_field_try_it_waiver_signer_name
+          field: webform_submission_value
+          plugin_id: webform_submission_field_filter
+          operator: contains
+          exposed: true
+          expose:
+            operator_id: signer_name_op
+            label: Name
+            identifier: name
+      style:
+        type: table
+        options:
+          sticky: false
+      row:
+        type: fields
+      query:
+        type: views_query
+        options: {  }
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - url
+        - url.query_args
+        - user
+        - user.roles
+      tags: {  }
+  page_1:
+    id: page_1
+    display_title: Page
+    display_plugin: page
+    position: 1
+    display_options:
+      display_extenders: {  }
+      path: participants/try-it-waivers
+      menu:
+        type: normal
+        title: 'Try-it waivers'
+        description: ''
+        weight: -48
+        expanded: false
+        menu_name: main
+        parent: 'views_view:views.registration.page_1'
+        context: '0'
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - url
+        - url.query_args
+        - user
+        - user.roles
+      tags: {  }

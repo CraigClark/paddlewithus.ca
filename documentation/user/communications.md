@@ -28,7 +28,11 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Notification of a volunteer form | The club | When someone fills in the volunteer form |
 | Contact form notification | The club (the contact email), with reply-to set to the person | When someone uses the contact form at /form/contact |
 | Contact form confirmation ("We got your message") | The person | When someone uses the contact form. It's fixed text and never repeats what they typed, so nobody can use the form to send their own text from the club's address. |
-| Try paddling waiver copy | The person who signed | When someone signs the try-it evening waiver at /try-paddling-waiver |
+| Website feedback notification ("Support request: …") | support@petriecanoe.ca, with reply-to set to the person | When someone uses the website feedback form at /form/website-feedback |
+| Website feedback confirmation | The person | When someone uses the website feedback form. Fixed text. Submissions are deleted after 90 days. |
+| Leadership program application | The club (the contact email), with reply-to set to the applicant | When a teen applies at /form/leadership-application |
+| Leadership application confirmation | The applicant | When a teen applies. Fixed text. Applications are deleted after 1 year. |
+| Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see signed waivers under Participants > Try-it waivers. |
 | Video consent copy | The person and the club | When someone fills in the video consent form |
 | Account emails (welcome, password reset, account blocked or cancelled) | The account holder | When those things happen |
 

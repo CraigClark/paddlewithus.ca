@@ -15,12 +15,12 @@ categories: {  }
 elements: |-
   intro:
     '#type': processed_text
-    '#text': '<p>Fill in this form before you come to a try-it evening. Each person who paddles needs their own form. A parent or guardian fills it in for anyone under 18.</p>'
+    '#text': '<p>Fill in this form before you come to a try-it evening. <span class="picc-unconfirmed">One signature covers every try-it evening this summer.</span></p><p>An adult signs for themselves and for their own children under 18. Every other adult who paddles signs their own form.</p>'
     '#format': full_html
-  participant:
+  signer:
     '#type': fieldset
-    '#title': 'Who is paddling'
-    participant_name:
+    '#title': 'Adult signing this waiver'
+    signer_name:
       '#type': textfield
       '#title': 'Full name'
       '#required': true
@@ -28,20 +28,8 @@ elements: |-
       '#type': date
       '#title': 'Date of birth'
       '#required': true
-      '#date_date_max': today
-    under_18:
-      '#type': checkbox
-      '#title': 'This person is under 18'
-    guardian_name:
-      '#type': textfield
-      '#title': 'Parent or guardian name'
-      '#states':
-        visible:
-          ':input[name="under_18"]':
-            checked: true
-        required:
-          ':input[name="under_18"]':
-            checked: true
+      '#date_date_max': '-18 years'
+      '#date_date_max_error': 'The person signing must be 18 or older. Ask a parent or guardian to sign for anyone under 18.'
     email:
       '#type': email
       '#title': Email
@@ -50,9 +38,47 @@ elements: |-
       '#type': tel
       '#title': Phone
       '#required': true
+    signer_paddling:
+      '#type': checkbox
+      '#title': "I'm paddling too"
+  children:
+    '#type': fieldset
+    '#title': 'Your children who are paddling'
+    '#description': 'Add up to 5 of your own children under 18. Leave this empty if only you are paddling.'
+    kids:
+      '#type': webform_custom_composite
+      '#title': Children
+      '#title_display': invisible
+      '#multiple': 5
+      '#multiple__add_more_input': false
+      '#multiple__add_more_button_label': 'Add a child'
+      '#multiple__no_items_message': ''
+      '#multiple__min_items': 0
+      '#multiple__empty_items': 0
+      '#element':
+        child_name:
+          '#type': textfield
+          '#title': "Child's full name"
+          '#required': true
+        child_birth_date:
+          '#type': date
+          '#title': 'Date of birth'
+          '#required': true
+          '#date_date_min': '-18 years +1 day'
+          '#date_date_max': today
+      '#multiple__sorting': false
+  kids_summary:
+    '#type': webform_computed_twig
+    '#title': 'Children (age when signed)'
+    '#display_on': none
+    '#mode': text
+    '#store': true
+    '#whitespace': spaceless
+    '#template': '{% for kid in data.kids %}{{ kid.child_name }} ({{ (("now"|date("Ymd")) - (kid.child_birth_date|date("Ymd"))) // 10000 }}){% if not loop.last %}, {% endif %}{% endfor %}'
   emergency:
     '#type': fieldset
     '#title': 'Emergency contact'
+    '#description': "Someone who isn't paddling tonight."
     emergency_name:
       '#type': textfield
       '#title': Name
@@ -66,11 +92,11 @@ elements: |-
     '#title': 'Waiver and codes of conduct'
     waiver_agreement_authority:
       '#type': checkbox
-      '#title': 'I confirm that I am at least 18 years of age, or that I am the parent or guardian of the person paddling, and that I have the legal authority to agree to this waiver.'
+      '#title': '<span class="picc-unconfirmed">I''m at least 18. I agree to this waiver for myself and for the children listed above, and I''m their parent or legal guardian.</span>'
       '#required': true
     waiver_agreement:
       '#type': checkbox
-      '#title': 'I have read and agree to the <a href="/node/130" target="_blank"><em>Release of Liability and Waiver of Claims</em></a>.'
+      '#title': 'I have read and agree to the <a href="/node/130" target="_blank"><em>Release of Liability and Waiver of Claims</em></a>, for myself and the children listed.'
       '#required': true
     concussion_acknowledgment:
       '#type': checkbox
@@ -83,8 +109,8 @@ elements: |-
   waiver_version:
     '#type': value
     '#title': 'Waiver version'
-    '#description': 'Update this when the waiver, concussion code or code of conduct changes, so each submission records which version was agreed to.'
-    '#value': 'Waiver node 130, concussion code node 123, code of conduct node 122, versions in force December 2026'
+    '#description': "Update this when the waiver, concussion code, code of conduct or this form's agreement wording changes, so each submission records which version was agreed to."
+    '#value': 'Family form v2 (December 24, 2026): waiver node 130, concussion code node 123, code of conduct node 122, versions in force December 2026'
   actions:
     '#type': webform_actions
     '#title': 'Submit button(s)'
@@ -236,6 +262,8 @@ access:
   view_any:
     roles:
       - board_member
+      - coach
+      - coach_manager
     users: {  }
     permissions: {  }
   update_any:
@@ -303,14 +331,12 @@ handlers:
       body: |-
         <p>Thanks for signing the try paddling waiver with Petrie Island Canoe Club.</p>
         <p><strong>Signed:</strong> [webform_submission:created:long]<br>
-        <strong>Paddler:</strong> [webform_submission:values:participant_name]<br>
-        <strong>Date of birth:</strong> [webform_submission:values:birth_date]<br>
-        <strong>Parent or guardian:</strong> [webform_submission:values:guardian_name]</p>
+        <strong>Waiver version:</strong> [webform_submission:values:waiver_version]</p>
         <p>You agreed to:</p>
         <ul>
-        <li><a href="[site:url]node/130">Release of Liability and Waiver of Claims</a></li>
-        <li><a href="[site:url]node/123">Concussion Code of Conduct</a></li>
-        <li><a href="[site:url]node/122">Code of Conduct</a></li>
+        <li><a href="[site:url]/node/130">Release of Liability and Waiver of Claims</a></li>
+        <li><a href="[site:url]/node/123">Concussion Code of Conduct</a></li>
+        <li><a href="[site:url]/node/122">Code of Conduct</a></li>
         </ul>
         <p>Try-it evenings run Wednesdays from 6:30 to 8:30 pm. Questions? Write to [site:contact-mail].</p>
       excluded_elements: {  }
