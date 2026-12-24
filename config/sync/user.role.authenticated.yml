@@ -10,7 +10,6 @@ dependencies:
     - commerce_order
     - commerce_payment
     - commerce_product
-    - contact
     - content_translation
     - file
     - filter
@@ -28,7 +27,6 @@ permissions:
   - 'access checkout'
   - 'access content'
   - 'access shortcuts'
-  - 'access site-wide contact form'
   - 'delete own files'
   - 'manage own commerce_payment_method'
   - 'rabbit hole bypass user'

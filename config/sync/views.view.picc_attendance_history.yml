@@ -1305,103 +1305,6 @@ display:
           admin_label: ''
           plugin_id: datetime
           order: DESC
-      filters:
-        date_from:
-          id: date_from
-          table: picc_attendance
-          field: date
-          relationship: none
-          group_type: group
-          admin_label: ''
-          plugin_id: datetime
-          operator: '>='
-          value:
-            min: ''
-            max: ''
-            value: ''
-            type: date
-          group: 1
-          exposed: true
-          expose:
-            operator_id: date_from_op
-            label: 'From date'
-            description: ''
-            use_operator: false
-            operator: date_from_op
-            operator_limit_selection: false
-            operator_list: {  }
-            identifier: date_from
-            required: false
-            remember: false
-            multiple: false
-            remember_roles:
-              authenticated: authenticated
-          is_grouped: false
-        date_to:
-          id: date_to
-          table: picc_attendance
-          field: date
-          relationship: none
-          group_type: group
-          admin_label: ''
-          plugin_id: datetime
-          operator: '<='
-          value:
-            min: ''
-            max: ''
-            value: ''
-            type: date
-          group: 1
-          exposed: true
-          expose:
-            operator_id: date_to_op
-            label: 'To date'
-            description: ''
-            use_operator: false
-            operator: date_to_op
-            operator_limit_selection: false
-            operator_list: {  }
-            identifier: date_to
-            required: false
-            remember: false
-            multiple: false
-            remember_roles:
-              authenticated: authenticated
-          is_grouped: false
-        product:
-          id: product
-          table: picc_attendance
-          field: product
-          relationship: none
-          group_type: group
-          admin_label: ''
-          plugin_id: numeric
-          operator: in
-          value:
-            min: ''
-            max: ''
-            value: ''
-          group: 1
-          exposed: true
-          expose:
-            operator_id: product_op
-            label: Program
-            description: ''
-            use_operator: false
-            operator: product_op
-            operator_limit_selection: false
-            operator_list: {  }
-            identifier: program
-            required: false
-            remember: false
-            multiple: false
-            remember_roles:
-              authenticated: authenticated
-          is_grouped: false
-      filter_groups:
-        operator: AND
-        groups:
-          1: AND
       style:
         type: data_export
         options:
@@ -1432,8 +1335,8 @@ display:
         row: false
         fields: false
         sorts: false
-        filters: false
-        filter_groups: false
+        filters: true
+        filter_groups: true
       display_extenders:
         ui_styles: {  }
         metatag_display_extender:
