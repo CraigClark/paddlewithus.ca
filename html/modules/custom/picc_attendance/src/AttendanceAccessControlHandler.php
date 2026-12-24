@@ -33,15 +33,13 @@ class AttendanceAccessControlHandler extends EntityAccessControlHandler {
         );
 
       case 'update':
-        // Admins can edit any record via the generic admin form.
-        // Coaches update records only through the dedicated forms
-        // (check-in / check-out / reset), which enforce time-window
-        // and ownership rules before invoking the recorder service.
-        return AccessResult::allowedIfHasPermissions(
-          $account,
-          ['administer picc attendance', 'record picc attendance'],
-          'OR'
-        );
+        // Only admins can edit a record through the generic admin form.
+        // Coaches change records through the check-in, check-out and
+        // reset forms. Those routes use AttendanceAccessChecker, which
+        // enforces the time window, and don't depend on this grant.
+        // Granting update here would let a coach rewrite any past
+        // record at /admin/people/attendance/{id}/edit.
+        return AccessResult::allowedIfHasPermission($account, 'administer picc attendance');
 
       case 'delete':
         return AccessResult::allowedIfHasPermission($account, 'administer picc attendance');
