@@ -182,6 +182,7 @@ display:
       query:
         type: views_query
         options: {  }
+      css_class: view-try-it-waivers
       display_extenders: {  }
     cache_metadata:
       max-age: -1

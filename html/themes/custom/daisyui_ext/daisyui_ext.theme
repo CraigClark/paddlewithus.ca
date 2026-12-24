@@ -372,6 +372,28 @@ function daisyui_ext_preprocess_field(array &$variables): void {
     }
   }
 
+  // Lead line under the tags: the product's body summary, as plain text.
+  // The same summary feeds the share and search descriptions.
+  $variables['hero_summary'] = '';
+  if ($product->hasField('body') && !$product->get('body')->isEmpty()) {
+    $summary = (string) ($product->get('body')->summary ?? '');
+    $variables['hero_summary'] = trim(html_entity_decode(strip_tags($summary), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+  }
+
+  // The hero button jumps to the sessions box. Before registration opens,
+  // that box shows the opening date, so the button says so. The cache
+  // expires at the opening time, like the box itself.
+  $variables['hero_cta_label'] = t('See sessions and prices');
+  if (function_exists('_picc_registration_opens_at')) {
+    $opens = _picc_registration_opens_at($product);
+    if ($opens !== NULL) {
+      $variables['hero_cta_label'] = t('See when registration opens');
+      $cache = CacheableMetadata::createFromRenderArray($variables);
+      $cache->mergeCacheMaxAge(max(0, $opens - \Drupal::time()->getCurrentTime()));
+      $cache->applyTo($variables);
+    }
+  }
+
   // Subtitle assembly ONLY (no translation mapping).
   $audience = trim((string) $variables['audience_label']);
   $program_type = trim((string) $variables['activity_type_label']);

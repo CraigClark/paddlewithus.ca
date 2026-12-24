@@ -9,7 +9,9 @@
  * the details on phones.
  *
  * Variables come from daisyui_ext_preprocess_field__commerce_product__title:
- * product_title, subtitle, hero_image_url, hero_image_alt, hero_tags.
+ * product_title, subtitle, hero_image_url, hero_image_alt, hero_tags,
+ * hero_summary (the body summary, shown as a lead line) and hero_cta_label
+ * ("See when registration opens" before the opening date).
  */
 #}
 <div{{ attributes.addClass('field', 'field--name-title', 'field--type-string', 'field--label-hidden', 'field__item') }}>
@@ -26,7 +28,10 @@
           {% endfor %}
         </p>
       {% endif %}
-      <a class="btn btn-primary picc-phero__cta" href="#picc-sessions-heading">{{ 'See sessions and prices'|t }}</a>
+      {% if hero_summary %}
+        <p class="picc-phero__summary">{{ hero_summary }}</p>
+      {% endif %}
+      <a class="btn btn-primary picc-phero__cta" href="#picc-sessions-heading">{{ hero_cta_label|default('See sessions and prices'|t) }}</a>
     </div>
     {% if hero_image_url %}
       <img class="picc-phero__image" src="{{ hero_image_url }}" alt="{{ hero_image_alt }}" fetchpriority="high">

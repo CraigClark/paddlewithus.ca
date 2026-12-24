@@ -498,3 +498,49 @@ body:has(.ui-dialog:not(.ui-dialog-off-canvas)) {
   height: auto;
   aspect-ratio: 16 / 9;
 }
+
+/* Checkbox and radio labels: DaisyUI's .label is a flex box, so a label
+   with a link in it split into columns (text, link, text). Let the label
+   text flow as one paragraph beside the toggle, with the required marker
+   at the end of the text. */
+.form-item.js-form-type-checkbox,
+.form-item.js-form-type-radio {
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.form-item.js-form-type-checkbox > input,
+.form-item.js-form-type-radio > input {
+  flex-shrink: 0;
+}
+
+.form-item.js-form-type-checkbox > .option.label,
+.form-item.js-form-type-radio > .option.label {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.form-item.js-form-type-checkbox > .option.label.form-required::after {
+  margin-left: 0.25em;
+}
+
+/* Wide views tables (for example the try-it waivers list for coaches) scroll
+   inside their own box, so the page doesn't scroll sideways on a phone. */
+.view-content:has(> table),
+.view-content:has(> .table-responsive) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* The coaches' waiver list reads better as one line per signer. Other
+   tables (cart, orders, profiles) keep wrapping. */
+@media (max-width: 47.99rem) {
+  .view-try-it-waivers .views-table th,
+  .view-try-it-waivers .views-table td {
+    white-space: nowrap;
+  }
+}

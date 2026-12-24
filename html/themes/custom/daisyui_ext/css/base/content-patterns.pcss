@@ -20,6 +20,11 @@
   max-width: 42rem;
 }
 
+/* The intro paragraph at the top of a page gets room before the content. */
+.field--name-body > .picc-lead:first-child {
+  margin-bottom: 2.5rem;
+}
+
 .picc-actions {
   display: flex;
   flex-wrap: wrap;
@@ -89,6 +94,8 @@
   overflow: hidden;
   background: var(--color-primary);
   color: #fff;
+  /* A little air between the menu bar and the photo (Craig's review). */
+  margin-top: 1.25rem;
   margin-bottom: 2.5rem;
 }
 
@@ -108,16 +115,20 @@
   margin: 0 !important;
 }
 
-/* Dark wash on the text side so the title stays readable. */
+/* Dark wash on the text side so the title stays readable. Measured
+   against the photos behind the text: the first wash (85% to 55% at the
+   middle) let the lead fall to 3.2:1 over light water on the sprint team
+   page. This one keeps white text above 4.5:1 (WCAG AA) on every hero. */
 .picc-hero::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgb(10 30 15 / 85%) 0%,
-    rgb(10 30 15 / 55%) 50%,
-    rgb(10 30 15 / 5%) 85%
+    rgb(10 30 15 / 88%) 0%,
+    rgb(10 30 15 / 72%) 55%,
+    rgb(10 30 15 / 15%) 90%,
+    rgb(10 30 15 / 10%) 100%
   );
 }
 
@@ -333,6 +344,28 @@
   margin-top: 0;
 }
 
+/* A section inside a split column: the split already has the outer margin. */
+.picc-split .picc-section {
+  margin-block: 0;
+}
+
+/* A checklist beside a photo: one column of compact rows, so the list is
+   about as tall as the photo. */
+.picc-split .picc-checklist {
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0;
+}
+
+.picc-split .picc-checklist li {
+  padding-block: 0.55rem;
+  font-weight: 500;
+}
+
+.picc-split .picc-checklist li::before {
+  top: calc(0.55rem + 0.2em);
+}
+
 /* ------------------------------------------------------------------
  * Image with a caption
  * ------------------------------------------------------------------ */
@@ -491,21 +524,25 @@
   gap: 0.75rem;
 }
 
+/* Not flex: inline content (a link, a picc-unconfirmed span) would become
+   its own column and break the sentence apart. The tick sits in the left
+   padding instead. */
 .picc-checklist li {
+  position: relative;
   margin: 0;
   max-width: none;
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
   border: 1px solid var(--color-stone-200);
   border-radius: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 1rem 0.75rem 2.7rem;
   font-weight: 600;
 }
 
 .picc-checklist li::before {
   content: "";
-  flex: 0 0 1.1rem;
+  position: absolute;
+  left: 1rem;
+  top: calc(0.75rem + 0.2em);
+  width: 1.1rem;
   height: 1.1rem;
   background: var(--color-primary-md);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E")
@@ -678,6 +715,26 @@ ins {
 :is(.picc-hero, .picc-band--dark, .picc-callout--dark) .btn-outline {
   border-color: #fff;
   color: #fff !important;
+}
+
+/* Hover and focus on a dark background. DaisyUI's default hover is a light
+   grey fill, which left white text on light grey (fails WCAG AA). Fill
+   white with green text instead (about 10:1). */
+:is(.picc-hero, .picc-band--dark, .picc-callout--dark) .btn-outline:is(:hover, :focus-visible) {
+  background: #fff;
+  border-color: #fff;
+  color: var(--color-primary) !important;
+}
+
+:is(.picc-hero, .picc-strip, .picc-band--dark, .picc-callout--dark)
+  .btn:not(.btn-primary, .btn-secondary, .btn-outline):is(:hover, :focus-visible) {
+  background: oklch(0.92 0.04 145);
+  border-color: oklch(0.92 0.04 145);
+}
+
+:is(.picc-hero, .picc-strip, .picc-band--dark, .picc-callout--dark) .btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
 /* ------------------------------------------------------------------

@@ -62,8 +62,17 @@
   margin: 0 !important;
 }
 
-.picc-stories__featured .picc-story__image img {
+/* The featured image is at least 2:1 and grows to fill the card when the
+   2 compact stories beside it are taller, so no white gap under the text. */
+.picc-stories__featured .picc-story__image {
+  position: relative;
+  flex: 1 0 auto;
   aspect-ratio: 2 / 1;
+}
+
+.picc-stories__featured .picc-story__image img {
+  position: absolute;
+  inset: 0;
 }
 
 .picc-story__body {
@@ -111,27 +120,22 @@
   outline: none;
 }
 
-/* Compact stories: thumbnail on the left. */
+/* Compact stories: image on top at the same 2:1 shape as the featured
+   story, so the image style's focal-point crop is kept as is. A thumbnail
+   beside the text stretched the 2:1 image into a tall strip and cut off
+   faces. */
 .picc-stories__more .picc-story {
-  flex-direction: row;
   flex: 1;
 }
 
-.picc-stories__more .picc-story__image {
-  flex: 0 0 8rem;
+.picc-stories__more .picc-story__image img {
+  aspect-ratio: 2 / 1;
+  height: auto;
 }
 
 .picc-stories__more .picc-story__body {
-  padding: 1rem 1rem 1rem 0;
+  padding: 1rem 1.25rem 1.25rem;
   gap: 0.35rem;
-}
-
-.picc-stories__more .picc-story__image + .picc-story__body {
-  padding-left: 0;
-}
-
-.picc-stories__more .picc-story__body:only-child {
-  padding-left: 1rem;
 }
 
 .picc-stories__more .picc-story__title {
@@ -168,8 +172,16 @@ a.picc-card:focus-visible h3 {
   text-decoration: underline;
 }
 
+/* 6 programs: 3 across on desktop, 2 on tablets, so no card sits alone on
+   a row. Phones get rows (see the phone rules below). */
 .picc-cards--path {
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 56rem) {
+  .picc-cards--path {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .picc-cards--path .picc-card img {
@@ -258,14 +270,15 @@ a.picc-card:focus-visible h3 {
 }
 
 .picc-stories__more .picc-story__summary {
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 /* Phones: path cards become compact rows, photo on the left. */
 @media (max-width: 39.99rem) {
   .picc-cards--path {
     gap: 0.75rem;
+    grid-template-columns: 1fr;
   }
 
   .picc-cards--path .picc-card {
