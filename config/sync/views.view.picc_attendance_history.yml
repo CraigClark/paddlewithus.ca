@@ -1343,7 +1343,7 @@ display:
           metatags: {  }
           tokenize: false
         simple_sitemap_display_extender: {  }
-      path: 'admin/people/attendance/history/[date:custom:Y-m-d]-picc-attendance.csv'
+      path: admin/people/attendance/history/export.csv
       displays:
         page_1: page_1
         default: '0'

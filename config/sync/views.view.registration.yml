@@ -2555,7 +2555,7 @@ display:
           metatags: {  }
           tokenize: false
         simple_sitemap_display_extender: {  }
-      path: 'participants/roster/[date:html_date]-picc-participant-roster.csv'
+      path: participants/roster/export.csv
       displays:
         page_1: page_1
         default: '0'

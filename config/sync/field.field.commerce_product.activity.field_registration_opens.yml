@@ -12,7 +12,7 @@ field_name: field_registration_opens
 entity_type: commerce_product
 bundle: activity
 label: 'Registration opens'
-description: 'Optional. Until this date and time (Toronto time), the program page says when registration opens and nobody can register. Leave empty to open registration as soon as sessions are published.'
+description: "Optional. Until this date and time, the program page shows when registration opens, and nobody can register. The time is in your account's time zone (Ottawa time unless you changed it). Leave empty to open registration as soon as sessions are published."
 required: false
 translatable: false
 default_value: {  }

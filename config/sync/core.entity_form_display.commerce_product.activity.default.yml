@@ -20,11 +20,9 @@ dependencies:
     - field.field.commerce_product.activity.field_track_attendance
     - field.field.commerce_product.activity.field_what_to_bring
   module:
-    - conditional_fields
     - datetime
     - field_group
     - media_library
-    - range
     - text
     - text_with_summary
 third_party_settings:
@@ -88,76 +86,6 @@ content:
     region: content
     settings: {  }
     third_party_settings: {  }
-  field_age_range:
-    type: range
-    weight: 8
-    region: content
-    settings:
-      label:
-        from: From
-        to: to
-      placeholder:
-        from: ''
-        to: ''
-    third_party_settings:
-      conditional_fields:
-        3203e10e-af47-4a18-bcda-fbfd7a7caa49:
-          entity_type: commerce_product
-          bundle: activity
-          dependee: field_audience
-          settings:
-            state: visible
-            reset: true
-            condition: value
-            grouping: AND
-            values_set: 3
-            value: ''
-            values: "adult\r\nyouth"
-            value_form:
-              -
-                value: null
-            effect: show
-            effect_options: {  }
-            selector: ''
-        2e5de88b-bf08-4541-8f1e-612bab31f425:
-          entity_type: commerce_product
-          bundle: activity
-          dependee: field_audience
-          settings:
-            state: required
-            reset: true
-            condition: value
-            grouping: AND
-            values_set: 3
-            value: ''
-            values: "youth\r\nadult"
-            value_form:
-              -
-                value: null
-            effect: show
-            effect_options: {  }
-            selector: ''
-        75b85f93-d85d-4e48-b740-52fcf4783aad:
-          entity_type: commerce_product
-          bundle: activity
-          dependee: field_audience
-          settings:
-            state: empty
-            reset: false
-            condition: value
-            grouping: AND
-            values_set: 1
-            value: ''
-            values: {  }
-            value_form:
-              -
-                value: all_ages
-            effect: empty
-            effect_options:
-              empty:
-                value: ''
-                reset: 1
-            selector: ''
   field_audience:
     type: options_buttons
     weight: 7
@@ -262,6 +190,7 @@ content:
     third_party_settings: {  }
 hidden:
   created: true
+  field_age_range: true
   field_season: true
   langcode: true
   path: true
