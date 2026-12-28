@@ -196,6 +196,13 @@ class AttendanceAccessChecker {
       return AccessResult::forbidden('Slot has nothing to reset.')
         ->addCacheableDependency($attendance);
     }
+    // The coach screen hides "Reset check-in" once a child is checked
+    // out. Enforce the same order here so the URL can't skip it.
+    if ($slot === AttendanceInterface::SLOT_CHECK_IN && !$attendance->get('check_out_at')->isEmpty()) {
+      return AccessResult::forbidden('Reset check-out first.')
+        ->addCacheableDependency($attendance)
+        ->setCacheMaxAge(0);
+    }
     return AccessResult::allowed()
       ->cachePerPermissions()
       ->addCacheableDependency($attendance)

@@ -26,9 +26,13 @@ class AttendanceAccessControlHandler extends EntityAccessControlHandler {
   protected function checkAccess(EntityInterface $entity, $operation, AccountInterface $account) {
     switch ($operation) {
       case 'view':
+        // Coaches see today's records on the attendance screen, which
+        // doesn't use entity access. Viewing a single record page is
+        // limited to people who can read the history, so a coach can't
+        // read past records (pickup names, notes) by changing the id.
         return AccessResult::allowedIfHasPermissions(
           $account,
-          ['administer picc attendance', 'view picc attendance history', 'record picc attendance'],
+          ['administer picc attendance', 'view picc attendance history'],
           'OR'
         );
 
