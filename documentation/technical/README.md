@@ -40,6 +40,10 @@ For developers who maintain or extend the site.
 
 - [Architecture, testing and deployment](giftcard-architecture.md): commerce_giftcard plus picc_giftcard, PDF card, safety checks, deploy steps
 
+## Site notices
+
+- [picc_notices README](../../html/modules/custom/picc_notices/README.md): welcome emails and messages to families, the send record, the hourly limit, the crontab line. The user side is [Emailing families](../user/notices.md).
+
 ## Mailing lists (Brevo)
 
 - [picc_brevo README](../../html/modules/custom/picc_brevo/README.md): how contacts reach Brevo, the opt-out record, test mode, the cleanup and backfill. The user side is [communications](../user/communications.md).

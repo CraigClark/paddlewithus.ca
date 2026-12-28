@@ -36,5 +36,6 @@ Practical guides for people who run the club day to day.
 
 ## Communications
 
+- [Emailing families about their programs](notices.md): messages to the families in chosen sessions, program welcome emails, tests, stopping a message
 - [Website email and Brevo](communications.md): which emails the website sends and which go out from Brevo, how people get on and off the mailing lists, and the rules for using Brevo
 - [Sending a campaign in Brevo](brevo-sending-campaigns.md): the templates and segments, sending in English and French, editing the text, daily limits

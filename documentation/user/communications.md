@@ -36,6 +36,9 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the date the waiver is valid until (December 31 of that year), the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see this year's signed waivers under **Try-it waivers** in the main menu. See [Try-it evening waivers](try-it-waivers.md). |
 | Try paddling waiver, club copy | The site contact address, with a copy to petriecanoe@gmail.com | When someone signs the try-it evening waiver. It has everything on the form, including the children and the emergency contact. Reply goes to the adult who signed. Signed waivers are kept 7 years on the site, then deleted automatically. The email copies stay in the club mailbox until someone deletes them. |
 | Video consent copy | The person, with a blind copy to the contact email. Replies go to the contact email. | When someone fills in the video consent form for the Save the club campaign. The form closes on December 31, 2026. |
+| Program welcome email | Each family with a child in the session, 1 email naming each child. Replies go to the contact email. | The set number of days before each session starts (7 by default), if the program's welcome email is on. Families who register later get it within a few hours, until the session starts. In French when the family's account is French and the French text is filled in. See [Emailing families](notices.md). |
+| Message to families | Each family with a child in the sessions or days a notice sender picks, 1 email naming each child. Replies go to the contact email. | When a notice sender sends one from **Notices > Write a message**. It goes out slowly, about 40 an hour. Messages are kept 2 years. See [Emailing families](notices.md). |
+| Notice test email | The notice sender only, with made-up names | When they tick **Send only a test to me** on a message, or select **Save and send me a test** on a welcome email. Nothing goes to families. |
 | Account emails: welcome (including accounts staff create), account activated, password reset, and the link to confirm cancelling an account | The account holder | When those things happen. The site doesn't send an email when an account is blocked or cancelled. |
 
 Completed program registration forms are kept on the website for 7 years, then deleted automatically.
@@ -45,6 +48,8 @@ The old site-wide contact form is turned off. Its address, /contact/feedback, se
 These go only to the people they're about. Someone with no child registered this season never gets a program email.
 
 The website sends through our web host, which allows 100 emails an hour. One program registration sends 3 emails: 2 to the parent and 1 to the club.
+
+Welcome emails and messages to families wait their turn, so they never push the site past 80 emails an hour, receipts included. They also go to families who unsubscribed from the newsletter, so they must never contain a promotion. For anything urgent or same-day, use the emergency list in Brevo. Receipts and waiver emails aren't held back, so on a busy registration day they can still pass 100 an hour. On registration day, an administrator can pause notices at **Configuration > PICC > Notice sending**.
 
 ### The club's contact email
 
