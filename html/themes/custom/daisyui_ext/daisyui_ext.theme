@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
 
 /**
  * Implements hook_form_alter().
@@ -525,6 +526,22 @@ function daisyui_ext_preprocess_page(array &$variables): void {
  */
 function daisyui_ext_preprocess_commerce_product(array &$variables): void {
   $variables['#cache']['contexts'][] = 'user.roles:authenticated';
+
+  // "Get club news by email" on activity pages (shown before registration
+  // opens) goes to the sign-up page the home page and footer use. Node 156
+  // is "Stay in the loop!" (/stay-loop). Term 107 is the "Summer camp"
+  // activity type: on camp pages the Camps interest is ticked from the URL.
+  // The sign-up form has no sprint or adult interest yet.
+  $signup_nid = 156;
+  $camp_tid = 107;
+  $product = $variables['elements']['#commerce_product'] ?? NULL;
+  if ($product && $product->bundle() === 'activity') {
+    $is_camp = $product->hasField('field_acivity_type')
+      && (int) $product->get('field_acivity_type')->target_id === $camp_tid;
+    $variables['signup_url'] = Url::fromRoute('entity.node.canonical', ['node' => $signup_nid], [
+      'query' => $is_camp ? ['interests' => ['camps']] : [],
+    ]);
+  }
 }
 
 /**

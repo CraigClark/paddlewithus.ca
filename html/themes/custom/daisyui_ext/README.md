@@ -197,6 +197,7 @@ The new Random DaisyUI theme will be available under `/admin/appearance/settings
 
 - `daisyui_ext_preprocess_field()`: embedded photos get no hidden "Image" label, and other fields still get their changes.
 - `daisyui_ext_preprocess_block()`: only the phone menu block is renamed "Menu". The desktop one stays "Main navigation".
+- `daisyui_ext_preprocess_commerce_product()`: on activity products, `signup_url` is the "Get club news by email" link to the sign-up page (node 156), with `?interests[0]=camps` on summer camp products. The `user.roles:authenticated` cache context stays.
 - `daisyui_ext_form_views_form_commerce_cart_form_default_alter()`: on the cart, **Checkout** is the primary button and "Register for more activities" is an outline button.
 
 Run it with:

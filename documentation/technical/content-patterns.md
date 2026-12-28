@@ -54,7 +54,7 @@ On desktop the left side of the photo is darkened behind the text, so pick photo
 ```html
 <div class="picc-strip">
   <p>Summer registration opens January 11, 2027.</p>
-  <a class="btn btn-sm" href="/form/newsletter-signup?interests[]=camps">Get camp news by email</a>
+  <a class="btn btn-sm" href="/stay-loop?interests[0]=camps">Get camp news by email</a>
 </div>
 ```
 

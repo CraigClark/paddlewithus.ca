@@ -95,10 +95,10 @@ Here's why, in plain terms:
 2. **The website keeps the list of people who said no.** To save money, we delete people from Brevo once they unsubscribe. When we delete someone, Brevo forgets they ever unsubscribed. The website remembers instead, and it won't add them back. A spreadsheet upload goes around the website. It can quietly put back someone who asked us to stop. That's a CASL violation, and it's exactly the kind of thing people complain about.
 3. **Every extra contact costs money** on the paid plan.
 
-If someone asks to join the list, send them the signup form:
+If someone asks to join the list, send them the "Stay in the loop!" page, which has the signup form:
 
-- English: https://petriecanoe.ca/en/form/newsletter-signup
-- French: https://petriecanoe.ca/fr/form/newsletter-signup
+- English: https://petriecanoe.ca/en/stay-loop
+- French: https://petriecanoe.ca/fr/restez-laffut
 
 ## Other rules
 
@@ -120,7 +120,7 @@ People only get on the lists through the website.
 
 A few things to know:
 
-- **Where the signup form is promoted.** The home page has a newsletter section, the footer has "Get club news by email" on every page (it goes to the "Stay in the loop!" page), and program pages link to the form before registration opens. When no camps are on sale, the Summer camps page links to the form with Camps already ticked (/form/newsletter-signup?interests[]=camps). The old blue signup banner across the top of every page is turned off. It's the "Newsletter" block in Block layout if you want it back.
+- **Where the signup form is promoted.** The home page has a newsletter section, the footer has "Get club news by email" on every page (it goes to the "Stay in the loop!" page), and program pages link to the "Stay in the loop!" page before registration opens. On summer camp program pages that link has Camps already ticked. Before camp registration opens, the Summer camps page and its "before registration opens" box link to the same page with Camps ticked (/stay-loop?interests[0]=camps). Every sign-up link on the site goes to the "Stay in the loop!" page. The old blue signup banner across the top of every page is turned off. It's the "Newsletter" block in Block layout if you want it back.
 - **Checkout asks.** When someone registers or buys a gift card, the checkout step with their billing details has a "Send me club news" box. The review page shows their answer. It starts unticked. Ticking it adds them for good. Leaving it unticked means we don't add them, even though the law would allow it. People who already ticked it don't see it again.
 - **Earlier registrants get 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. People who registered or bought a gift card before the checkout box existed were added on that rule, once, on December 15, 2026. Opening our emails doesn't extend it.
 - **Signing up never runs out.** Someone who ticked a box or used the signup form asked to hear from us. They stay until they leave.
