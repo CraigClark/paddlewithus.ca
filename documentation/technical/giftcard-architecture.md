@@ -22,7 +22,7 @@ Gift cards are built on the contrib module `commerce_giftcard` (2.0.0) plus our 
 - Variation type `giftcard` with the `commerce_giftcard_purchaseable` trait. One variation per amount. Fields: `price`, `commerce_giftcard_amount` (hidden, copied from the price), `commerce_giftcard_type` (`standard`), `field_capacity` (stock).
 - Order item type `giftcard_purchase`: `field_recipient_name`, `field_from_name`, `field_giftcard_message`.
 - Gift card type `standard` (12-character codes), with the same 3 fields.
-- Club notification `notify_picc` now fires for `activity` and `giftcard` variations.
+- Club notifications: `notify_picc` fires for `activity` variations only. `notify_picc_giftcard` is the gift card version, with no policy list and no codes.
 
 ## Flows
 
@@ -40,13 +40,13 @@ Gift cards are built on the contrib module `commerce_giftcard` (2.0.0) plus our 
 
 **Printing.** `GiftcardCardBuilder` renders `picc-giftcard-card.html.twig` (one Letter page, card on the top half) to HTML for the print page and to PDF with dompdf. dompdf only handles simple CSS, so the template uses tables and fixed sizes. Images are inlined as data URIs, so dompdf never fetches anything. dompdf's font cache and temp files go to `temporary://picc_giftcard_pdf`, not `vendor/` (its default), because `vendor/` can be read-only on servers. The card text is bilingual: the template calls `t()` with an explicit `langcode` for each language, and short words use the `picc_giftcard` context so they don't pick up core translations ("From" would otherwise be "A partir de").
 
-**Card graphic and contact email** live in State (`picc_giftcard.graphic_fid`, `picc_giftcard.contact_email`), not config, so a deploy never overwrites what an admin chose on the live site. `hook_install()` sets the holly as the starting graphic.
+**Card graphic** lives in State (`picc_giftcard.graphic_fid`), not config, so a deploy never overwrites what an admin chose on the live site. `hook_install()` sets the holly as the starting graphic. **The contact email** on the card is the site's contact email (`[site:contact-mail]`, from **Configuration > System > Basic site settings**), read by `GiftcardCardBuilder::getContactEmail()`. The old `picc_giftcard.contact_email` State value is deleted by `picc_giftcard_update_10002()`.
 
 **Gift card type delete.** `picc_giftcard_commerce_giftcard_type_access()` forbids deleting a type that any variation or card uses (contrib issue 3620714). The type's edit page explains why.
 
 **Reporting.** `picc_giftcard.views.inc` adds two Views relationships on gift card transactions: to the order a redemption paid for, and to the order item that bought the card (contrib issue 3518916). The report itself waits on the bookkeeper.
 
-## Checkout and account changes (November 25, 2026, from Craig's review)
+## Checkout and account changes (November 25, 2026, from the site owner's review)
 
 - **Gift card box.** Framed box with a heading and "You can use more than one card". Lists the person's own cards with money left (cards they've redeemed before, from `GiftcardLookup::usableBy()`). Each listed card has a "Use this card" button (`_picc_giftcard_use_card_submit()`, same AJAX refresh as the module's own button, only accepts cards from `usableBy()` for the order's customer). The list hides once the order total is $0. Cards they bought for others are never listed. Applied cards show what this order uses and what's left. The button changes to "Redeem another gift card". Built in `_picc_giftcard_build_redemption_box()`. The list lives inside the inline form so it redraws after AJAX, and the order is reloaded because the checkout form holds an older copy.
 - **Coupon box.** Label changed to "Discount code" with a line saying gift card codes go in the gift card box.
@@ -58,7 +58,7 @@ Gift cards are built on the contrib module `commerce_giftcard` (2.0.0) plus our 
 
 ## Bug report fixes (November 25, 2026)
 
-From `bug-report-giftcards.md` in Craig's notes. Summary of what changed and where:
+From a gift card bug report. Summary of what changed and where:
 
 - **Mixed orders.** Gift cards can pay for everything except gift card lines. `GiftcardGuardProcessor` no longer removes cards from orders that buy a gift card. `GiftcardCapProcessor` (priority -1010, after commerce_giftcard) trims the gift card adjustments so they cover at most the order total minus the gift card lines (`GiftcardOrderHelper::coverableByCards()`). The box explains it. Gift-card-only orders show "Gift cards can't be used to buy gift cards" with no code field.
 - **Signed print links.** `/gift-card/{id}/print/{token}` and `/pdf/{token}` open for anyone with the link. The token is an HMAC of the card ID and code with the private key and hash salt (`GiftcardCardBuilder::signedToken()`). The email uses it, so forwarded emails work.
@@ -112,7 +112,7 @@ To protect the audit trail, users without `delete gift cards` also can't update 
 | `/gift-card/{id}/print` | card owner, gift card admins | Print page |
 | `/gift-card/{id}/pdf` | card owner, gift card admins | PDF download |
 | `/admin/commerce/giftcards/{id}/send` | `administer commerce_giftcard` | Send the gift card email to any address |
-| `/admin/commerce/config/giftcard-card` | `administer commerce_giftcard` | Card graphic and contact email |
+| `/admin/commerce/config/giftcard-card` | `administer commerce_giftcard` | Gift card design: the card graphic |
 | `/user/{user}/gift-cards` | the account owner, gift card admins | Gift cards used and bought |
 | `/user/gift-cards` | logged in | Redirects to your own Gift cards tab (My account menu) |
 | `/gift-card/{id}/print/{token}` | anyone with the signed link | Print page from the email |
@@ -121,18 +121,27 @@ To protect the audit trail, users without `delete gift cards` also can't update 
 ## Key files
 
 - `html/modules/custom/picc_giftcard/picc_giftcard.module`: hooks (code cleanup, login gate, checkout alters, delete guard, operations, cart link)
-- `src/OrderProcessor/GiftcardGuardProcessor.php`
+- `picc_giftcard.install`: install (starting graphic) and update hooks
+- `picc_giftcard.views.inc`: the 2 reporting relationships
+- `picc_giftcard.routing.yml`, `.links.menu.yml`, `.links.task.yml`, `.permissions.yml` (`delete gift cards`), `.services.yml`, `.libraries.yml`, `css/giftcard.css`
+- `config/schema/picc_giftcard.schema.yml`: the `sellable` third-party setting
+- `src/OrderProcessor/GiftcardGuardProcessor.php`, `src/OrderProcessor/GiftcardCapProcessor.php`
 - `src/EventSubscriber/GiftcardOrderSubscriber.php`
-- `src/GiftcardMailer.php`, `src/GiftcardCardBuilder.php`, `src/GiftcardCode.php`
+- `src/GiftcardMailer.php`, `src/GiftcardCardBuilder.php`, `src/GiftcardCode.php`, `src/GiftcardLookup.php`, `src/GiftcardOrderHelper.php`
+- `src/Controller/GiftcardPrintController.php`, `src/Controller/GiftcardAccountController.php`
+- `src/Form/GiftcardSendForm.php`, `src/Form/GiftcardSettingsForm.php`
+- `src/Routing/GiftcardRouteSubscriber.php`: turns off the refund tab
+- `src/Plugin/EntityReferenceSelection/GiftcardSelection.php`
+- `src/Plugin/Validation/Constraint/SellableGiftcardTypeConstraint.php` and its validator
 - `templates/picc-giftcard-card.html.twig`
 - `images/logo.png`, `images/holly.png` (converted from SVG with `rsvg-convert`, since dompdf's SVG support is weak)
-- French strings: `picc_registration/translations/fr.po` (section "Gift cards"), imported by `picc_registration_update_10017()`
+- French strings: `picc_registration/translations/fr.po` (section "Gift cards"), imported by the `picc_registration` translation update hooks (`_picc_registration_import_translations()`, latest `picc_registration_update_10028()`)
 
 ## Gotchas
 
 - **symfony_mailer 2.x phases.** Addresses can only be set in the init phase. Subject, body and attachments must be set in a build callback (`$email->addCallback(...)`). Setting them directly throws a `LogicException`.
 - **commerce_email doesn't fire from drush.** It registers its listeners on the kernel request event. Scripts that place orders won't send the club notification. The gift card email (ours) does send from drush.
-- **Admins can edit a card's balance directly** on its edit form. That skips the transaction log. Use "Add transaction" instead (the admin guide says so).
+- **Only administrators can edit a card's balance directly** on its edit form. Users without `delete gift cards`, commerce managers included, see it locked. A direct edit skips the transaction log, so use "Add transaction" instead (the admin guide says so).
 - **Order-level fixed discounts** (for example "$100 off the order") are split across lines. The gift card share is removed, so the buyer gets less than the full discount on a mixed order.
 
 ## Testing
@@ -172,7 +181,7 @@ Checked on ddev, November 24, 2026:
 4. Disable a card that's on a cart: it drops off.
 5. Order that buys a gift card: cards pay for the other lines only. Before the bug report round, the card was removed.
 6. 3 promotion types (order %, item % display inclusive, order fixed) on a cart with gift cards: gift card lines stay at full price.
-7. Browser: $0 checkout paid fully by a gift card, code typed as ` suva whsg-mz7v `. Order completes, no payment step, balance drops.
+7. Browser: $0 checkout paid fully by a gift card, code typed with extra spaces and in lower case, for example ` abcd efgh-ij2k `. Order completes, no payment step, balance drops.
 8. Print page: owner and admin allowed, other user and anonymous denied.
 9. Gift card type delete: denied while in use, warning shown.
 10. Sold out amount: add to cart button becomes a disabled "Out of stock".

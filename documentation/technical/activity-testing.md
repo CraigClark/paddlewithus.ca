@@ -53,10 +53,10 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 
 ### Already-registered participant
 
-1. Register Hugo for session X.
-2. Without completing checkout, try registering Hugo again for session X.
-3. The handler silently skips Hugo with a status message "Already in cart: Hugo Clark". New order items aren't created.
-4. If Hugo is in a completed order for session X, the skip message is a warning: "The following participants were already registered for this session (skipped): Hugo Clark".
+1. Register Alex for session X.
+2. Without completing checkout, try registering Alex again for session X.
+3. The handler silently skips Alex with a status message "Already in cart: Alex Martin". New order items aren't created.
+4. If Alex is in a completed order for session X, the skip message is a warning: "The following participants were already registered for this session (skipped): Alex Martin".
 
 ### Family discount
 

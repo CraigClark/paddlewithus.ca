@@ -26,5 +26,5 @@
 ## Cancelling a registration
 
 Parents cannot self-cancel. To cancel:
-- Email `petriecanoe@gmail.com`
+- Email the club's contact email
 - The commerce manager cancels the order in the admin UI. This restores the slot capacity automatically.

@@ -34,7 +34,7 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Leadership program application | The club (the contact email), with reply-to set to the applicant | When a teen applies at /form/leadership-application |
 | Leadership application confirmation | The applicant | When a teen applies. Fixed text. Applications are deleted after 1 year. |
 | Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the date the waiver is valid until (December 31 of that year), the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see this year's signed waivers under **Try-it waivers** in the main menu. See [Try-it evening waivers](try-it-waivers.md). |
-| Try paddling waiver, club copy | The site contact address, with a copy to petriecanoe@gmail.com | When someone signs the try-it evening waiver. It has everything on the form, including the children and the emergency contact. Reply goes to the adult who signed. Signed waivers are kept 7 years on the site, then deleted automatically. The email copies stay in the club mailbox until someone deletes them. |
+| Try paddling waiver, club copy | The site contact address, with a copy to the club's main inbox. The copy is set in the waiver form itself, so it keeps going to the main inbox even if the contact email setting changes. | When someone signs the try-it evening waiver. It has everything on the form, including the children and the emergency contact. Reply goes to the adult who signed. Signed waivers are kept 7 years on the site, then deleted automatically. The email copies stay in the club mailbox until someone deletes them. |
 | Video consent copy | The person, with a blind copy to the contact email. Replies go to the contact email. | When someone fills in the video consent form for the Save the club campaign. The form closes on December 31, 2026. |
 | Program welcome email | Each family with a child in the session, 1 email naming each child. Replies go to the contact email. | The set number of days before each session starts (7 by default), if the program's welcome email is on. Families who register later get it within a few hours, until the session starts. In French when the family's account is French and the French text is filled in. See [Emailing families](notices.md). |
 | Message to families | Each family with a child in the sessions or days a notice sender picks, 1 email naming each child. Replies go to the contact email. | When a notice sender sends one from **Notices > Write a message**. It goes out slowly, about 40 an hour. Messages are kept 2 years. See [Emailing families](notices.md). |
@@ -56,7 +56,7 @@ Welcome emails and messages to families wait their turn, so they never push the 
 The website uses 2 addresses:
 
 - **noreply@petriecanoe.ca** sends all admin email. Nobody reads replies to it.
-- **The contact email** is where people write to the club. It's petriecanoe@gmail.com for now.
+- **The contact email** is where people write to the club. It's set in the site settings (below).
 
 To change the contact email, go to **Configuration > System > Basic site settings** and edit **Contact email**. The change applies right away to every "Notification of..." email in the table above, the contact form, gift cards, the "Questions? Contact" line on activity pages, and the receipts, confirmations and forms that show the address.
 

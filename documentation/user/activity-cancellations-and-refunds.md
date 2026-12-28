@@ -4,7 +4,7 @@ Commerce manager handles all cancellations. Parents cannot self-cancel.
 
 ## Cancelling an order
 
-1. The parent asks to cancel, by email to `petriecanoe@gmail.com` or through the contact page at `/contact-us`.
+1. The parent asks to cancel, by email to the club's contact email or through the contact page at `/contact-us`.
 2. Commerce manager opens `/admin/commerce/orders`.
 3. Finds the order (filter by customer email or order number).
 4. Opens the order.

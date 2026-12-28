@@ -65,5 +65,5 @@ After a successful registration:
 
 Parents can't cancel online. To cancel:
 
-1. The parent emails `petriecanoe@gmail.com` or uses the contact page at `/contact-us`.
+1. The parent emails the club's contact email or uses the contact page at `/contact-us`.
 2. The commerce manager cancels the order in the admin pages. See [Cancellations and refunds](activity-cancellations-and-refunds.md).

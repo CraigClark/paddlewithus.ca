@@ -356,7 +356,7 @@ handlers:
     id: email
     handler_id: club_copy
     label: 'Club copy'
-    notes: 'Full copy of each signed waiver to the club (Craig, December 24, 2026). The cc is hardcoded on purpose: Craig wants petriecanoe@gmail.com copied even if the site contact address changes. Do not swap it for the token.'
+    notes: "Full copy of each signed waiver to the club (site owner's decision, December 24, 2026). The cc is hardcoded on purpose: the club's main inbox gets a copy even if the site contact address changes. Do not swap it for the token."
     status: true
     conditions: {  }
     weight: 1
