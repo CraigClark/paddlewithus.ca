@@ -1,48 +1,44 @@
 # Participant roster
 
-The participant roster shows everyone registered for activity sessions. Used by coaches and the commerce manager.
+The participant roster lists everyone registered for activity sessions. Coaches and the commerce manager use it.
 
-## Accessing the roster
+## Opening the roster
 
-- Path: `/participant-roster` (linked from the main menu for coach and commerce_manager roles).
-- Roles allowed: `coach`, `commerce_manager`.
+- In the main menu, open **Participants** (`/participants/roster`).
+- Roles that can see it: coach and commerce manager.
 
 ## What's shown
 
-Each row shows:
-- **Program** (from the activity product).
-- **Session** (from the variation — description + date range).
-- **Participant name** (linked to the profile).
-- **Status icons**:
-  - 🏊 Pool icon: meets swim requirements (passed test, attested, or exempt).
-  - ⚕️ Medical icon: the participant has allergies or medical notes. Hover or tap for details.
-  - 📷 Photo icon: photo consent given.
-- **View profile** link.
+The roster is grouped by program and session. Each row shows:
+
+- The participant's name, linked to their profile.
+- Status icons:
+  - Pool icon: meets the swim requirements (passed the test, attested or exempt).
+  - Health and safety icon: the participant has allergies or other medical information on their profile. Open the profile to see the details.
+  - Camera icon: photo consent given.
+- A **View profile** link.
 
 ## Filtering
 
-Use the exposed filters at the top:
-- **Program**: filter by activity product.
-- **Session**: filter by specific variation.
+Use the filters at the top:
 
-## CSV export
+- **Program**: one program.
+- **Session**: one session.
+- **Name**: part of a participant's name.
 
-The roster has a CSV export display. Access via:
-- `/participant-roster/YYYY-MM-DD-picc-participant-roster.csv` (use today's date).
-- Useful for offline attendance sheets and printouts.
+## CSV download
 
-## What the roster queries
+The roster can be downloaded as a CSV for offline lists and printouts. Use the CSV link at the bottom of the roster, or go to `/participants/roster/export.csv`. The file name has today's date in it.
 
-- Base entity: `commerce_order_item`.
-- Filtered to:
-  - Order item type: `activity_registration` (swim test registrations are in a separate view).
-  - Order state: `completed` (not canceled, not draft).
-  - Interface language matches order language.
+The CSV holds personal information: allergies and medical notes, emergency contacts, phone numbers and email addresses. Keep it private. Don't email it around or leave it on a shared computer, and delete it when you're done.
 
-## Cancellations hide automatically
+## Who appears
 
-Canceled orders don't appear. When the commerce manager cancels an order (e.g. refund), the participant disappears from the roster automatically.
+- Only activity registrations. Swim tests have their own roster.
+- Only completed (paid) orders. Draft and cancelled orders don't appear.
 
-## Adding custom filters
+When the commerce manager cancels an order, the participant drops off the roster by itself.
 
-If you need to filter by activity type, date, or coach, ask a developer to add an exposed filter to the `registration` view.
+## Need another filter?
+
+To filter by something else, such as activity type or date, ask a developer to add a filter to the `registration` view.

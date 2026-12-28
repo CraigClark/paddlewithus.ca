@@ -1,78 +1,86 @@
 # Creating activity products and sessions
 
-Activities are **products**; each offering of an activity is a **variation** (a.k.a. "session"). Commerce managers create both.
+Activities are **products**. Each dated offering of an activity is a **variation**, also called a session. Commerce managers create both.
 
 ## Creating an activity product
 
 1. Go to `/en/product/add/activity`.
 2. Fill in:
-   - **Title**: the activity name (e.g. "Canoe Kids").
-   - **Description** (body): marketing description. Keep it simple — by the time people reach this page, they're already interested.
-     - Use the summary field for shortened text that appears in activity listings and search results.
-   - **Primary image**: shown as the hero on the activity page.
-   - **Activity type** (taxonomy): camp, lesson, training, etc.
-   - **Who is this for**: audience (youth/adult/all ages), age range, experience level.
-   - **Coach language**: primarily French, primarily English, or bilingual.
-   - **Location**: e.g. "Petrie Island".
-   - **Schedule**: free-form text describing the activity schedule.
+   - **Title**: the activity name, such as "Canoe Kids".
+   - **Primary image**: shown at the top of the program page and on its card.
+   - **Registration opens** (optional): when registration opens. See [Setting when registration opens](activity-registration-opening-date.md).
+   - **Track attendance**: tick it for programs where coaches check kids in and out. See [Attendance overview](attendance-overview.md).
+   - **Skip swim requirement for this program**: leave it off for water programs. See "Skipping the swim test" below.
+   - **Published**: leave it off until the program is ready to show.
+3. Under **Who is this activity for**:
+   - **Audience**: Youth or Adult.
+   - **Experience level**: Beginner, Intermediate or Advanced.
+4. Under **About this activity**:
+   - **Acivity type** (the label has a typo): such as summer camp or sprint team.
+   - **Description**: the program description. Keep it simple. By the time people reach this page, they're already interested.
+     - The summary of this field shows under the title on the program page and on the program's card. Search engines and social media posts use it too, so write it as 1 or 2 plain sentences.
+   - **Coaching language**: French, English, "Primarily English (coach is bilingual)" or "Bilingual (English and French)".
+   - **Location**: such as "Petrie Island".
+   - **Schedule**: free text about when the program runs.
    - **Equipment provided**: what the club provides.
    - **What to bring**: what participants need.
-   - **Season**: taxonomy reference.
-   - **Skip swim test for this program** (checkbox): leave off for water programs. Turn on for programs that don't involve open water (adult dryland sessions, polo, etc.) — registered participants are automatically marked exempt from the swim test. See "Skipping the swim test" below.
-3. Save. The product page is now live, but with no sessions yet.
+5. Save. If you published it, the program page is live, with no sessions yet.
 
-## Creating session variations
+## Creating sessions
 
-1. Go to the product's Variations tab (e.g. `/en/product/{id}/variations`).
+1. Go to the product's Variations tab, for example `/en/product/{id}/variations`.
 2. Click **Add variation** and choose **Activity**.
 3. Fill in:
-   - **Title**: typically the session description (e.g. "Week 1", "Spring session").
-   - **Price**: the amount per participant. Set to $0 for free activities.
-   - **Date range**: the full date span of the session (daterange, required).
-   - **Short description** (`field_desc`): appears in the sessions listing.
-   - **Capacity** (stock level): number of spots. Save the variation first if the field isn't visible — then edit to set capacity.
-   - **Age requirements**:
-     - Minimum age, maximum age.
-     - Age calc date (optional): if set, age is calculated relative to this date instead of today.
-   - **Family discounts** (optional):
-     - Discount % for 1st, 2nd, 3rd, 4th, 5+ participants.
-     - Percentages are integers 0–100.
-     - Leave at 0 if no family discount.
+   - **Title**: usually the session name, such as "Week 1" or "Spring session".
+   - **Price**: the amount per participant. Use $0 for free activities.
+   - **Dates**: the start and end of the session (required).
+   - **Description**: a short line shown in the sessions list.
+   - **Capacity**: the number of spots. If the field isn't there on the first save, save, then edit the session to set it.
+   - **Minimum age** and **Maximum age**.
+   - **Age calculation date** (optional): if set, ages are worked out on this date instead of today.
+   - **Sale** (optional): a sale campaign. See [Running a sale](sales.md).
+   - **Add discounts**: the family discount for the 1st, 2nd, 3rd, 4th, and 5th and each additional participant, as whole percentages from 0 to 100. All 5 are required, so enter 0 where there's no discount.
+   - **Published**: on to show the session.
 4. Save.
 
-## Multiple variations
+## Multiple sessions
 
-A product can have multiple variations (sessions). Parents pick one when registering. Variations with a date range in the past are automatically hidden from the public listing. Variations at capacity are also hidden.
+A product can have many sessions. Parents pick one when registering.
+
+- Sessions whose end date has passed are hidden from the program page automatically. They still count on the program's card until you unpublish them, so **unpublish each session once it's over**.
+- Full sessions stay on the page, marked **Full**, and parents can't register for them.
+- A session with no capacity (never set, or set to 0) and no registrations is hidden. If a new session doesn't show up, check its capacity.
 
 ## Editing a running activity
 
-Be cautious editing a variation once parents have registered:
-- **Changing dates**: affects everyone already registered. Communicate out of band.
-- **Changing price**: applies to future registrations, not existing orders.
-- **Changing capacity**: adjusts the stock level. Be careful not to reduce below current registrations.
-- **Changing age requirements**: doesn't affect existing registrations, only future ones.
+Be careful editing a session once parents have registered:
+
+- **Changing dates** affects everyone already registered. Tell them yourself.
+- **Changing the price** applies to new registrations only, not existing orders.
+- **Changing capacity** changes the number of spots left. Don't set it below the number already registered.
+- **Changing age requirements** affects new registrations only.
 
 ## Translation
 
-Click the Translate tab on a product or variation to add French. Only translatable fields (title, description, body) can be translated. Prices, dates, and capacity are shared across languages.
+Click the **Translate** tab on a product or session to add French. On a product you can translate the title, description, location, schedule, equipment provided, what to bring and the primary image. On a session, the title and description. Prices, dates, capacity and ages are shared by both languages.
 
 ## SKU
 
-Automatically generated — format `ACT-` + 8 hex chars. Hidden from the form. You don't need to do anything.
+The SKU is created automatically and hidden from the form. You don't need to do anything.
 
 ## Skipping the swim test
 
-The **Skip swim test for this program** checkbox on the product form controls whether registered participants need to clear the swim test.
+The **Skip swim requirement for this program** checkbox controls whether registered participants need to clear the swim test.
 
-- **Off (default)**: participants need a passed, attested, or admin-set exempt swim status to count as cleared.
-- **On**: every participant registered to this program is automatically marked **Exempt** on registration. They don't appear on the coach roster as needing evaluation.
+- **Off (default)**: participants need a passed test, an attestation or an exemption to count as cleared.
+- **On**: every participant registered for this program is marked **Exempt** when they register. They don't show on the coach roster as needing a test. Use it for programs that don't involve open water, such as dryland training.
 
-When you turn this on for a program that **already has registrations**, those existing participants are not updated automatically. Ask the site admin to run:
+If you turn this on for a program that **already has registrations**, those participants aren't updated automatically. Ask the site admin to run:
 
 ```
 drush picc:apply-swim-exemptions
 ```
 
-That sweeps every existing registration in flagged programs and applies the exemption. Already-evaluated participants (passed / failed / attested) are never overwritten — only `none` becomes `exempt`.
+That applies the exemption to everyone already registered in programs with the box ticked. It never overwrites a participant who passed, failed or attested. Only participants with no status become exempt.
 
-Turning the checkbox off later does not revert anyone — exempt statuses stay until cleared by the annual Jan 1 reset or by manual edit.
+Turning the checkbox off later doesn't undo anything. Exemptions stay until the annual reset on January 1 or until someone changes them by hand.

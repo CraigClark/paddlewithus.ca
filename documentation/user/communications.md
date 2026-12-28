@@ -20,7 +20,8 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Notification of an activity order | The club | When someone registers for a program |
 | Swim test confirmation | The parent who registered | When they register for a swim test |
 | Notification of a swim test registration | The club | When someone registers for a swim test |
-| Gift card email with the printable card | The buyer | When they buy a gift card |
+| Gift card email with the printable card | The buyer | When they buy a gift card. It has the order details and a PDF of each card, and it's the buyer's only receipt. |
+| Gift card email sent by staff | Any address staff enter | When a commerce manager uses **Send email** on a card, for example when someone lost the email or for a complimentary card. In English or French. |
 | Notification of a gift card order | The club | When someone buys a gift card |
 | Swim attestation confirmation | The parent | When they attest a participant can swim |
 | Notification of a swim attestation | The club | When a parent attests |
@@ -32,10 +33,14 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Website feedback confirmation | The person | When someone uses the website feedback form. Fixed text. Submissions are deleted after 90 days. |
 | Leadership program application | The club (the contact email), with reply-to set to the applicant | When a teen applies at /form/leadership-application |
 | Leadership application confirmation | The applicant | When a teen applies. Fixed text. Applications are deleted after 1 year. |
-| Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the date the waiver is valid until (December 31 of that year), the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see this year's signed waivers under Participants > Try-it waivers. |
+| Try paddling waiver copy | The adult who signed | When someone signs the try-it evening waiver at /try-paddling-waiver. It's fixed text: the date signed, the date the waiver is valid until (December 31 of that year), the waiver version and links to the 3 policies. It never repeats names typed into the form. Coaches see this year's signed waivers under **Try-it waivers** in the main menu. See [Try-it evening waivers](try-it-waivers.md). |
 | Try paddling waiver, club copy | The site contact address, with a copy to petriecanoe@gmail.com | When someone signs the try-it evening waiver. It has everything on the form, including the children and the emergency contact. Reply goes to the adult who signed. Signed waivers are kept 7 years on the site, then deleted automatically. The email copies stay in the club mailbox until someone deletes them. |
-| Video consent copy | The person and the club | When someone fills in the video consent form |
-| Account emails (welcome, password reset, account blocked or cancelled) | The account holder | When those things happen |
+| Video consent copy | The person, with a blind copy to the contact email. Replies go to the contact email. | When someone fills in the video consent form for the Save the club campaign. The form closes on December 31, 2026. |
+| Account emails: welcome (including accounts staff create), account activated, password reset, and the link to confirm cancelling an account | The account holder | When those things happen. The site doesn't send an email when an account is blocked or cancelled. |
+
+Completed program registration forms are kept on the website for 7 years, then deleted automatically.
+
+The old site-wide contact form is turned off. Its address, /contact/feedback, sends people to the contact page at /contact-us.
 
 These go only to the people they're about. Someone with no child registered this season never gets a program email.
 
@@ -110,9 +115,9 @@ People only get on the lists through the website.
 
 A few things to know:
 
-- **Where the signup form is promoted.** The home page has a newsletter section, the footer has "Get club news by email" on every page, and the Summer camps page links to the form with Camps already ticked (/form/newsletter-signup?interests[]=camps). The old blue signup banner across the top of every page is turned off. It's the "Newsletter" block in Block layout if you want it back.
+- **Where the signup form is promoted.** The home page has a newsletter section, the footer has "Get club news by email" on every page (it goes to the "Stay in the loop!" page), and program pages link to the form before registration opens. When no camps are on sale, the Summer camps page links to the form with Camps already ticked (/form/newsletter-signup?interests[]=camps). The old blue signup banner across the top of every page is turned off. It's the "Newsletter" block in Block layout if you want it back.
 - **Checkout asks.** When someone registers or buys a gift card, the checkout step with their billing details has a "Send me club news" box. The review page shows their answer. It starts unticked. Ticking it adds them for good. Leaving it unticked means we don't add them, even though the law would allow it. People who already ticked it don't see it again.
-- **Earlier registrants get 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. People who registered or bought a gift card before the checkout box existed will be added on that rule, once, when the website starts sending people to Brevo. Opening our emails doesn't extend it.
+- **Earlier registrants get 2 years.** Under CASL, buying something from the club lets us email that person for 2 years from the purchase. People who registered or bought a gift card before the checkout box existed were added on that rule, once, on December 15, 2026. Opening our emails doesn't extend it.
 - **Signing up never runs out.** Someone who ticked a box or used the signup form asked to hear from us. They stay until they leave.
 - **The signup form's answers don't stay on the website.** Once Brevo has the person, the website deletes the form submission. Brevo is the only copy. The volunteer form is different: the club keeps those answers for 3 years so a coordinator can follow up.
 

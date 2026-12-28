@@ -4,7 +4,7 @@ Commerce manager handles all cancellations. Parents cannot self-cancel.
 
 ## Cancelling an order
 
-1. Parent emails `petriecanoe@gmail.com` requesting a cancellation.
+1. The parent asks to cancel, by email to `petriecanoe@gmail.com` or through the contact page at `/contact-us`.
 2. Commerce manager opens `/admin/commerce/orders`.
 3. Finds the order (filter by customer email or order number).
 4. Opens the order.
@@ -23,7 +23,7 @@ Commerce manager handles all cancellations. Parents cannot self-cancel.
 To cancel some but not all participants on an order:
 1. Open the order.
 2. Click **Edit** on the order item line you want to remove.
-3. Either delete the individual order item or reduce the quantity.
+3. Delete that order item. Each participant has their own line, so there's no quantity to change.
 4. Save the order.
 5. The remaining items stay Completed; the removed item is gone.
 

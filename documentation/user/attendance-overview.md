@@ -1,52 +1,52 @@
-# Attendance tracking — overview
+# Attendance tracking: overview
 
 The club uses attendance tracking to know who was present each day of a paddling program and who picked them up.
 
-Attendance applies only to **paddling programs** — activities where we need to account for kids from arrival through pickup. It does not apply to swim tests.
+Attendance applies only to **paddling programs**, where we need to account for kids from arrival to pickup. It doesn't apply to swim tests.
 
 ## Who does what
 
-- **Commerce manager / admin** — enables attendance tracking on a program, reviews history, handles corrections, exports records.
-- **Coach** — checks participants in and out on the day of the session.
-- **Parent / member** — no direct involvement. They enter emergency contacts and authorised pickup names once on the participant profile; those names drive the coach's check-out list.
+- **Commerce manager and admin:** turn on attendance tracking for a program, review history, handle corrections, export records.
+- **Coach:** checks participants in and out on the day of the session. See [How coaches record attendance](attendance-coaches.md).
+- **Parent or member:** no direct part. They enter emergency contacts on the participant profile and mark which ones can pick up. Those names make up the coach's check-out list.
 
-## What gets captured
+## What gets recorded
 
-Every day, for every registered participant in a program that has attendance tracking enabled:
+Every day, for every registered participant in a program with attendance tracking on:
 
-- Whether they were checked in, and by which coach at what time.
-- Whether they were checked out, and by which coach at what time.
-- Who picked them up (selected from the participant's emergency contacts or entered as free text).
-- Optional notes on arrival and/or pickup.
-- Whether the check-out was recorded without a prior check-in (flagged for review).
+- Whether they were checked in, by which coach and at what time.
+- Whether they were checked out, by which coach and at what time.
+- Who picked them up: one of the participant's emergency contacts, the participant themselves (self checkout), or another person whose name the coach typed in.
+- Notes on arrival and pickup. A note is required when someone not on the list picks up.
+- Whether the check-out was recorded with no check-in (flagged for review).
 
-Every edit — including resets — is preserved in an audit history for three years before being purged automatically.
+Every change, including resets, stays in the record's history. Records are deleted automatically after 3 years.
 
-## Enabling attendance on a program
+## Turning on attendance for a program
 
-Attendance is off by default. A commerce manager toggles it on via the product edit form:
+Attendance is off by default. A commerce manager turns it on in the product edit form:
 
-1. Admin → Commerce → Products → edit the program.
-2. In the "About this activity" section, tick **Track attendance**.
+1. Go to **Commerce > Products** and edit the program.
+2. Tick **Track attendance**. It's a checkbox of its own, outside the "Who is this activity for" and "About this activity" sections.
 3. Save.
 
-The program's active sessions will start appearing on the coach attendance page at `/participants/attendance`.
+The program's current sessions then appear on the coaches' attendance page.
 
-## Accessing records
+## Where to find records
 
-- **Coach** — today's attendance only, at `/participants/attendance`. No access to past days.
-- **Commerce manager** — everything, at `/admin/attendance/history`. CSV export available.
-- **Admin** — everything, plus `/admin/config/picc/attendance` to change retention and run manual purges.
+- **Coach:** today's attendance only, at **Participants > Attendance** (`/participants/attendance`).
+- **Commerce manager:** the same attendance page as coaches, to check participants in and out, plus every day's records at **People > Attendance history** (`/admin/people/attendance/history`). You can filter by date, program and name, and show only flagged records. You can also download the list as a CSV. The download uses the same filters as the page.
+- **Admin:** all of the above, plus **People > Attendance records** (`/admin/people/attendance`) to edit or delete a record, and **Configuration > PICC > Attendance** (`/admin/config/picc/attendance`) to change retention and run a purge.
 
 ## Retention
 
-Attendance records are automatically deleted three years after the attendance date. This is configurable under `/admin/config/picc/attendance` but the default of 1095 days matches the club's governance policy.
+Attendance records are deleted automatically 3 years after the attendance date. An admin can change this at `/admin/config/picc/attendance`. The default is 1,095 days (3 years).
 
-The purge runs once per day via cron. A watchdog log confirms how many records were removed on each run.
+The purge runs once a day with cron. The site log records how many records each run removed.
 
-## What it is not
+## What it isn't
 
-- Not a real-time "who's at the dock right now" dashboard — it's a per-day record.
-- Not a fee-enforcement tool — attendance doesn't affect billing.
-- Not a reporting tool for kids' progress — it just captures presence and pickup.
-- Not a substitute for coach observation — coaches still make safety decisions in person.
+- A live view of who's at the dock right now. It's a record for each day.
+- A billing tool. Attendance doesn't change what anyone pays.
+- A progress report. It records presence and pickup only.
+- A replacement for coaches' judgment. Coaches still make safety decisions in person.

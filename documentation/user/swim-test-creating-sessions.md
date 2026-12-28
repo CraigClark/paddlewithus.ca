@@ -1,10 +1,10 @@
 # Creating swim test sessions
 
-Swim test sessions are created as **variations** on the existing "Swim test" product at `/en/product/23`.
+Swim test sessions are created as **variations** on the existing "Swim test" product (product 22, at `/en/product/22`).
 
 ## Steps
 
-1. Go to `/en/product/23/variations`.
+1. Go to `/en/product/22/variations`.
 2. Click **Add variation** and choose **Swim test slot**.
 3. Fill in:
    - **Title**: short description (e.g. "Ray Friel Pool — Group 1"). This appears on the coach roster and receipts.
@@ -24,9 +24,9 @@ Swim test sessions are created as **variations** on the existing "Swim test" pro
 
 The variant_session view is sorted by date then time. Manual drag-and-drop ordering on the variations page is not currently honored — rearranging will have no effect on the public listing.
 
-## Out of stock
+## Full slots
 
-When capacity reaches zero, the variant is automatically hidden from the public page. Parents can't register for full sessions.
+When capacity reaches zero, the slot stays on the public page with a red **Full** badge and a disabled **Session full** button. Parents can't register for it. A slot with no capacity (never set, or set to 0) and no registrations is hidden.
 
 ## Cancelling a session
 

@@ -55,11 +55,12 @@ Cron must call PHP with `vendor/bin/drush.php`, not `vendor/bin/drush`, which is
 
 1. No `CONSENT_TYPE`: keep. Not made by Drupal.
 2. Test mode and not on the allowlist: keep.
-3. Live mode and on the test list, or unsubscribed from it: keep. Prod never touches test contacts.
-4. Blocklisted (unsubscribed from everything, spam complaint, bounce): record the opt-out, then delete.
-5. On none of our lists (left every list through the preferences form): record the opt-out, then delete. "Our lists" come from `listIds()`, so 3 and 4 when live and the test list in test mode.
-6. Implied consent and `LAST_REGISTRATION` more than 24 months ago: delete. Nothing recorded: expiry isn't an opt-out.
-7. Otherwise keep.
+3. Test mode and on a real list, or unsubscribed from one: keep (`real_contact`). A test address that's also a real subscriber is never touched.
+4. Live mode and on the test list, or unsubscribed from it: keep. Prod never touches test contacts.
+5. Blocklisted (unsubscribed from everything, spam complaint, bounce): record the opt-out, then delete.
+6. On none of our lists (left every list through the preferences form): record the opt-out, then delete. "Our lists" come from `listIds()`, so 3 and 4 when live and the test list in test mode.
+7. Implied consent and `LAST_REGISTRATION` more than 24 months ago: delete. Nothing recorded: expiry isn't an opt-out. Implied consent with no `LAST_REGISTRATION` at all: keep (`implied_no_date`).
+8. Otherwise keep.
 
 `Cleanup::run()`:
 
@@ -144,7 +145,7 @@ The push happens in `postSave()`. On failure the contact goes on the queue and i
 
 An edited submission only counts when the consent box was just ticked. A box left ticked from last time isn't new consent and could re-add someone who unsubscribed since. A draft being completed counts as new. `preSave()` loads the saved submission to tell.
 
-The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language of the request.
+The consent element's label is saved in Brevo as `CONSENT_TEXT`, in the language of the request, with tokens replaced (such as `[site:contact-mail]`) and HTML tags stripped (`BrevoContactHandler::buildContact()`).
 
 ### Contact attributes
 
@@ -170,9 +171,9 @@ The SDK's models fail on real data: `getAttributes()` rejects the multiple-choic
 
 - `drush picc-brevo:attributes` creates any missing attributes and reports any that don't match. Once per Brevo account. `--recreate=NAME` deletes and recreates one, which wipes that value on every contact.
 - `drush picc-brevo:lists` lists Brevo lists and their IDs.
-- `drush picc-brevo:test-contact you@example.com` adds one test contact. In test mode the address must be on the allowlist.
+- `drush picc-brevo:test-contact you@example.com` adds one test contact, on the Newsletter and Promotions lists by default. `--lists=newsletter` picks the lists (comma-separated keys). In test mode the address must be on the allowlist.
 - `drush picc-brevo:cleanup` runs the daily cleanup. `--dry-run` only counts. `--force` goes past the safety limit.
-- `drush picc-brevo:backfill` counts what the backfill would do. `--execute` sends. `--new-wording-from=YYYY-MM-DD` is when the "news, updates and offers" wording went live. Signups before it, or all of them without the option, are saved with the old wording (`Backfill::OLD_CONSENT_TEXT`), since that's what they agreed to. They go on both lists anyway: the club judged that people who want the newsletter want offers too, and they can unsubscribe (decided December 14, 2026).
+- `drush picc-brevo:backfill` counts what the backfill would do. It skips blocked accounts, accounts with no email, and people who answered the checkout box either way. `--execute` sends. `--new-wording-from=YYYY-MM-DD` is when the "news, updates and offers" wording went live. Signups before it, or all of them without the option, are saved with the old wording (`Backfill::OLD_CONSENT_TEXT`), since that's what they agreed to. They go on both lists anyway: the club judged that people who want the newsletter want offers too, and they can unsubscribe (decided December 14, 2026).
 
 All of them print counts, never email addresses.
 
@@ -221,6 +222,3 @@ What happens when one person reaches us several ways.
 | Changes their account email | The old address expires on its own 2-year clock, because the cleanup reads consent from Brevo. |
 | Deletes or cancels their account | Implied consent only: deleted from Brevo. Express consent: kept, because they asked for it separately. The site cancels by blocking, so cancelling counts too. An admin just blocking an account, for spam say, changes nothing (decided December 14, 2026). |
 
-## Not built yet
-
-- Per-list unsubscribe through Brevo's profile update form. A Brevo setting, not code.

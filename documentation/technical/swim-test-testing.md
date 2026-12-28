@@ -18,20 +18,20 @@
 ### Coach evaluates
 
 1. Log in as coach.
-2. Visit `/swim-test-roster`.
+2. Visit `/participants/swim-test-roster`.
 3. Verify view shows pending registrations grouped by date, sorted by date then time.
 4. Click **Evaluate** beside a participant.
 5. Dialog opens showing name, current status, date field.
 6. Test Pass: order item → passed, profile `field_swim_status` → passed, date set, `field_swim_test_evaluated_by` → current user.
-7. Test Fail: order item → failed, profile unchanged.
-8. Test Undo on passed: order item → pending, profile cleared.
+7. Test Fail: order item → failed, profile `field_swim_status` → failed, date and evaluator set.
+8. There's no Undo on the evaluation dialog. To reverse a result, an admin edits `field_swim_status` on the participant profile.
 
 ### Commerce manager resolves no-show
 
 1. Have an order item with `field_swim_test_status = no_show` (either manually set via drush, or via cron on a past slot).
 2. Log in as commerce_manager.
-3. Visit `/admin/swim-test-no-shows`.
-4. Click **Resolved**.
+3. Visit `/admin/people/swim-test-no-shows`.
+4. Click **Resolve**.
 5. Dialog requires a reason. Submit.
 6. Verify: order item status → excused, `field_swim_test_excuse_reason` set.
 7. Undo: status → no_show, reason cleared.
@@ -60,7 +60,7 @@ ddev drush cron
 Force the state to last year and run cron:
 
 ```
-ddev drush sset picc_registration.last_swim_reset_year 2025
+ddev drush sset picc_registration.last_swim_reset_year $(( $(date +%Y) - 1 ))
 ddev drush cron
 ```
 
@@ -70,7 +70,7 @@ Verify all profiles with swim data have been cleared.
 
 ### Variant doesn't show on product page
 
-- Check capacity is > 0. Out-of-stock variants are hidden by `picc_ext_views_query_alter()`.
+- Check that a capacity was set. `picc_ext_views_query_alter()` hides a variant that has no stock and no completed or fulfillment registrations. A sold-out slot with registrations shows as **Full** instead.
 - Check variant is published.
 - Clear caches: `ddev drush cr`.
 
@@ -106,7 +106,7 @@ Permissions granted per role on swim-related fields:
 | Field | Coach | Commerce mgr | Content editor |
 |---|---|---|---|
 | field_swim_status | edit + view | edit + view | edit + view |
-| field_swim_test_passed_date | edit + view | edit + view | edit + view |
+| field_evaluation_date | edit + view | edit + view | edit + view |
 | field_swim_test_evaluated_by | edit + view | edit + view | edit + view |
 | field_swim_attestation_date | view | edit + view | edit + view |
 | field_swim_attestation_by | view | edit + view | edit + view |

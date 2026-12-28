@@ -1,22 +1,34 @@
 # User documentation
 
-Practical guides for people who run the club day-to-day.
+Practical guides for people who run the club day to day.
 
 ## Activity registration
 
-- [Overview](activity-overview.md) — products vs. sessions, age requirements, waivers, family discounts
-- [Creating activities](activity-creating.md) — how the commerce manager sets up products and session variations
-- [Parents registering](activity-parents-registering.md) — registration flow, cart, checkout
-- [Participant roster](activity-participant-roster.md) — coach's view of registered participants
-- [Cancellations and refunds](activity-cancellations-and-refunds.md) — handling cancellations in admin
+- [Overview](activity-overview.md): products and sessions, age requirements, waivers, family discounts
+- [Creating activities](activity-creating.md): how the commerce manager sets up products and sessions
+- [Setting when registration opens](activity-registration-opening-date.md): the opening date, what people see before it, what happens when it opens
+- [The programs page](programs-page.md): the filters, what the cards show and where that comes from, keeping the cards accurate
+- [Running a sale](sales.md): sale campaigns, putting sessions or gift card amounts on sale, how a sale replaces the family discount
+- [Parents registering](activity-parents-registering.md): registration, the cart and checkout
+- [Participant roster](activity-participant-roster.md): the coaches' list of registered participants
+- [Cancellations and refunds](activity-cancellations-and-refunds.md): handling cancellations in the admin pages
+
+## Try-it evenings
+
+- [Try-it evening waivers](try-it-waivers.md): how people sign, the coaches' list of this year's waivers, how long waivers are kept
 
 ## Swim test
 
-- [Overview](swim-test-overview.md) — who does what, status values, age rules, annual reset
-- [Creating sessions](swim-test-creating-sessions.md) — how the commerce manager sets up swim test variants
-- [Parents registering](swim-test-parents-registering.md) — what parents see and do
-- [Coaches evaluating](swim-test-coaches-evaluating.md) — the roster, how to mark pass/fail/undo
-- [No-show review](swim-test-no-show-review.md) — what the commerce manager does with no-shows
+- [Overview](swim-test-overview.md): who does what, status values, age rules, the annual reset
+- [Creating sessions](swim-test-creating-sessions.md): how the commerce manager sets up swim test slots
+- [Parents registering](swim-test-parents-registering.md): what parents see and do
+- [Coaches evaluating](swim-test-coaches-evaluating.md): the roster, how to mark pass or fail
+- [No-show review](swim-test-no-show-review.md): what the commerce manager does with no-shows
+
+## Attendance
+
+- [Overview](attendance-overview.md): which programs track attendance, who can see what, how long records are kept
+- [Coaches recording attendance](attendance-coaches.md): checking participants in and out each day
 
 ## Gift cards
 

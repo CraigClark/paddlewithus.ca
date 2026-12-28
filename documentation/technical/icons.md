@@ -4,7 +4,7 @@ How icons get from the theme into menu links, view fields, and content. Covers t
 
 ## Overview
 
-Three layers, all local — no CDN at runtime.
+Three layers, all local. No CDN at runtime.
 
 | Layer | What it does | Where |
 |---|---|---|
@@ -35,7 +35,7 @@ html/themes/custom/daisyui_ext/
 ```
 
 Plus:
-- `html/modules/custom/picc_ext/picc_ext.module` — `picc_ext_library_info_alter()` swaps `material_icons/baseline` to load locally; `picc_ext_link_alter()` keeps menu titles visible on the admin menu overview.
+- `html/modules/custom/picc_ext/picc_ext.module`: `picc_ext_library_info_alter()` swaps `material_icons/baseline` to load locally; `picc_ext_link_alter()` keeps menu titles visible on the admin menu overview.
 
 ## The two packs
 
@@ -55,9 +55,22 @@ material_icons:
   config:
     sources:
       - "icons/material-icons.codepoints"
-  template: '<span class="material-icons" aria-hidden="true">{{ icon_id }}</span>'
+  settings:
+    size:   # integer, 12 to 128 in steps of 4, default 24
+    alt:    # alt text; leave empty for a decorative icon
+    title:  # tooltip
+    color:  # one of the DaisyUI text colour classes, such as text-primary
+  template: >
+    <span
+      class="material-icons {{ color|default('') }}"
+      {% if size %}style="font-size: {{ size }}px;"{% endif %}
+      {% if title %}title="{{ title }}"{% endif %}
+      {% if alt %}role="img" aria-label="{{ alt }}"{% else %}aria-hidden="true"{% endif %}
+    >{{ icon_id }}</span>
   preview: '<span class="material-icons" style="font-size: {{ size|default(32) }}px;" aria-hidden="true">{{ icon_id }}</span>'
 ```
+
+The `settings` block is shortened here. See the file for the full list of colour classes. With **Alt text** filled in, the icon gets `role="img"` and an `aria-label`. Without it, the icon is decorative (`aria-hidden="true"`).
 
 ### `daisyui_ext_icon_pack`
 
@@ -81,15 +94,15 @@ Use this when the icon exists in Google's Material Icons baseline set and you wa
 
 4. **Verify** in any menu link form: search for the new name in the icon picker. It should render the actual glyph in the dropdown.
 
-No `npm run build` needed — the font file already contains every baseline glyph; the codepoints file just controls discovery.
+No `npm run build` needed. The font file already contains every baseline glyph. The codepoints file only controls what the picker shows.
 
 ## Adding a new custom or brand SVG icon
 
 Use this when the icon isn't in Material Icons (brand logos, custom symbols, etc.).
 
 1. **Source the SVG.** Good sources:
-   - [Simple Icons](https://simpleicons.org) — brand logos, CC0 license.
-   - [Material Symbols](https://fonts.google.com/icons) — newer Material set, Apache-2.0 (export individual SVGs).
+   - [Simple Icons](https://simpleicons.org): brand logos, CC0 license.
+   - [Material Symbols](https://fonts.google.com/icons): newer Material set, Apache-2.0 (export individual SVGs).
    - Anywhere else with a compatible license.
 
 2. **Clean it up.** The Vite SVG sprite plugin keeps SVG content intact, but for consistency strip explicit dimensions and use `fill="currentColor"` so the icon inherits text color:
@@ -100,7 +113,7 @@ Use this when the icon isn't in Material Icons (brand logos, custom symbols, etc
    </svg>
    ```
 
-3. **Drop it** in [icons/default/](../../html/themes/custom/daisyui_ext/icons/default) with a kebab-case filename (the filename becomes the icon ID with a `default-` prefix — e.g. `linkedin.svg` → `default-linkedin`).
+3. **Drop it** in [icons/default/](../../html/themes/custom/daisyui_ext/icons/default) with a kebab-case filename (the filename becomes the icon ID with a `default-` prefix: e.g. `linkedin.svg` → `default-linkedin`).
 
 4. **Rebuild the sprite**:
 
@@ -111,7 +124,7 @@ Use this when the icon isn't in Material Icons (brand logos, custom symbols, etc
 
 5. **Clear cache**: `drush cr`.
 
-6. **Verify** in the picker — search by filename minus the prefix (e.g. "linkedin").
+6. **Verify** in the picker: search by filename minus the prefix (e.g. "linkedin").
 
 The built sprite at `dist/assets/default-icons.svg` is committed to the repo, so other deployments pick up the new icon automatically.
 
@@ -122,14 +135,14 @@ This is the day-to-day workflow once the icon is in a pack.
 1. Edit any menu link at `/admin/structure/menu/manage/<menu>` → **Edit**.
 2. Under **Link icon**, type to filter. Pick the icon.
 3. Under **Link icon settings**, choose a display position:
-   - `Before` — icon then title.
-   - `After` — title then icon.
-   - `Icon only` — icon replaces the title visually.
+   - `Before`: icon then title.
+   - `After`: title then icon.
+   - `Icon only`: icon replaces the title visually.
 4. Save.
 
 ## Accessibility: icon-only menu links
 
-`ui_icons_menu`'s `icon_only` display mode replaces the visible title with just the icon. The `<a>` element ends up with no accessible name — screen readers announce nothing useful.
+`ui_icons_menu`'s `icon_only` display mode replaces the visible title with just the icon. The `<a>` element ends up with no accessible name, so screen readers announce nothing useful.
 
 The standard fix is to add an `aria-label` to the link. The `menu_link_attributes` module exposes this as a configurable attribute:
 
@@ -137,7 +150,7 @@ The standard fix is to add an `aria-label` to the link. The `menu_link_attribute
 2. Set **ARIA label** to the accessible name (e.g. `Facebook`).
 3. Save.
 
-The output is a link with `aria-label="Facebook"` and an SVG/glyph with `aria-hidden="true"` — the WCAG-recommended pattern for icon-only links.
+The output is a link with `aria-label="Facebook"` and an SVG/glyph with `aria-hidden="true"`, the WCAG-recommended pattern for icon-only links.
 
 If you ever need to disable or expose a different attribute, the config is at `/admin/config/menu_link_attributes/config` or in `menu_link_attributes.config` via drush.
 
@@ -166,7 +179,7 @@ function picc_ext_library_info_alter(array &$libraries, string $extension): void
 }
 ```
 
-This lives in `picc_ext` rather than the theme because `libraries-override` in `daisyui_ext.info.yml` only takes effect when daisyui_ext is the active theme. On admin pages Gin is active, so a theme-level override wouldn't apply there — and the icon picker needs to render glyphs on admin pages.
+This lives in `picc_ext` rather than the theme because `libraries-override` in `daisyui_ext.info.yml` only takes effect when daisyui_ext is the active theme. On admin pages Gin is active, so a theme-level override wouldn't apply there. The icon picker needs to render glyphs on admin pages.
 
 Other Material Icons families (`outlined`, `two-tone`, `round`, `sharp`, `symbols__*`) are still wired to load from the CDN in `material_icons.libraries.yml`. They don't actually attach unless added to `material_icons.settings.families` config, which is currently just `[baseline]`. If you want to add another family, you'd need to:
 1. Download its woff2 to `daisyui_ext/fonts/`.
@@ -175,13 +188,13 @@ Other Material Icons families (`outlined`, `two-tone`, `round`, `sharp`, `symbol
 
 ## The admin-overview title fix
 
-`ui_icons_menu_link_alter()` mutates `$variables['text']` on every rendered link with an icon. On the admin menu overview at `/admin/structure/menu/manage/<menu>`, that turns icon-only links into a row showing only the icon — you can't tell which link is which.
+`ui_icons_menu_link_alter()` mutates `$variables['text']` on every rendered link with an icon. On the admin menu overview at `/admin/structure/menu/manage/<menu>`, that turns icon-only links into a row showing only the icon, and you can't tell which link is which.
 
 [picc_ext.module](../../html/modules/custom/picc_ext/picc_ext.module) fixes this with a `hook_link_alter` that runs before ui_icons_menu's (alphabetical module order). On admin routes it pre-sets `ui_icons_processed` on the URL options, which causes ui_icons_menu's alter to bail early. Front-end rendering is unaffected because that path uses `hook_preprocess_menu`, not `hook_link_alter`.
 
 ## Pitfalls
 
-- **Don't put the picker's allowlist in the theme's `info.yml` libraries-override.** Theme-level overrides only fire when the theme is active. Picker glyphs need to render on admin pages — use the module-level hook.
+- **Don't put the picker's allowlist in the theme's `info.yml` libraries-override.** Theme-level overrides only fire when the theme is active. Picker glyphs need to render on admin pages: use the module-level hook.
 - **`daisyui_ext_icon_pack` had a stale source path** in the starterkit (`dist/default-icons.svg` instead of `dist/assets/default-icons.svg`, which is where Vite actually emits). Fixed in commit `0a99a2c`. If you ever see "0 icons" for that pack again, that's the first place to check.
-- **There is no FontAwesome here.** Some legacy guides or copilots will suggest installing `drupal/fontawesome` — we deliberately don't, because adding it overlaps with what ui_icons + material_icons already provide. Brand logos go in the custom SVG sprite.
+- **There is no FontAwesome here.** Some legacy guides or copilots will suggest installing `drupal/fontawesome`: we deliberately don't, because adding it overlaps with what ui_icons + material_icons already provide. Brand logos go in the custom SVG sprite.
 - **Rebuild only the sprite, not the codepoints.** Material Icons changes don't need `npm run build`; only changes under `icons/default/` do.

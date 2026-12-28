@@ -1,10 +1,13 @@
-# Attendance Feature — Implementation Plan
+# Attendance feature: implementation plan
+
+> [!NOTE]
+> **Historical.** This is the plan written before the feature was built. The build differs in places, for example the admin paths are under `/admin/people/attendance`. For how it works now, see [Attendance architecture](../technical/attendance-architecture.md).
 
 Status: **implemented**. See implementation notes at the end of this document.
 Last updated: 2026-04-22.
 Target branch: `program-attendance`.
 
-This document is the authoritative plan for the youth paddling program attendance feature. It captures the discovery findings, the architecture decisions already made in conversation, the concrete implementation steps, and the items explicitly scoped out of v1.
+This document was the plan for the youth paddling program attendance feature. It captures the discovery findings, the architecture decisions already made in conversation, the concrete implementation steps, and the items explicitly scoped out of v1.
 
 ---
 

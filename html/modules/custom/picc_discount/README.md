@@ -75,17 +75,14 @@ drush en picc_discount
 drush cr
 ```
 
-### Step 3: Create the Promotion
+### Step 3: The promotions are created for you
 
-1. Go to: **Commerce → Promotions**
-2. Click: **Add promotion**
-3. Configure:
-   - **Name**: Family Multi-Participant Discount
-   - **Offer type**: Select "PICC Family Discount (Graduated)"
-   - **Weight**: 10 (ensures it runs after early bird/coupons)
-   - **Status**: Enabled
-4. **Conditions**: Leave empty (applies to all orders)
-5. Save
+You don't create the promotions by hand. `picc_discount_install()` creates 2 promotion entities, and `picc_discount_cron()` checks once a day and re-creates either one if it's missing (`picc_discount_ensure_promotion()` and `picc_discount_ensure_sale_promotion()` in `picc_discount.install`):
+
+- **Family Multi-Participant Discount**: offer `picc_family_discount`, no conditions, weight 10, shown as "Family Discount"
+- **Seasonal Sale**: offer `picc_sale`, condition `picc_order_has_sale_item`, shown as "Sale"
+
+Promotions are content, so a site's copy can be renamed or have a different weight. Check them under **Commerce > Promotions** on each site.
 
 ## Usage
 
@@ -223,6 +220,13 @@ If the module doesn't find the discount fields, it will:
 
 Add the required fields to fix this.
 
+## Sales
+
+The module also runs per-session sales. A session's `field_sale_type` points to a `sale_type` taxonomy term with a percentage ("Discount (%)") and a last day ("Sale ends"). While the sale runs, the `picc_sale` offer takes that percentage off and the family discount skips that session. The sale ends at the end of its last day in the site time zone, and cron clears the cached pages. `SaleManager` is the one place that decides whether a session is on sale.
+
+- How staff run a sale: [Running a sale](../../../../documentation/user/sales.md)
+- How it fits with the rest of registration: [Activity architecture](../../../../documentation/technical/activity-architecture.md)
+
 ## Technical Details
 
 ### Module Structure
@@ -230,25 +234,35 @@ Add the required fields to fix this.
 ```
 picc_discount/
 ├── picc_discount.info.yml
+├── picc_discount.install        # creates and re-creates the 2 promotions
+├── picc_discount.module         # cron: ended-sale cache clear, promotion check
+├── picc_discount.services.yml   # picc_discount.sale_manager
 ├── README.md
-└── src/
-    └── Plugin/
-        └── Commerce/
-            └── PromotionOffer/
-                └── FamilyDiscount.php
+├── src/
+│   ├── SaleManager.php          # is a session on sale, its percent and end date
+│   └── Plugin/
+│       └── Commerce/
+│           ├── Condition/
+│           │   └── OrderHasSaleItem.php
+│           └── PromotionOffer/
+│               ├── FamilyDiscount.php
+│               └── Sale.php
+└── tests/src/Unit/
+    ├── EnsurePromotionTest.php
+    └── FamilyDiscountTest.php
 ```
 
 ### Promotion Offer Plugin
 
 - **Plugin ID**: `picc_family_discount`
-- **Entity Type**: `commerce_order_item`
+- **Entity Type**: `commerce_order`
 - **Label**: "PICC Family Discount (Graduated)"
 
 ### Adjustment Label
 
 Discounts appear on checkout/invoices as: **"Family Discount"**
 
-You can change this by editing `FamilyDiscount.php` line 108.
+You can change this in `FamilyDiscount.php`, where it sets the adjustment `label`.
 
 ## Support
 

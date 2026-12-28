@@ -1,4 +1,4 @@
-# Activity registration — testing and troubleshooting
+# Activity registration: testing and troubleshooting
 
 ## Manual testing scenarios
 
@@ -35,17 +35,17 @@ Before you test on a database pulled from prod, run `ddev drush cim` and disable
 ### Age validation
 
 1. Create a variation with `field_age_min: 8`, `field_maximum_age: 12`.
-2. Try registering a 6-year-old. Form errors with "Kid Name (age 6) does not meet age requirements (8–12)".
-3. Try registering a 14-year-old. Form errors similarly.
-4. Verify participant without a birth date gets "Kid Name (no birth date)".
+2. Try registering a 6-year-old. You get "The following participants do not meet age requirements (8-12): Participant Name (age 6)". When `field_age_calc_date` is set, " as of [date]" follows the range, for example "(8-12 as of June 30, 2027)".
+3. Try registering a 14-year-old. You get the same message with "(age 14)".
+4. Verify a participant without a birth date is listed as "Participant Name (no birth date)".
 
 ### Capacity enforcement
 
 1. Create a variation with capacity 2.
 2. Register participant A (capacity becomes 1).
 3. Register participant B (capacity becomes 0).
-4. Try registering participant C. Form errors: "Sorry, this session is at capacity."
-5. Try registering 2 participants at once when capacity is 1: "Sorry, only 1 spot remain..."
+4. Try registering participant C. You get "Sorry, this session is at capacity. Please try a different session."
+5. Try registering 2 participants at once when capacity is 1: "Sorry, only 1 spot(s) remain for this session. You selected 2 participants."
 
 ### Concurrent registration (stock lock)
 
@@ -65,6 +65,52 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 3. Check the cart: 1st kid full price, 2nd 10% off, 3rd 20% off, 4th 30% off, 5th 40% off.
 4. Verify total reflects discounts.
 
+### Session on sale
+
+1. Create a `sale_type` term with "Discount (%)" 50 and "Sale ends" a week from today.
+2. On a variation that also has family discounts, set `field_sale_type` to that term.
+3. On the programs page (`/program`), the program card shows the sale badge.
+4. On the product page, the session shows the original price struck through, the sale price and a note with the percentage, sale name and end date. The "Family discounts" list is gone for that session.
+5. Register 2 participants for the session. In the cart, each line gets a 50% adjustment labeled with the term name. No "Family Discount" adjustment is added.
+6. At checkout, the warning "Sessions registered at a sale price are non-refundable." shows.
+7. Set "Sale ends" to yesterday and save the term. The sale price, badge and adjustment are gone, and the family discount applies again. Saving the term clears its cache tag, so anonymous pages update right away. The cron job `_picc_discount_clear_ended_sales()` only matters when a sale ends on its own at midnight, so you can't test it by editing the term.
+
+### Registration opening date
+
+1. On an activity product with published sessions, set "Registration opens" (`field_registration_opens`) to a time later today. Check your account timezone first. The value is entered in your account timezone and shown in Toronto time.
+2. View the product page logged in and logged out:
+   - The sessions aside shows "Registration opens [date]" and no sessions.
+   - The hero button reads "See when registration opens".
+   - The date uses the format "January 11, 2027" in English and "11 janvier 2027" in French.
+3. Open `/form/program-registration?product=X&variation=Y` directly and submit. The handler refuses with "Registration for this program opens on [date]." and no order is created. For a swim test slot product the message is "Swim test booking opens on [date]."
+4. Wait until the opening time passes:
+   - Logged in: the page shows the sessions on the next load (the render max-age has expired).
+   - Logged out: the page stays cached until cron runs. Run `ddev drush cron`, then reload. The sessions show and the watchdog has "Registration opened: cleared cached pages for 1 products."
+5. Running cron again doesn't clear the page again (state `picc_registration.opened_products` holds the handled date).
+
+### Age range sync
+
+1. On a product with 2 published activity sessions, set ages 8 to 12 on one and 10 to 15 on the other.
+2. Save a session. The product's `field_age_range` becomes 8 to 15, and the hero tag reads "Ages 8 to 15".
+3. Unpublish the 10 to 15 session and save it. The range becomes 8 to 12.
+4. Edit the product. The **Age range** field isn't on the form.
+
+### Program card summary
+
+1. Visit `/program`.
+2. For a product with several published sessions, check the card shows "From [lowest price]", the date span from the first start to the last end, and the session count.
+3. For a product with 1 session, check the price has no "From".
+4. For a product with no published session, check the card says "No sessions open right now."
+5. Change a session's price and reload. The card updates (the view carries the `commerce_product_variation_list` cache tag).
+6. Cards ignore the opening date and count ended sessions that are still published. A product waiting on "Registration opens" still shows its price and sessions.
+
+### Anonymous visitor
+
+1. Log out and open a product page with available sessions.
+2. Above the sessions, check for 1 box with "Log in to pick a session and register.", a "Log in to register" button and a "Create an account" link. Both links return to the product page after login.
+3. Check available and "Almost full" rows have no register button. A full row shows the disabled "Session full" button.
+4. Log in and reload. The box is gone and each available row has "Register for this session".
+
 ### Cancellation
 
 1. As commerce manager, open a Completed order at `/admin/commerce/orders`.
@@ -72,29 +118,38 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 3. Verify:
    - Order state = Canceled.
    - Stock is returned (capacity on variation increases).
-   - Participant no longer shows on `/participant-roster`.
+   - Participant no longer shows on `/participants/roster`.
 
 ### Participant roster
 
-1. As coach or commerce_manager, visit `/participant-roster`.
+1. As coach or commerce_manager, visit `/participants/roster` (menu item "Participants").
 2. Verify only completed orders show (not draft, not canceled).
-3. Verify exposed filters work (program, session).
-4. Check CSV export at `/participant-roster/YYYY-MM-DD-picc-participant-roster.csv`.
+3. Verify exposed filters work (program, session, name).
+4. Click the CSV link at the bottom of the roster, or visit `/participants/roster/export.csv`. The file is named `YYYY-MM-DD-picc-participant-roster.csv`.
+
+## Unit tests
+
+- `html/modules/custom/picc_registration/tests/src/Unit/PiccRegistrationStockTest.php`
+- `html/modules/custom/picc_discount/tests/src/Unit/FamilyDiscountTest.php`
+- `html/modules/custom/picc_discount/tests/src/Unit/EnsurePromotionTest.php`
+
+Run them with PHPUnit and core's config, for example `ddev exec vendor/bin/phpunit -c html/core html/modules/custom/picc_discount/tests/src/Unit`.
 
 ## Common issues
 
 ### "Registration successful" but no order created
 
 Check watchdog for errors: `drush watchdog:show --count=10 --severity=3 --type=picc_registration`. The handler logs everything with full context. Common causes:
-- Stock lock acquire failed (high contention — rare).
+- Stock lock acquire failed (high contention, rare).
 - Unable to load variation (variation deleted between page load and submit).
 
 ### Variation not showing on product page
 
-- Capacity zero → hidden by `picc_ext_views_query_alter()`.
+- No capacity set and no registrations → hidden by `picc_ext_views_query_alter()`. A sold-out session with registrations shows as **Full** instead.
 - Variation unpublished.
 - `field_date_range.end_value` is in the past (the `variant_session` view filters these out).
 - Wrong interface language (view filters by language).
+- The product's "Registration opens" date is still to come. The aside shows the opening date in place of the sessions.
 
 ### Email not sending
 
@@ -107,13 +162,14 @@ Check watchdog for errors: `drush watchdog:show --count=10 --severity=3 --type=p
 The handler sets the title post-save in `createCommerceOrder()`. If it's missing, check:
 - The order item has `field_participant` set.
 - The profile has `field_name` with given/family values.
-- Try re-saving the order item — `picc_registration_commerce_order_item_view_alter()` re-appends the name on view.
+- `picc_registration_commerce_order_item_view_alter()` appends the name when the order item is displayed, so a missing name on screen points to the profile, not the stored title.
 
 ### Family discount not applied
 
-- The discount must be configured as an active commerce promotion with the `picc_family_discount` offer plugin.
-- Check the variation has non-zero `field_discount_*` values.
-- Verify the order has multiple items for the same variation (single-participant registrations don't trigger graduated discount).
+- The discount needs an active commerce promotion with the `picc_family_discount` offer plugin. `picc_discount_install()` creates it and `picc_discount_cron()` re-creates it once a day if it's missing. After a database refresh, run `ddev drush cron`.
+- Check the variation has non-zero `field_discount_*` values for the positions you expect. A single participant only gets `field_discount_1`, which is usually 0.
+- Verify the order items are for the same variation. Each session is discounted on its own.
+- Check the session isn't on sale. While `field_sale_type` points to an active sale, the sale replaces the family discount for that session.
 
 ### Checkout not redirecting to Stripe
 
@@ -123,8 +179,8 @@ The handler sets the title post-save in `createCommerceOrder()`. If it's missing
 
 ### Billing address not pre-filling
 
-- User must have a profile with `field_address` populated.
-- Check `picc_registration_form_alter()` — it logs to watchdog when it runs. If it's not firing, the form id pattern may have changed.
+- The user account (not a participant profile) must have `field_address` populated.
+- Check `picc_registration_form_alter()`. It logs to watchdog when it runs. If it's not firing, the form id pattern may have changed.
 
 ## Field permission reference
 

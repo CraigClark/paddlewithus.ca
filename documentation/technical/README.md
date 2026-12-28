@@ -1,26 +1,40 @@
 # Technical documentation
 
-For developers maintaining or extending the site.
+For developers who maintain or extend the site.
 
 ## Activity registration
 
-- [Architecture](activity-architecture.md) — product/variation/order model, handler, family discount, views, emails, hooks
-- [Testing and troubleshooting](activity-testing.md) — manual test scenarios, common issues, diagnostic snippets
-- [Deployment notes](activity-deployment.md) — required modules, Stripe config, policy nodes, family discount promo setup
+- [Architecture](activity-architecture.md): product, variation and order model, the registration handler, family discount, views, emails, hooks
+- [Testing and troubleshooting](activity-testing.md): manual test scenarios, common issues, diagnostic snippets
+- [Deployment notes](activity-deployment.md): required modules, Stripe config, policy nodes, family discount promotion
+- [picc_registration README](../../html/modules/custom/picc_registration/README.md): the module's own notes
+- [picc_discount README](../../html/modules/custom/picc_discount/README.md): the family discount and per-session sales
 
 ## Swim test
 
-- [Architecture](swim-test-architecture.md) — modules, data model, flows, key files
-- [Testing and troubleshooting](swim-test-testing.md) — manual test scenarios, common issues, field permissions reference
-- [Deployment notes](swim-test-deployment.md) — first deploy, update hooks, cron setup, translation updates
+- [Architecture](swim-test-architecture.md): modules, data model, flows, key files
+- [Testing and troubleshooting](swim-test-testing.md): manual test scenarios, common issues, field permissions
+- [Deployment notes](swim-test-deployment.md): first deploy, update hooks, cron, translation updates
+
+## Attendance
+
+- [Architecture](attendance-architecture.md): the picc_attendance entity, access, recording, the coach and history views, the retention purge
+- [Testing](attendance-testing.md): manual test scenarios
+- [Deployment](attendance-deployment.md): install, later deploys, turning attendance on for a program, retention, troubleshooting
+- Background: the [original plan](../planning/attendance-plan.md) and the [user acceptance test results](../uat-results/picc-attendance-test-results.md)
 
 ## Profiles admin
 
-- [Profiles admin](profile-admin.md) — Views-based replacement for `/admin/people/profiles`, customer profile labels
+- [Profiles admin](profile-admin.md): the Views-based replacement for `/admin/people/profiles`, customer profile labels
+
+## Pages and content
+
+- [Home page](home-page.md): which blocks and view make up the home page, the order, the styles and how to change each part
+- [Content patterns](content-patterns.md): the `picc-*` HTML that content uses in Full HTML for heroes, cards, bands, FAQs and other layouts, and the review marks to remove before go-live
 
 ## Icons
 
-- [Icon system](icons.md) — how Material Icons + custom SVGs are wired into menu pickers and content; how to add new icons
+- [Icon system](icons.md): how Material Icons and custom SVGs are wired into menu pickers and content, and how to add new icons
 
 ## Gift cards
 

@@ -17,9 +17,9 @@
 2. Run config import: `drush cim -y`.
 
 3. Run database updates: `drush updb -y`.
-   - `picc_registration_update_10001` — backfills `field_swim_status = none` on existing participant profiles.
-   - `picc_registration_update_10002` / `10004` / `10005` — import French translations.
-   - `picc_registration_update_10003` — forces swim_test_slot variations to $0 CAD.
+   - `picc_registration_update_10001` backfills `field_swim_status = none` on existing participant profiles.
+   - `picc_registration_update_10003` forces swim_test_slot variations to $0 CAD.
+   - The other hooks, up to `10028` today, are mostly French translation re-imports. See `picc_registration.install` for the full list.
 
 4. Rebuild cache: `drush cr`.
 
@@ -28,8 +28,9 @@
 The site must run cron regularly for:
 - Auto no-show sweep (every run)
 - Annual swim status reset (runs once per year on the first cron run of the new year)
+- Clearing cached program pages once their registration opening date passes, which also covers the swim test product
 
-Default Drupal cron frequency is fine. Recommended: external cron every 15–30 min (standard for commerce sites).
+Run cron at least once an hour. See [activity deployment](activity-deployment.md#cron).
 
 ## Backfilling swim-test exemptions
 
@@ -63,14 +64,14 @@ If the swim test product doesn't exist yet (fresh site):
 1. Go to `/en/product/add/activity`.
 2. Title: "Swim test".
 3. Save.
-4. Note the product ID (you'll need it if anything references the URL `/en/product/23/variations` — adjust accordingly or update config).
+4. Note the product ID. On the current local and prod sites the swim test is product 22. If a new site gives it a different ID, update the user doc [Creating swim test sessions](../user/swim-test-creating-sessions.md), which links to `/en/product/22/variations`.
 
-Variations are created per session — see user docs `creating-sessions.md`.
+Variations are created per session. See the user doc [Creating swim test sessions](../user/swim-test-creating-sessions.md).
 
 ## Menu items
 
-- `/swim-test-roster` — appears in main menu under "Swim test roster" (coaches).
-- `/admin/swim-test-no-shows` — appears in admin menu under Commerce (commerce manager).
+- `/participants/swim-test-roster`: main menu, **Participants > Swim test roster**. Roles: coach, commerce_manager, content_editor.
+- `/admin/people/swim-test-no-shows`: admin menu, **People > Swim test no-shows**. Roles: administrator, commerce_manager.
 
 Both menu links come from the view configs (page display menu settings).
 
@@ -91,7 +92,6 @@ The `picc_registration` module is shared by **all** registration flows on the si
 - Remove order cancellation transition (completed → canceled).
 - Remove the cart page customizations ("Register for more activities" button, etc.).
 - Remove the `[commerce_order:order_items_formatted]` token used in many email templates.
-- Remove the Stock Availability views field plugin.
 - Remove annual swim reset and auto no-show cron.
 
 Do not uninstall this module as a way to turn off swim tests. Unpublish the product instead.

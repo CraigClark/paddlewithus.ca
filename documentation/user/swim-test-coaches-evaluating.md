@@ -2,7 +2,7 @@
 
 ## The roster
 
-Coaches see the swim test roster at `/participants/swim-test-roster` (or via the **Swim test roster** menu link). The page is designed for mobile use at the pool or beach.
+Coaches see the swim test roster at `/participants/swim-test-roster` (**Participants > Swim test roster** in the menu). The page is designed for use on a phone at the pool.
 
 - One row per under-15 participant.
 - Pre-registered kids appear under a heading for their slot (date + time).
@@ -39,7 +39,7 @@ The Status filter narrows who appears in the list; the badges still show on ever
 ## Evaluating a participant
 
 1. Tap **Evaluate** beside the participant's name.
-2. An off-canvas dialog opens with the participant's name, current status, an evaluation date, and Pass / Fail buttons.
+2. A dialog opens with the participant's name, current status, an evaluation date, and **Pass** and **Fail** buttons.
 3. The date defaults to today. Change it only when backdating (e.g. you forgot to record someone yesterday).
 4. Tap **Pass** or **Fail**.
 5. The dialog closes and the row updates.
@@ -66,7 +66,7 @@ You do **not** need to mark no-shows. If a pending registration's slot ended mor
 
 ## Walk-ups
 
-The most common scenario: a parent shows up at the beach with a kid who isn't registered for any swim test, and the kid needs to be tested before joining a paddle program.
+A walk-up is a kid who comes to a swim test at the pool without being registered for it. The kid still needs to be tested before joining a paddle program.
 
 1. Find them under the **Unscheduled** heading (or filter by Name if it's a long list).
 2. Click **Evaluate** and proceed exactly as you would for a registered kid.

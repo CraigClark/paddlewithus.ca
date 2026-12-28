@@ -3,7 +3,7 @@
 ## Swim test (under 15)
 
 1. Parent goes to `/program/swim-test`.
-2. Sessions list shows only available (non-full, future) slots.
+2. Sessions list shows future slots. Full slots show a red **Full** badge and a disabled **Session full** button.
 3. Click **Register for this swim test** on a slot.
 4. The form lists the parent's eligible family members (under 15, not already cleared):
    - Kids who already passed, attested, or are exempt appear disabled.

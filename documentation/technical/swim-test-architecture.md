@@ -53,11 +53,11 @@ When a coach evaluates a participant (registered or walk-up), `SwimTestMarkForm:
 
 Some activity programs don't involve open water (adult dryland sessions, polo, etc.) and don't require a swim test. Rather than evaluating each participant manually as exempt, the program itself is flagged.
 
-- **Field**: `field_no_swim_test` (boolean) on `commerce_product` bundle `activity`. Edited as a checkbox on the product form ("Skip swim test for this program").
+- **Field**: `field_no_swim_test` (boolean) on `commerce_product` bundle `activity`. Edited as a checkbox on the product form ("Skip swim requirement for this program").
 - **Service**: `picc_registration.swim_exemption_applier` (class `SwimExemptionApplier`).
   - `applyToOrderItem(OrderItem $item): bool` — for one order item, loads the variation's parent product, checks the flag, and if set, marks the participant `field_swim_status = 'exempt'`. Only writes when current status is `none` — never overwrites `passed`, `failed`, or `attested`.
   - `applyToAll(): array` — sweeps every `activity_registration` order item across every flagged program and applies. Returns `['scanned', 'updated', 'programs']` stats.
-- **Realtime path**: `PiccRegistrationHandler::createCommerceOrderWithStockLock()` calls `applyToOrderItem()` on each new order item right after it's persisted, so a registration to a flagged program is exempted on the spot.
+- **Realtime path**: `PiccRegistrationHandler::createCommerceOrder()`, called inside the stock lock by `createCommerceOrderWithStockLock()`, calls `applyToOrderItem()` on each new order item after its title is saved. This happens when the item goes in the cart, before payment, so a participant can be marked exempt for an order that's never paid.
 - **Retroactive path**: `drush picc:apply-swim-exemptions` (alias `picc-ase`) runs `applyToAll()`. Use after toggling the flag on a program that already has registrations. Idempotent — re-running after everything is exempted reports 0 updates.
 
 There is intentionally **no update hook** for this. At deploy time the flag is empty on every program, so a hook would be a no-op. The drush command is the only retroactive entry point.
@@ -67,10 +67,10 @@ There is intentionally **no update hook** for this. At deploy time the flag is e
 ### Parent registers a kid for a pool test
 
 1. Parent visits `/program/swim-test`, sees variants from the `variant_session` view.
-2. Out-of-stock variants are hidden by `picc_ext_views_query_alter()`.
+2. `picc_ext_views_query_alter()` keeps a stock-tracked variant visible if it has stock above 0 or at least 1 completed or fulfillment registration. Sold-out slots render as **Full** with a disabled button. Variants never stocked and never registered against stay hidden.
 3. Click "Register for this swim test" → `/form/swim-test-registration?product=X&variation=Y`.
 4. The `swim_test_registration` webform filters participants to under-15s via `er_swim_participants` (Dec 31 of `current_year - 15`, injected by `picc_registration_views_query_alter()`).
-5. On submit, `PiccSwimTestRegistrationHandler::submitForm()` validates, locks for stock, creates one order item per selected participant, and transitions the order to `completed`.
+5. On submit, `PiccSwimTestRegistrationHandler::submitForm()` refuses the booking with "Swim test booking opens on @date." while the swim test product's `field_registration_opens` is in the future (`_picc_registration_opens_at()`), then validates, locks for stock, creates one order item per selected participant, and transitions the order to `completed`.
 6. `commerce_email` fires `swim_test_receipt` and `swim_test_notify_picc` on `order_placed` (filtered to swim_test_slot variation type).
 
 ### Parent attests an adult
@@ -88,7 +88,7 @@ There is intentionally **no update hook** for this. At deploy time the flag is e
    - Name (`field_name`).
    - Status badge — rendered by the `ParticipantSwimStatusBadge` field plugin from the profile's `field_swim_status` (Pending / Passed / Failed / Attested / Exempt).
    - Action — rendered by `ParticipantSwimAction`. **Evaluate** button (linked to `/swim-test/evaluate/{profile}`) shows only when status is `none` or `failed`; everything else is badge-only.
-4. Click → off-canvas dialog at `/swim-test/evaluate/{profile}` handled by `SwimTestMarkForm::buildEvaluationForm()`. Date field (defaults to today) + Pass and Fail buttons.
+4. Click → dialog (`data-dialog-type="dialog"`, deliberately not modal: the backdrop is faked in CSS in daisyui_ext `base.pcss`) at `/swim-test/evaluate/{profile}` handled by `SwimTestMarkForm::buildEvaluationForm()`. Date field (defaults to today) + Pass and Fail buttons.
 5. Submit calls `SwimTestMarkForm::applyEvaluation()` → profile + mirrored order item update (see "Status flow" above).
 
 The view's status filter is exposed and **defaults to "Pending"**, which expands to `none + failed` (kids who still need a coach test). Other options: Passed, Failed only, Exempt, or "- Any -" to show every participant regardless of status.
@@ -97,8 +97,8 @@ The **Attested** option was removed from the grouped filter — attestation is a
 
 ### Commerce manager resolves a no-show
 
-1. Visits `/admin/swim-test-no-shows` (`swim_test_no_show_review` view, commerce_manager only).
-2. `SwimTestAction` plugin renders a **Resolved** button on no_show rows.
+1. Visits `/admin/people/swim-test-no-shows` (`swim_test_no_show_review` view, administrator and commerce_manager, admin menu under People).
+2. `SwimTestAction` plugin renders a **Resolve** button on no_show rows.
 3. Click → `/swim-test/mark/{commerce_order_item}` handled by `SwimTestMarkForm::buildOrderItemForm()`. Required reason textarea + "Mark resolved" button.
 4. On submit, status → `excused`, reason → `field_swim_test_excuse_reason`.
 5. Undo flips back to `no_show` and clears the reason.
@@ -117,10 +117,10 @@ The roster view is unusual enough to warrant its own section. Base table is `pro
 
 ### Constraint via `hook_views_query_alter`
 
-`picc_registration_views_query_alter()` for the `swim_test_roster` view does three things:
+`picc_registration_views_query_alter()` for the `swim_test_roster` view does 4 things:
 
 1. **Adds the under-15 cutoff** via `addWhere` on `profile__field_birth_date.field_birth_date_value`.
-2. **Constrains the field-participant JOIN** — appends `bundle = 'swim_test_registration'` to its `extra` array so paddle-camp registrations don't double rows.
+2. **Constrains the field-participant JOIN** — appends `bundle = 'swim_test_registration'` to its `extra` array so paddle-camp registrations don't double rows. The variation join also gets `default_langcode = 1`, so translated variations don't double rows either.
 3. **Constrains the order-item JOIN** — replaces its `extra` with a string condition: `oi.type = 'swim_test_registration' AND EXISTS (SELECT … status = 'pending') AND EXISTS (SELECT … order state IN completed/fulfillment)`. The string form bypasses Drupal's array-extra parser, which can't express EXISTS subqueries against other tables.
 4. Stashes the variation date table alias on `$query->options` for the query-tag alter to use.
 
@@ -144,7 +144,7 @@ If you add a new utility class to one of these templates and it doesn't render, 
 
 ## Cron (`hook_cron`)
 
-`picc_registration_cron()` calls two helpers on every cron run:
+`picc_registration_cron()` calls 3 helpers on every cron run. The first 2 are for swim tests. The third, `_picc_registration_clear_opened_products()`, clears cached program pages once their registration opening date passes (see [activity deployment](activity-deployment.md#cron)).
 
 1. **`_picc_registration_annual_swim_status_reset()`** — state-gated. Runs once per year when `current_year > last_swim_reset_year`. Clears `field_swim_status`, `field_evaluation_date`, `field_swim_test_evaluated_by`, `field_swim_attestation_date`, `field_swim_attestation_by` on every participant profile. Sets state to current year.
 
@@ -191,7 +191,7 @@ To add new translations:
 - `picc_registration.views.inc` — views_data_alter for `swim_test_action` (commerce_order_item), `participant_swim_action`, and `participant_swim_status_badge` (profile).
 - `src/Plugin/WebformHandler/PiccSwimTestRegistrationHandler.php` — under-15 swim test webform.
 - `src/Plugin/WebformHandler/PiccSwimAttestationHandler.php` — 15+ attestation webform.
-- `src/Plugin/views/field/SwimTestAction.php` — Resolved/Undo on the no-show review (commerce_order_item).
+- `src/Plugin/views/field/SwimTestAction.php` — Resolve/Undo on the no-show review (commerce_order_item).
 - `src/Plugin/views/field/ParticipantSwimAction.php` — Evaluate button on the roster (profile-based).
 - `src/Plugin/views/field/ParticipantSwimStatusBadge.php` — colored badge from `field_swim_status`.
 - `src/Form/SwimTestMarkForm.php` — single form serving both routes; profile-mode (Pass/Fail) or order-item-mode (Resolve/Undo) chosen by the route param.
@@ -219,5 +219,5 @@ To add new translations:
 - `html/themes/custom/daisyui_ext/css/safelist.txt` — Tailwind utility allowlist; add and rebuild after introducing new classes.
 
 ### picc_ext
-- `picc_ext.module` — `picc_ext_views_query_alter()` hides out-of-stock variants from variant_session.
+- `picc_ext.module` — `picc_ext_views_query_alter()` hides variants on variant_session that have no stock and no completed or fulfillment registrations (sold-out variants with registrations stay, shown as Full).
 - `src/Plugin/views/field/ParticipantStatusIcons.php` — pool icon reads `field_swim_status`.

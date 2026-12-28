@@ -1,16 +1,17 @@
-# Activity registration — technical architecture
+# Activity registration: technical architecture
 
 ## Overview
 
-Paid activity registration (distinct from swim tests and attestation). The flow is: webform → handler → cart → Stripe checkout → completed order → email receipts.
+Paid activity registration (separate from swim tests and attestation). The flow is: webform → handler → cart → Stripe checkout → completed order → email receipts.
 
-Custom code lives primarily in two modules:
+Custom code lives mainly in 2 modules:
 
-- **`picc_registration`** — webforms, the activity handler, hooks for billing prefill, order workflow, cart customization, tokens.
-- **`picc_discount`** — graduated family discount calculation.
+- **`picc_registration`**: webforms, the activity handler, the registration opening date, hooks for billing prefill, order workflow, cart customization, tokens.
+- **`picc_discount`**: the graduated family discount and per-session sales.
 
 Plus:
-- `picc_sku` — auto-generates SKUs for all variations.
+- `picc_ext`: the session visibility filter and the sale badge and sale price Views fields.
+- `picc_sku`: auto-generates SKUs for all variations.
 - Config in `config/sync/` (product type, variation type, order item type, fields, webforms, views, emails, checkout flow).
 - Stripe via `commerce_stripe`.
 
@@ -21,38 +22,48 @@ Plus:
 Holds both activity variations AND swim test slot variations (shared product type). The type config is at `config/sync/commerce_product.commerce_product_type.activity.yml`.
 
 **Fields on the product**:
-- `body` — description (text_with_summary, required)
-- `field_primary_image` — hero image
-- `field_acivity_type` — taxonomy
-- `field_age_range` — display-only range
-- `field_audience` — youth/adult/all ages
-- `field_experience` — experience level
-- `field_coach_lang` — coaching language
+- `body`: description (text_with_summary, required). The summary feeds the hero lead line and the meta descriptions.
+- `field_primary_image`: hero image
+- `field_acivity_type`: taxonomy
+- `field_age_range`: range_integer. Synced automatically from the published activity variations by `_picc_registration_sync_product_age_range()` (see [Age range sync](#age-range-sync)). It drives the programs page filter, the program card and the hero tags.
+- `field_audience`: youth/adult/all ages
+- `field_experience`: experience level
+- `field_coach_lang`: coaching language
 - `field_location`
 - `field_schedule`
 - `field_equipmenet_provided`
 - `field_what_to_bring`
-- `field_season` — taxonomy
+- `field_registration_opens`: datetime (date and time), optional. See [Registration opening date](#registration-opening-date).
+- `field_no_swim_test`: boolean. When on, participants are marked exempt from the swim test on registration (`picc_registration.swim_exemption_applier`).
+- `field_track_attendance`: boolean. When on, coaches can record check-in and check-out on the attendance roster.
+- `field_season`: taxonomy (`season`), optional. Hidden on the product form (`core.entity_form_display.commerce_product.activity.default.yml`).
 
 The "Questions? Contact" line on the activity page isn't a field. The template prints the contact email from Basic site settings (`contact_mail`, set in `picc_ext_preprocess_commerce_product()`).
+
+### Age range sync
+
+`picc_registration_commerce_product_variation_insert()`, `_update()` and `_delete()` call `_picc_registration_sync_product_age_range()` for `activity` variations. It sets the product's `field_age_range` to the lowest `field_age_min` and the highest `field_maximum_age` of the product's published activity variations (source language). If no published variation has both ages, the product range is left alone. The product is saved only when the range changes.
+
+The registration check uses the variation ages, so they're the source of truth. `field_age_range` is hidden on the product form (`core.entity_form_display.commerce_product.activity.default.yml`), so only the sync sets it.
 
 ### Variation type `activity`
 
 - Order item type: `activity_registration`
-- `generateTitle: false` — title is set by the admin
+- `generateTitle: false`: the admin sets the title
 
 **Fields on the activity variation**:
-- `field_date_range` — daterange (required). Session dates.
-- `field_desc` — short description (string)
-- `field_capacity` — commerce_stock_level. Mapped to `local_stock` in `commerce_stock.service_manager`.
-- `field_age_min` — integer, default 1
-- `field_maximum_age` — integer, default 99
-- `field_age_calc_date` — datetime (optional, defaults to "today" during validation)
-- `field_discount_1` through `field_discount_5_up` — integers 0–100 (percentage)
+- `field_date_range`: daterange (required). Session dates.
+- `field_desc`: short description (string)
+- `field_capacity`: commerce_stock_level. Mapped to `local_stock` in `commerce_stock.service_manager`.
+- `field_age_min`: integer, default 1
+- `field_maximum_age`: integer, default 99
+- `field_age_calc_date`: datetime (optional, defaults to "today" during validation)
+- `field_discount_1` through `field_discount_5_up`: integers 0 to 100 (percentage)
+- `field_sale_type`: entity reference to the `sale_type` taxonomy, optional. The term holds `field_discount_percent` ("Discount (%)", integer) and `field_sale_ends` ("Sale ends", date). See [Sales](#sales).
 
 ### Order item type `activity_registration`
 
-- `field_participant` — entity reference to profile (single cardinality). One order item per participant.
+- `field_participant`: entity reference to profile (single cardinality). One order item per participant.
 
 ## Registration flow
 
@@ -61,19 +72,28 @@ The "Questions? Contact" line on the activity page isn't a field. The template p
 Path: `/form/program-registration?product=X&variation=Y`
 
 Elements:
-- `product_id`, `variation_id` — hidden, pulled from query string via `[current-page:query:...]` tokens.
-- `participants` — `webform_entity_checkboxes` using the `participants` view, `er_participants` display (shows photo consent + shirt size inline).
-- `manage_participants` — webform markup with add/edit links.
-- `policy_info` — processed text embedding 4 policy node references.
-- Five required waiver checkboxes:
+- `product_id`, `variation_id`: hidden, pulled from query string via `[current-page:query:...]` tokens.
+- `participants`: `webform_entity_checkboxes` using the `participants` view, `er_participants` display (shows photo consent + shirt size inline).
+- `manage_participants`: webform markup with add/edit links.
+- `policy_info`: processed text embedding 4 policy node references.
+- 5 required waiver checkboxes:
   - `waiver_agreement_authority` (18+ legal authority)
   - `waiver_agreement` (liability waiver)
   - `concussion_acknowledgment`
   - `code_of_conduct_acknowledgment`
   - `swim_test_acknowledgment`
-- `actions` — submit button labeled "Register".
+- `notify_by_email`: processed text telling the parent they'll get a copy of the policies by email.
+- `actions`: submit button labeled "Register".
 
 Handler: `picc_registration_handler` (single cardinality, RESULTS_PROCESSED).
+
+Retention: completed submissions are purged after 2557 days (`purge: completed`, `purge_days: 2557`). Orders and order items stay. See [activity-deployment.md](activity-deployment.md#webform-submission-retention).
+
+A registration that fails inside the handler (opening date, age or capacity) still saves a submission. The handler catches the exception in `submitForm()` and shows it with `addError()`, so the form doesn't fail validation. The ended-session check in `picc_registration_webform_submission_validate()` uses `setErrorByName()`, so that one blocks the save. This is read from the code, not tested.
+
+### Validate hook
+
+`picc_registration_webform_submission_validate()` runs for `program_registration` only. It loads the variation from the `variation` query string and sets a form error ("This session has already ended. Please select a different session.") when `field_date_range.end_value` is in the past. It doesn't check the opening date or ages. The handler does that.
 
 ### Handler: `PiccRegistrationHandler`
 
@@ -81,32 +101,36 @@ File: `html/modules/custom/picc_registration/src/Plugin/WebformHandler/PiccRegis
 
 `submitForm()` flow:
 1. Extract selected participants (filter out zero/unchecked).
-2. `validateVariation()` — load variation by ID.
-3. `validateSessionDate()` — `field_date_range.end_value` must be in the future.
-4. `validateParticipantsAge()` — each participant's `field_birth_date` vs. `field_age_min`/`field_maximum_age`/`field_age_calc_date`. Throws with a list of failures.
-5. `createCommerceOrderWithStockLock()` — acquires a mutex lock, re-checks stock, creates order items, adds to cart.
-6. Redirect to `/cart` (commerce cart page).
+2. `validateVariation()`: load variation by ID.
+3. `validateRegistrationOpen()`: refuses with "Registration for this program opens on @date." while the product's opening date is still to come.
+4. `validateSessionDate()`: `field_date_range.end_value` must be in the future.
+5. `validateParticipantsAge()`: each participant's `field_birth_date` vs. `field_age_min`/`field_maximum_age`/`field_age_calc_date`. Throws with a list of failures.
+6. `createCommerceOrderWithStockLock()`: acquires a mutex lock, re-checks stock, creates order items, adds to cart.
+7. Redirect to `/cart` (commerce cart page).
 
-Key methods:
-- **`checkStockAvailability()`** — queries `commerce_stock_transaction` for total stock. Subtracts items sitting in draft carts (across all users) to get effective availability. Accounts for the current user's own cart items to avoid double-counting.
-- **`createCommerceOrder()`** — finds existing draft cart for the user, skips participants already in cart or in completed orders, creates new order items, then adds to cart or creates a new draft order. Post-save, reloads order items and appends participant name to the title ("Activity Title - Participant Name").
-- **`createCommerceOrderWithStockLock()`** — wraps the above in `\Drupal::lock()->acquire('picc_registration_stock_' . $variation_id, 15.0)`. Retries once after `wait()`. Releases in `finally`.
-- **`findDraftOrder()`** — loads most recent draft+cart order for the user.
-- **`isInCompletedOrder()`** — checks if participant+variation is already in a completed or fulfillment order.
-- **`countDraftCartItemsForVariation()`** — raw SQL count of draft cart items for the variation across all users.
-- **`getStore()`** — loads the first store (assumes one store).
+Main methods:
+- **`checkStockAvailability()`**: queries `commerce_stock_transaction` for total stock. Subtracts items sitting in draft carts (across all users) to get effective availability. Accounts for the current user's own cart items to avoid double-counting.
+- **`createCommerceOrder()`**: finds existing draft cart for the user, skips participants already in cart or in completed orders, creates new order items, then adds to cart or creates a new draft order. Post-save, reloads each order item and sets its title to the variation title plus the participant name ("Variation title - Participant Name"). It then calls `picc_registration.swim_exemption_applier` on each item.
+- **`createCommerceOrderWithStockLock()`**: wraps the above in `\Drupal::lock()->acquire('picc_registration_stock_' . $variation_id, 15.0)`. Retries once after `wait()`. Releases in `finally`.
+- **`findDraftOrder()`**: loads most recent draft+cart order for the user.
+- **`isInCompletedOrder()`**: checks if participant+variation is already in a completed or fulfillment order.
+- **`countDraftCartItemsForVariation()`**: raw SQL count of draft cart items for the variation across all users.
+- **`getStore()`**: loads the first store (assumes 1 store).
 
 ### Cart and checkout
 
 Standard Commerce cart + `commerce_checkout` flow. Configured at `config/sync/commerce_checkout.commerce_checkout_flow.default.yml`.
 
-Steps:
-1. Login (allow anonymous to log in)
-2. Order information (contact + payment_information Stripe pane)
-3. Stripe review pane
-4. Payment processing (capture)
-5. Review
-6. Complete (completion message + registration prompt)
+Steps and panes:
+1. `login`: `login` pane. Guest checkout and registration are off, so the customer must have an account.
+2. `order_information`: `contact_information`, `payment_information` (Stripe), `picc_brevo_newsletter`.
+3. `review`: `review`, `stripe_review`.
+4. `payment`: `payment_process` (capture).
+5. `complete`: `completion_message`, `completion_register`.
+
+Sidebar: `order_summary`, `coupon_redemption`, `commerce_giftcard_redemption`. `customer_comments` is disabled.
+
+When the order holds a session on sale, `picc_ext_form_alter()` adds a warning to the checkout form: "Sessions registered at a sale price are non-refundable."
 
 Uses `commerce_stripe` module. Config at `config/sync/commerce_stripe.settings.yml`.
 
@@ -116,48 +140,91 @@ Uses `commerce_stripe` module. Config at `config/sync/commerce_stripe.settings.y
 - Parent proceeds through checkout → state becomes `completed`.
 - Emails fire on the `order_placed` event (see below).
 
+## Registration opening date
+
+Set `field_registration_opens` on a product to hold registration until a date and time. Leave it empty to open as soon as sessions are published.
+
+- **Storage and timezone**: the datetime widget takes the value in the editor's account timezone (`system.date` lets users set their own) and stores it in UTC. It's always shown in `America/Toronto`. The field help tells editors the time is in their account's time zone (Ottawa time unless they changed it).
+- **`_picc_registration_opens_at($product)`**: returns the opening timestamp while it's still in the future, otherwise NULL.
+- **`_picc_registration_format_opens($timestamp)`**: formats the date in `America/Toronto`, `F j, Y` in English and `j F Y` in French.
+- **Handler gates**: `PiccRegistrationHandler::validateRegistrationOpen()` and `PiccSwimTestRegistrationHandler::submitForm()` ("Swim test booking opens on @date.") refuse sign-ups before the opening time. They check the clock, so a late cron never lets anyone register early.
+- **Page**: `picc_registration_preprocess_commerce_product()` sets `registration_opens` (formatted date) for activity products. It sets the render max-age to the seconds left until opening, so logged-in pages expire on time. The hero button label (`hero_cta_label` in `daisyui_ext.theme`) gets the same max-age.
+- **Anonymous page cache**: the page cache ignores max-age, so `_picc_registration_clear_opened_products()` runs on cron. For each product whose opening time has passed, it invalidates the product's cache tags plus `commerce_product_list`, once per opening date (state key `picc_registration.opened_products`). For cron frequency see [activity-deployment.md](activity-deployment.md#cron).
+
+Program cards on the programs page ignore the opening date. See [Program cards](#program-cards).
+
 ## Family discount plugin
 
 File: `html/modules/custom/picc_discount/src/Plugin/Commerce/PromotionOffer/FamilyDiscount.php`
 
-Commerce Promotion offer plugin (id: `picc_family_discount`). Applied via a commerce promotion at the order level.
+Commerce Promotion offer plugin (id: `picc_family_discount`). Applied via a commerce promotion at the order level. `picc_discount_install()` creates the promotion, and `picc_discount_cron()` re-creates it once a day if it's missing (see [activity-deployment.md](activity-deployment.md#family-discount-and-sale-promotions)).
 
 Logic:
 1. Groups order items by variation ID.
-2. For each variation's group, sorts order items (by insertion order).
-3. Assigns each order item a position (1st, 2nd, ..., 5+).
-4. Reads the corresponding discount field on the variation (`field_discount_1` ... `field_discount_5_up`).
+2. Skips the group if the variation is on sale (`picc_discount.sale_manager` `getVariationSale()`). The family discount comes back on its own once the sale ends.
+3. Takes the order items in `getItems()` order (no sorting) and gives each a position (1st, 2nd, ..., 5+).
+4. Reads the matching discount field on the variation (`field_discount_1` ... `field_discount_5_up`).
 5. Computes the adjustment: `unit_price * (discount_pct / 100)`, negated.
 6. Attaches as a `promotion` adjustment on the order item, label "Family Discount".
 
 Discounts are visible in the cart and on the order receipt.
 
-Note: the plugin groups per-variation. So if a family registers for two different sessions, each session's discount is calculated independently.
+Note: the plugin groups per-variation. So if a family registers for 2 different sessions, each session's discount is calculated on its own. A single participant gets `field_discount_1` if it isn't 0.
+
+## Sales
+
+A session is on sale when its `field_sale_type` references a `sale_type` term with a positive `field_discount_percent` and a `field_sale_ends` date that hasn't passed. The sale runs through the end of that day in the site timezone (`system.date` `timezone.default`). A term with no end date counts as ended.
+
+- **`SaleManager`** (`picc_discount.sale_manager`, `src/SaleManager.php`): the single definition of "on sale", used by the offer, the family discount, the Views fields, the checkout notice and cron. `getProductSale()` rolls a product's sessions up to the best sale (highest percentage, then soonest end). `getProductIdsOnSale()` feeds the programs `block_sale` display through `picc_ext_views_query_alter()`.
+- **Offer** `picc_sale` (`src/Plugin/Commerce/PromotionOffer/Sale.php`): takes the term's percentage off each on-sale line. The adjustment label is the term name. The "Seasonal Sale" promotion uses the `picc_order_has_sale_item` condition (`src/Plugin/Commerce/Condition/OrderHasSaleItem.php`) and `any` compatibility.
+- **Badge**: the `picc_sale_badge` field (`picc_ext/src/Plugin/views/field/SaleBadge.php`) on the `programs` view.
+- **Price**: the `picc_sale_price` field (`picc_ext/src/Plugin/views/field/SalePrice.php`) on the `variant_session` view shows the original price struck through, the sale price and a note with the percentage, sale name and end date. The row template shows it in place of the normal price and hides the family discount list while the session is on sale. The display carries the term's cache tags and a max-age that ends with the sale.
+- **Cron**: `_picc_discount_clear_ended_sales()` in `picc_discount_cron()` invalidates `taxonomy_term:ID` tags for sales that ended since the last run (state key `picc_discount.last_sale_check`), for the anonymous page cache.
 
 ## Session listing on the activity page
 
 Each activity product page renders a **Sessions** block listing its variations as cards (date range, capacity, price, family discounts, register button). The block is the `variant_session` view (display `block_session`) embedded in `commerce-product--activity--full.html.twig` via `drupal_view()`.
 
+### Product template
+
+`html/themes/custom/daisyui_ext/templates/commerce/commerce-product--activity--full.html.twig` puts the title hero full width, the details in the main column and the sessions in an aside. The aside branches:
+
+1. `registration_opens` set: a "Registration opens @date" box with a link to the newsletter signup. No sessions are shown.
+2. Else, if `drupal_view_result('variant_session', 'block_session')` has rows: the "Sessions" heading. Anonymous visitors (`not logged_in`) get 1 sign-in box with "Log in to register" and "Create an account" above the sessions view. Then the sessions view.
+3. Else: a "Full or finished for the season" box with a contact link.
+
+`daisyui_ext_preprocess_commerce_product()` adds the `user.roles:authenticated` cache context, because the output changes with `logged_in`.
+
+### Hero
+
+`html/themes/custom/daisyui_ext/templates/field/field--commerce-product--title--activity.html.twig` renders the hero. Its variables come from `daisyui_ext_preprocess_field()` in `daisyui_ext.theme`: `hero_tags` (age range and coaching language), `hero_summary` (the body summary as plain text) and `hero_cta_label` ("See sessions and prices", or "See when registration opens" before the opening date).
+
 ### Row template
 
-`html/themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig` handles per-row rendering. Beyond the visible fields, the template also reads three preprocess-injected variables: `variation_bundle`, `registration_status`, and `spots_remaining`.
+`html/themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig` handles per-row rendering. Beyond the visible fields, the template also reads 3 preprocess-injected variables: `variation_bundle`, `registration_status` and `spots_remaining`.
+
+Anonymous visitors see no register button on available rows, because the product template shows the sign-in box. A full row shows the disabled "Session full" button to everyone. Logged-in visitors get "Register for this session" (or "Register for this swim test") linking to the webform with `product` and `variation` in the query string.
 
 ### Visibility filter
 
 `picc_ext_views_query_alter()` in `html/modules/custom/picc_ext/picc_ext.module` keeps a tracked-bundle variation visible if **either**:
 
 - `SUM(commerce_stock_transaction.qty) > 0` (positive remaining stock), OR
-- it has at least one `activity_registration` or `swim_test_registration` order item in a `completed` or `fulfillment` state order.
+- it has at least 1 `activity_registration` or `swim_test_registration` order item in a `completed` or `fulfillment` state order.
 
-This means a sold-out session with real registrations stays on the page (rendered as **Full**), while a misconfigured session that was never stocked AND has no registrations stays hidden — so a manager who forgets to set capacity doesn't surface a broken row. Only `activity` and `swim_test_slot` bundles are filtered (those marked stock-tracked in `commerce_stock.service_manager.yml`).
+A sold-out session with real registrations stays on the page (rendered as **Full**). A misconfigured session that was never stocked AND has no registrations stays hidden, so a manager who forgets to set capacity doesn't surface a broken row. Tracked bundles are those not set to `always_in_stock` in `commerce_stock.service_manager.yml`: `activity`, `swim_test_slot` and `giftcard`. Only `activity` and `swim_test_slot` show in this view.
+
+The same hook also limits the `programs` view's `block_sale` display to products with a session on sale.
+
+The `variant_session` view itself filters on published status, the interface language and an end date of today or later (`field_date_range_end_value >= today`).
 
 ### Status computation
 
-`picc_registration_views_post_execute()` in `picc_registration.module` runs after the view query and prefetches per-variation data in two batched queries (one for stock totals, one for completed-registration counts). It writes a static cache keyed by variation ID with: `status`, `spots_remaining`, `registrations`.
+`picc_registration_views_post_execute()` in `picc_registration.module` runs after the view query and prefetches per-variation data in 2 batched queries (1 for stock totals, 1 for completed-registration counts). It writes a static cache keyed by variation ID with: `status`, `spots_remaining`, `registrations`. A variation with no stock transactions at all is treated as `available`.
 
 `picc_registration_preprocess_views_view_fields()` reads from that static and exposes `registration_status` + `spots_remaining` to the row template.
 
-The three statuses:
+The 3 statuses:
 
 | Stock | Status | Display |
 |---|---|---|
@@ -167,79 +234,101 @@ The three statuses:
 
 ### Hardcoded threshold
 
-`PICC_REGISTRATION_LOW_STOCK_THRESHOLD = 3` is a module-level `const` at the top of `picc_registration.module`. To change the spots-remaining cutoff for the "Almost full" badge, edit that constant and `drush cr`. There's no admin UI for this yet — see GitHub issue [#38](https://github.com/CraigClark/paddlewithus.ca/issues/38) for the deferred follow-up to expose it as a config form.
+`PICC_REGISTRATION_LOW_STOCK_THRESHOLD = 3` is a module-level `const` at the top of `picc_registration.module`. To change the spots-remaining cutoff for the "Almost full" badge, edit that constant and `drush cr`. There's no admin UI for this yet. See GitHub issue [#38](https://github.com/CraigClark/paddlewithus.ca/issues/38) for the deferred follow-up to expose it as a config form.
 
 ### Accessible disabled buttons
 
-DaisyUI's default `:disabled` styling washes button text below WCAG AA contrast. `daisyui_ext/css/base/base.pcss` overrides `.btn:disabled / .btn[disabled] / .btn-disabled` (matching DaisyUI's `:not(.btn-link, .btn-ghost)` specificity, including a `--btn-fg` reset) to use a solid `--color-base-300` background with full-contrast `--color-base-content` text and a `not-allowed` cursor. This is global — every disabled `.btn` on the site uses the accessible styling. Style changes require `npm run build` in `html/themes/custom/daisyui_ext/`.
+DaisyUI's default `:disabled` styling washes button text below WCAG AA contrast. `daisyui_ext/css/base/base.pcss` overrides `.btn:disabled / .btn[disabled] / .btn-disabled` (matching DaisyUI's `:not(.btn-link, .btn-ghost)` specificity, including a `--btn-fg` reset) to use a solid `--color-base-300` background with full-contrast `--color-base-content` text and a `not-allowed` cursor. This is global: every disabled `.btn` on the site uses the accessible styling. Style changes require `npm run build` in `html/themes/custom/daisyui_ext/`.
+
+## Program cards
+
+The `programs` view (`config/sync/views.view.programs.yml`, page at `/program`) lists activity products as cards. `picc_registration_views_post_execute()` calls `_picc_registration_program_summaries()`, which stores per product: lowest price, session count, first start date and last end date. `picc_registration_preprocess_views_view_fields()` passes it to the template as `program_summary`. `daisyui_ext_preprocess_views_view_fields()` formats `program_price` and `program_dates` for `views-view-fields--programs.html.twig`.
+
+`picc_registration_views_pre_render()` adds the `commerce_product_variation_list` cache tag to the programs view, so a change to a session's price, date or status clears the cached page.
+
+The cards ignore `field_registration_opens`. They count every published activity session, including ones that have ended, so ended sessions must be unpublished (see [activity-deployment.md](activity-deployment.md#setting-up-a-new-season)).
 
 ## Participant roster view
 
 File: `config/sync/views.view.registration.yml`
 
 Display `page_1`:
-- Path: `participant-roster`
+- Path: `participants/roster`
 - Access: roles `coach`, `commerce_manager`
-- Menu: main menu
+- Menu: main menu, title "Participants"
 - Base entity: `commerce_order_item`
 - Relationships: `field_participant` → profile, `commerce_product_variation`, `order_id`
 
 Filters:
 - `type = activity_registration`
 - `state = completed` (via state_machine_state filter on order)
-- `langcode = current interface language` (on both product and variation)
+- `langcode = current interface language` (on the variation)
 
-Exposed filters: program (selective), session (selective), both BEF-enabled with Better Exposed Filters.
+Exposed filters: program (selective), session (selective), Name (`field_name` full text on the participant profile), with Better Exposed Filters.
 
 Fields:
 - Participant name (linked to profile)
-- `participant_status_icons` (custom plugin from picc_ext) — pool, medical, photo icons
+- `participant_status_icons` (custom plugin from picc_ext): pool, medical, photo icons
 - Hidden fields used in header grouping: program title, session description, date range
 
-Display `data_export_1`: CSV export at `participant-roster/YYYY-MM-DD-picc-participant-roster.csv`.
+Display `data_export_1`: CSV export at `participants/roster/export.csv`. The `filename` option names the download `YYYY-MM-DD-picc-participant-roster.csv`.
 
 ## Emails
 
-Three `commerce_email` configs fire on `order_placed`, all filtered to `variation_types: [activity]`:
+3 `commerce_email` configs fire on `order_placed`, all filtered to `variation_types: [activity]`:
 
-1. **`receipt.yml`** — to the customer. HTML table with order details, total, `[commerce_order:order_items_formatted]` token showing each participant.
-2. **`notify_picc.yml`** — to `[site:contact-mail]` (the contact email in Basic site settings, defined in `picc_ext`). Same format, plus a checklist of what the customer received.
-3. **`registration.yml`** — to the customer. Registration package with embedded policy PDFs (waiver, concussion policy, code of conduct, swim test policy) via node references.
+1. **`receipt.yml`**: to the customer. HTML table with order details, total, `[commerce_order:order_items_formatted]` token showing each participant.
+2. **`notify_picc.yml`**: to `[site:contact-mail]` (the contact email in Basic site settings, defined in `picc_ext`). Same format, plus a checklist of what the customer received.
+3. **`registration.yml`**: to the customer. Registration package with embedded policy PDFs (waiver, concussion policy, code of conduct, swim test policy) via node references.
 
-All three are French-translatable via `config/sync/language/fr/commerce_email.commerce_email.*.yml`.
+All 3 are French-translatable via `config/sync/language/fr/commerce_email.commerce_email.*.yml`.
 
 The `[commerce_order:order_items_formatted]` token is custom, defined in `picc_registration_token_info()` + `picc_registration_tokens()`. Renders each order item as "**Participant Name**: Activity Title" on separate lines, with a deduplication check so the name isn't shown twice when the title already contains it.
 
 ## Hooks in picc_registration.module related to activity registration
 
-- **`picc_registration_workflows_alter()`** — Adds a `completed → canceled` transition to `order_default`, letting commerce manager cancel completed orders.
-- **`picc_registration_commerce_order_item_view_alter()`** — For `activity_registration` bundle, appends participant name to the displayed title if not already present.
-- **`picc_registration_form_alter()`** (checkout branch) — Pre-populates billing address from the user's profile address during checkout.
-- **`picc_registration_form_views_form_commerce_cart_form_default_alter()`** — Removes "Update cart" button, adds "Register for more activities" link on the cart page.
-- **`picc_registration_commerce_product_presave()`** — Auto-assigns the default store when none is set.
-- **`picc_registration_token_info()` / `picc_registration_tokens()`** — Defines the `[commerce_order:order_items_formatted]` token.
+- **`picc_registration_workflows_alter()`**: adds a `completed → canceled` transition to `order_default`, letting commerce manager cancel completed orders.
+- **`picc_registration_commerce_order_item_view_alter()`**: for `activity_registration` bundle, appends participant name to the displayed title if not already present.
+- **`picc_registration_form_alter()`** (checkout branch): pre-populates billing address from the user account's `field_address` during checkout.
+- **`picc_registration_form_views_form_commerce_cart_form_default_alter()`**: removes "Update cart" button, adds "Register for more activities" link on the cart page.
+- **`picc_registration_commerce_product_presave()`**: auto-assigns the default store when none is set.
+- **`picc_registration_webform_submission_validate()`**: blocks registration for a session that has ended.
+- **`picc_registration_token_info()` / `picc_registration_tokens()`**: defines the `[commerce_order:order_items_formatted]` token.
+- **`picc_registration_preprocess_commerce_product()`**: sets `registration_opens` and the cache max-age until opening.
+- **`picc_registration_commerce_product_variation_insert()` / `_update()` / `_delete()`**: sync the product age range.
+- **`picc_registration_views_post_execute()`**: session status for `variant_session`, program summaries for `programs`.
+- **`picc_registration_preprocess_views_view_fields()`**: passes `variation_bundle`, `registration_status` and `spots_remaining` to session rows, and `program_summary` to program cards.
+- **`picc_registration_views_pre_render()`**: adds the `commerce_product_variation_list` cache tag to the `programs` view.
+- **`picc_registration_cron()`**: among other jobs, calls `_picc_registration_clear_opened_products()` (state key `picc_registration.opened_products`).
 
 ## picc_sku auto-generated SKUs
 
 File: `html/modules/custom/picc_sku/picc_sku.module`
 
 - `hook_form_alter()` on variation forms pre-fills the SKU with `ACT-<8 hex chars>` (hash of microtime + random int). Loops until unique.
-- `hook_entity_presave()` safety net — fills SKU if still empty (for API/import cases).
+- `hook_entity_presave()` safety net: fills SKU if still empty (for API/import cases).
 - SKU field is hidden from the form completely.
-- Applies to all variation bundles (activity, swim_test_slot).
+- Applies to every variation bundle (`activity`, `swim_test_slot`, `giftcard`, `default`). The prefix is always `ACT-`.
 
 ## Preventing duplicate registrations
 
-Two layers in `PiccRegistrationHandler::createCommerceOrder()`:
-1. **Already in cart** — checks the user's draft cart for the same participant+variation. Skipped with status message.
-2. **Already in completed order** — `isInCompletedOrder()` queries all order items for the participant+variation, checks if any are in `completed` or `fulfillment` state. Skipped with warning message.
+2 layers in `PiccRegistrationHandler::createCommerceOrder()`:
+1. **Already in cart**: checks the user's draft cart for the same participant+variation. Skipped with status message.
+2. **Already in completed order**: `isInCompletedOrder()` queries all order items for the participant+variation, checks if any are in `completed` or `fulfillment` state. Skipped with warning message.
 
-## Key files
+## Main files
 
 ### Module
 - `html/modules/custom/picc_registration/picc_registration.module`
 - `html/modules/custom/picc_registration/src/Plugin/WebformHandler/PiccRegistrationHandler.php`
 - `html/modules/custom/picc_discount/src/Plugin/Commerce/PromotionOffer/FamilyDiscount.php`
+- `html/modules/custom/picc_discount/src/Plugin/Commerce/PromotionOffer/Sale.php`
+- `html/modules/custom/picc_discount/src/Plugin/Commerce/Condition/OrderHasSaleItem.php`
+- `html/modules/custom/picc_discount/src/SaleManager.php`
+- `html/modules/custom/picc_discount/picc_discount.install` and `picc_discount.module`
+- `html/modules/custom/picc_ext/picc_ext.module` (`picc_ext_views_query_alter()`)
+- `html/modules/custom/picc_ext/src/Plugin/views/field/SaleBadge.php`
+- `html/modules/custom/picc_ext/src/Plugin/views/field/SalePrice.php`
 - `html/modules/custom/picc_sku/picc_sku.module`
 
 ### Config
@@ -247,23 +336,29 @@ Two layers in `PiccRegistrationHandler::createCommerceOrder()`:
 - `commerce_product.commerce_product_variation_type.activity.yml`
 - `commerce_order.commerce_order_item_type.activity_registration.yml`
 - `webform.webform.program_registration.yml`
-- `views.view.registration.yml` — participant roster
-- `views.view.variant_session.yml` — session listing on product pages
-- `views.view.participants.yml` — entity checkboxes for the registration webform
+- `views.view.registration.yml`: participant roster
+- `views.view.variant_session.yml`: session listing on product pages
+- `views.view.programs.yml`: program cards
+- `views.view.participants.yml`: entity checkboxes for the registration webform
 - `commerce_email.commerce_email.receipt.yml`
 - `commerce_email.commerce_email.notify_picc.yml`
 - `commerce_email.commerce_email.registration.yml`
 - `commerce_checkout.commerce_checkout_flow.default.yml`
 - `commerce_stripe.settings.yml`
-- `commerce_stock.service_manager.yml` — maps activity variations to `local_stock`
-- Field configs: `field.field.commerce_product.activity.*.yml`, `field.field.commerce_product_variation.activity.*.yml`, `field.field.commerce_order_item.activity_registration.*.yml`
+- `commerce_stock.service_manager.yml`: maps activity, swim test slot and gift card variations to `local_stock`
+- `metatag.metatag_defaults.commerce_product.yml`: description, Open Graph and Twitter descriptions from `[commerce_product:body:summary]`
+- Field configs: `field.field.commerce_product.activity.*.yml`, `field.field.commerce_product_variation.activity.*.yml`, `field.field.commerce_order_item.activity_registration.*.yml`, `field.field.taxonomy_term.sale_type.*.yml`
 
-### Templates
+### Theme
+- `html/themes/custom/daisyui_ext/daisyui_ext.theme`: `hero_tags`, `hero_summary`, `hero_cta_label`, the `user.roles:authenticated` cache context on products, program card formatting, and `show_register` (hides the header Register link on the cart, checkout and registration forms)
+- `html/themes/custom/daisyui_ext/templates/commerce/commerce-product--activity--full.html.twig`
+- `html/themes/custom/daisyui_ext/templates/field/field--commerce-product--title--activity.html.twig`
+- `html/themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig`
+- `html/themes/custom/daisyui_ext/templates/view/views-view-fields--programs.html.twig`
 - `html/themes/custom/daisyui_ext/templates/view/views-view-fields--registration.html.twig`
 - `html/themes/custom/daisyui_ext/templates/view/views-view-grouping--registration.html.twig`
 - `html/themes/custom/daisyui_ext/templates/view/views-view-unformatted--registration.html.twig`
-- `html/themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig`
 
 ### Related (shared with swim tests)
-- `views.view.variant_session.yml` — uses `variation_bundle` from `picc_registration_preprocess_views_view_fields()` to pick the right webform link.
-- `ParticipantStatusIcons` plugin in `picc_ext` — renders the icons on the roster.
+- `views.view.variant_session.yml`: uses `variation_bundle` from `picc_registration_preprocess_views_view_fields()` to pick the right webform link.
+- `ParticipantStatusIcons` plugin in `picc_ext`: renders the icons on the roster.

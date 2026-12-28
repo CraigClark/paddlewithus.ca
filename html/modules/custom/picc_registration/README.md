@@ -1,117 +1,44 @@
-# PICC Registration Module
+# PICC Registration
 
-Custom Drupal module for Petrie Island Canoe Club program registration.
+Program registration and swim tests for Petrie Island Canoe Club. Parents pick family members (participant profiles they already made) on a webform, and the module puts 1 Commerce order item per participant in their cart.
 
-## What It Does
+The full documentation is in the repo's `documentation/` folder. This README only says what's in the module and where to read more.
 
-Processes webform submissions and:
-- Creates Participant profiles with emergency contacts and medical info
-- Validates participant age against program requirements
-- Creates Commerce orders and order items
-- Links participants to orders
-- Redirects to checkout
+## Read this first
 
-## Installation
+- [Activity architecture](../../../../documentation/technical/activity-architecture.md): the product, session and order model, the registration handler and its checks, family discounts, views, emails and hooks
+- [Swim test architecture](../../../../documentation/technical/swim-test-architecture.md): swim status, the swim test and attestation handlers, the coach roster, the no-show review, cron
+- [Activity deployment](../../../../documentation/technical/activity-deployment.md) and [swim test deployment](../../../../documentation/technical/swim-test-deployment.md)
+- [Activity testing](../../../../documentation/technical/activity-testing.md) and [swim test testing](../../../../documentation/technical/swim-test-testing.md)
 
-1. Extract to `web/modules/custom/picc_registration`
-2. Enable: `drush en picc_registration -y`
-3. Clear cache: `drush cr`
-4. Attach handler to webform:
-   - Go to: Structure → Webforms → Program Registration → Settings → Handlers
-   - Click: + Add handler
-   - Select: PICC Registration Handler
-   - Save
+## What's in the module
 
-## Field Mappings
+- `src/Plugin/WebformHandler/`
+  - `PiccRegistrationHandler`: program registration (webform `program_registration`)
+  - `PiccSwimTestRegistrationHandler`: swim test booking (webform `swim_test_registration`)
+  - `PiccSwimAttestationHandler`: swim attestation for participants who turn 15 or older this year
+- `src/Form/SwimTestMarkForm.php`: the coach evaluation and no-show resolve dialogs
+- `src/Plugin/views/field/`: `ParticipantSwimAction`, `ParticipantSwimStatusBadge`, `SwimTestAction`
+- `src/Service/SwimExemptionApplier.php`: marks participants exempt for programs with "Skip swim requirement for this program" ticked
+- `src/Routing/RouteSubscriber.php`
+- `src/Drush/Commands/PiccRegistrationCommands.php`: the drush commands below
+- `tests/src/Unit/PiccRegistrationStockTest.php`: unit test for the stock checks
+- `picc_registration.module`: cron, the registration opening date, the programs page summary and age range sync, form alters, view alters and tokens
+- `translations/fr.po`: French strings. See the project's translation notes before adding any.
 
-### Webform → Profile
+## Cron
 
-- `participant_first_name` + `participant_last_name` → `field_name` (Name module)
-- `participant_birth_date` → `field_birth_date`
-- `emergency_1_name` → `field_emercency_contact_1_name`
-- `emergency_1_phone` → `field_emercency_contact_1_phone`
-- `emergency_1_relationship` → `field_emercency_contact_1_rel`
-- `emergency_2_*` → `field_emercency_contact_2_*`
-- `emergency_3_*` → `field_emercency_contact_3_*`
-- `allergies` → `field_allergies`
-- `medical_notes` → `field_medical_notes`
-- `photo_consent` → `field_photo_consent`
-- `swim_test_acknowledgment` → `field_swim_test_req`
-- `who_participating` (myself) → `field_account_holder`
+`picc_registration_cron()` runs 3 jobs:
 
-### Profile → Order
+- The annual swim status reset
+- The no-show sweep for swim test slots that ended more than 8 hours ago
+- Clearing cached program pages once their registration opening date has passed
 
-- Profile saved with `field_owner` = current user
-- Order item created with `field_participant` = profile ID
-- Order created with user as owner
+## Drush commands
 
-## Features
+- `drush picc:cleanup-orphans` finds order items whose order no longer exists and deletes them through the entity API. Add `--dry-run` to list them without deleting. Product variations aren't touched.
+- `drush picc:apply-swim-exemptions` applies the swim exemption to participants already registered in programs that skip the swim requirement. See the [user doc](../../../../documentation/user/activity-creating.md#skipping-the-swim-test).
 
-✅ Age validation against product variation requirements
-✅ Product/variation validation
-✅ Automatic checkout redirect
-✅ Comprehensive error handling and logging
-✅ Support for optional emergency contacts
-✅ Support for optional medical information
+## Logs
 
-## Logging
-
-All registration attempts logged to watchdog:
-- Success: "Successfully created profile X and order Y"
-- Failure: "Registration failed: [error message]"
-
-View logs: `drush watchdog:show --type=picc_registration`
-
-## Drush Commands
-
-### Clean Up Orphaned Order Items
-
-When an order is deleted, its order items (line items) can be left behind in the database. These orphans no longer belong to any order and can clutter views and reports.
-
-The `picc:cleanup-orphans` command finds order items whose parent order no longer exists and deletes them using the entity API, so all related field data and revisions are properly cleaned up. Product variations are not affected.
-
-Preview orphans without deleting:
-
-```
-drush picc:cleanup-orphans --dry-run
-```
-
-Delete orphans (prompts for confirmation):
-
-```
-drush picc:cleanup-orphans
-```
-
-## Troubleshooting
-
-### Module won't enable
-- Check dependencies are installed (webform, profile, commerce, name)
-- Check .info.yml syntax
-
-### Handler doesn't appear
-- Clear cache: `drush cr`
-- Check file location: `src/Plugin/WebformHandler/PiccRegistrationHandler.php`
-
-### Registration fails silently
-- Check logs: Reports → Recent log messages (type: picc_registration)
-- Common issues:
-  - Field names don't match
-  - No store configured
-  - Age validation failed
-
-### Age validation too strict/loose
-- Edit product variation
-- Adjust field_age_min, field_age_max, field_age_calc_date
-
-## Support
-
-For issues, check:
-1. Watchdog logs
-2. Field machine names match config
-3. Product variations have age fields set
-4. Store exists in Commerce
-
-## Version
-
-1.0.0 - Initial release
-Built for PICC by volunteer dev team
+The handlers log to the `picc_registration` channel: `drush watchdog:show --type=picc_registration`.

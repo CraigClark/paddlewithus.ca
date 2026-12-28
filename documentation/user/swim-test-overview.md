@@ -10,13 +10,13 @@ Petrie Island Canoe Club requires all participants under 15 to pass a swim test 
 - Both are free.
 
 ### Coaches
-- Evaluate kids at the pool using the swim test roster at `/swim-test-roster`.
+- Evaluate kids at the pool using the swim test roster at `/participants/swim-test-roster` (**Participants > Swim test roster** in the menu).
 - Mark each kid **Pass** or **Fail**. Leave alone if they didn't show up (the system will flip it to "no show" automatically 8 hours after the slot ends).
 
 ### Commerce manager
-- Reviews no-shows at `/admin/swim-test-no-shows`.
-- Marks each no-show **Resolved** once the absence has been handled (payment received, absence excused, etc.). Records a reason.
-- Creates product variants for swim test sessions (see [creating-sessions.md](creating-sessions.md)).
+- Reviews no-shows at `/admin/people/swim-test-no-shows`.
+- Clicks **Resolve** on each no-show once the absence has been handled (payment received, absence excused, etc.). Records a reason.
+- Creates product variants for swim test sessions (see [Creating swim test sessions](swim-test-creating-sessions.md)).
 
 ### Administrators
 - Can manually override any participant's swim status on their profile.

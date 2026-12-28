@@ -2,19 +2,19 @@
 
 ## Purpose
 
-When a participant registered for a swim test slot doesn't show up, the system flips their registration status to **No show** 8 hours after the slot ends. The commerce manager reviews these at `/admin/swim-test-no-shows`.
+When a participant registered for a swim test slot doesn't show up, the system flips their registration status to **No show** 8 hours after the slot ends. The commerce manager reviews these at `/admin/people/swim-test-no-shows`. In the admin menu, it's **People > Swim test no-shows**.
 
 The system does **not** automatically invoice or charge for no-shows. That's handled outside Drupal (email, e-transfer, etc.).
 
 ## The view
 
-`/admin/swim-test-no-shows` shows all registrations currently marked No show. Rows are grouped by date.
+The no-show page shows a table of registrations marked No show: date, time, participant and reason.
 
-Filter by **Status**: default is No show. You can also view Resolved items to review history.
+Filter by **Status**: the default is **Outstanding** (still marked No show). Pick **Resolved** to see past resolutions. You can also filter by **Date**.
 
 ## Resolving a no-show
 
-1. Click **Resolved** on the row.
+1. Click **Resolve** on the row.
 2. A dialog opens with a required **Reason / notes** text field.
 3. Enter why the no-show is being resolved:
    - "Payment received"
