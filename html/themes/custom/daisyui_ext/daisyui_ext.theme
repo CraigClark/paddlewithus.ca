@@ -211,6 +211,29 @@ function daisyui_ext_form_views_form_commerce_cart_form_default_alter(&$form, \D
   if (isset($form['actions']['checkout'])) {
     $form['actions']['checkout']['#attributes']['class'] = ['btn', 'btn-primary', 'my-3'];
   }
+  // picc_registration adds "Register for more activities" as an amber
+  // button, which stood out more than Checkout. Make it an outline button so
+  // Checkout is the main action. Themes alter forms after modules.
+  if (isset($form['actions']['register_more'])) {
+    $form['actions']['register_more']['#attributes']['class'] = ['btn', 'btn-outline', 'btn-primary', 'my-3'];
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for block.
+ *
+ * The header (phone drawer) and header_desktop regions each hold a main menu
+ * block, both labelled "Main navigation" in config. Give the phone one its
+ * own name so screen readers can tell the 2 navigation landmarks apart.
+ * "Menu" matches the drawer's "Open menu" button, and Drupal core's French
+ * translation already has it, so /fr doesn't fall back to English.
+ */
+function daisyui_ext_preprocess_block(array &$variables): void {
+  if (($variables['elements']['#id'] ?? NULL) === 'daisyui_ext_main_menu') {
+    $label = t('Menu');
+    $variables['label'] = $label;
+    $variables['configuration']['label'] = $label;
+  }
 }
 
 /**
@@ -224,6 +247,15 @@ function daisyui_ext_form_views_form_commerce_cart_form_default_alter(&$form, \D
 function daisyui_ext_preprocess_field(array &$variables): void {
   $element = $variables['element'] ?? [];
   $field_name = $element['#field_name'] ?? '';
+
+  // Media image field: drop the visually hidden "Image" label. When a photo
+  // sits inside a link (a.picc-card), screen readers read the label as the
+  // start of the link text. The photo's alt text already describes it.
+  if (($element['#entity_type'] ?? NULL) === 'media' && $field_name === 'field_media_image') {
+    $variables['label_hidden'] = TRUE;
+    $variables['label_display'] = 'hidden';
+    return;
+  }
 
   // Add prose class to coach language field.
   if ($field_name === 'field_coach_lang') {

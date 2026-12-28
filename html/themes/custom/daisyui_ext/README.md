@@ -190,3 +190,17 @@ random:
 Clear cache: ```drush cache:rebuild```
 
 The new Random DaisyUI theme will be available under `/admin/appearance/settings/my_daisyui_theme` in the `theme` section.
+
+## Tests
+
+`tests/src/Kernel/DaisyuiExtPreprocessTest.php` covers the theme's PHP hooks in `daisyui_ext.theme`:
+
+- `daisyui_ext_preprocess_field()`: embedded photos get no hidden "Image" label, and other fields still get their changes.
+- `daisyui_ext_preprocess_block()`: only the phone menu block is renamed "Menu". The desktop one stays "Main navigation".
+- `daisyui_ext_form_views_form_commerce_cart_form_default_alter()`: on the cart, **Checkout** is the primary button and "Register for more activities" is an outline button.
+
+Run it with:
+
+```
+ddev exec "SIMPLETEST_DB=sqlite://localhost//tmp/daisyui-ext-test.sqlite SIMPLETEST_BASE_URL=http://localhost vendor/bin/phpunit -c html/core html/themes/custom/daisyui_ext/tests"
+```

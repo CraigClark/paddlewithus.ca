@@ -290,7 +290,7 @@ The `[commerce_order:order_items_formatted]` token is custom, defined in `picc_r
 - **`picc_registration_workflows_alter()`**: adds a `completed → canceled` transition to `order_default`, letting commerce manager cancel completed orders.
 - **`picc_registration_commerce_order_item_view_alter()`**: for `activity_registration` bundle, appends participant name to the displayed title if not already present.
 - **`picc_registration_form_alter()`** (checkout branch): pre-populates billing address from the user account's `field_address` during checkout.
-- **`picc_registration_form_views_form_commerce_cart_form_default_alter()`**: removes "Update cart" button, adds "Register for more activities" link on the cart page.
+- **`picc_registration_form_views_form_commerce_cart_form_default_alter()`**: removes "Update cart" button, adds "Register for more activities" link on the cart page. The theme (`daisyui_ext_form_views_form_commerce_cart_form_default_alter()`) styles that link as an outline button and **Checkout** as the primary button, so Checkout is the main action.
 - **`picc_registration_commerce_product_presave()`**: auto-assigns the default store when none is set.
 - **`picc_registration_webform_submission_validate()`**: blocks registration for a session that has ended.
 - **`picc_registration_token_info()` / `picc_registration_tokens()`**: defines the `[commerce_order:order_items_formatted]` token.

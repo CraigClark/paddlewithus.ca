@@ -259,10 +259,12 @@ A short label above a heading or at the top of a card, in amber capitals.
 
 For cards where the whole card goes to 1 page. Use `<a class="picc-card">` in place of `<div class="picc-card">`, and don't put other links inside. Add `picc-cards--path` to the row for 6 narrow cards with 4:3 photos, as on the home page. It shows 3 across on desktop (from 56rem), 2 on tablets, and compact rows with the photo on the left on phones (under 40rem). Use 6 cards so none sits alone.
 
+Give the photo in a link card an empty alt: put `alt="&quot;&quot;"` on its `<drupal-media>` tag, which is what the CKEditor "decorative image" option saves. The card's title is already the link text, so screen readers shouldn't read the photo too.
+
 ```html
 <div class="picc-cards picc-cards--path">
   <a class="picc-card" href="...">
-    <drupal-media data-entity-type="media" data-entity-uuid="UUID" data-view-mode="card_4x3"></drupal-media>
+    <drupal-media alt="&quot;&quot;" data-entity-type="media" data-entity-uuid="UUID" data-view-mode="card_4x3"></drupal-media>
     <div class="picc-card__body">
       <p class="picc-eyebrow">Ages 4 to 8</p>
       <h3>Program name</h3>
