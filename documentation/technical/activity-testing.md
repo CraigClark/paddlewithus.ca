@@ -44,8 +44,24 @@ Before you test on a database pulled from prod, run `ddev drush cim` and disable
 1. Create a variation with capacity 2.
 2. Register participant A (capacity becomes 1).
 3. Register participant B (capacity becomes 0).
-4. Try registering participant C. You get "Sorry, this session is at capacity. Please try a different session."
+4. Open the form for the session again. It doesn't open: "This session is full. Go back and choose another session.", with a "Back to [program]" link. The session card shows "Session full".
 5. Try registering 2 participants at once when capacity is 1: "Sorry, only 1 spot(s) remain for this session. You selected 2 participants."
+6. If the form was already open when the last spot went, submitting it gives "Sorry, this session is at capacity. Please try a different session."
+
+### Places held in carts
+
+1. Create a variation with capacity 1.
+2. As family A, register 1 participant and leave the cart without checking out.
+3. As family B, view the program page. The session shows a disabled "Full for now" button and "Some places are in carts that haven't been checked out yet. Check back tomorrow." Opening the form shows "This session is full."
+4. As family A, open the form again. It doesn't open: "Your cart holds the last place in this session. Check out to keep it.", with a link to the cart. Their own cart counts too, so they can't add a 2nd child to the last place.
+5. Empty family A's cart (remove the line). Family B's card goes back to available on the next load, without a cache clear.
+
+### Form summary
+
+1. Open "Register for this session" on any session. The top of the form reads "You're registering for [program]", with the session, "[price] per person" and a "Choose a different session" link to the program page. When the form is closed for any reason, that link is gone and only "Back to [program]" shows.
+2. Open the form with a `variation` ID that doesn't exist or isn't published. The form is hidden and shows "We couldn't find that session. Go back to the program page and choose a session."
+3. For a session that has ended, the form is hidden and shows "This session has already ended on [date]. Please select a different session."
+4. After a successful registration, the cart shows "Added to your cart. Your registration isn't confirmed until you check out. Check out within 24 hours to keep your spot."
 
 ### Concurrent registration (stock lock)
 
@@ -82,7 +98,7 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
    - The sessions aside shows "Registration opens [date]" and no sessions.
    - The hero button reads "See when registration opens".
    - The date uses the format "January 11, 2027" in English and "11 janvier 2027" in French.
-3. Open `/form/program-registration?product=X&variation=Y` directly and submit. The handler refuses with "Registration for this program opens on [date]." and no order is created. For a swim test slot product the message is "Swim test booking opens on [date]."
+3. Open `/form/program-registration?product=X&variation=Y` directly. The form is hidden and shows "Registration for this program opens on [date]." with a "Back to [program]" link. For a swim test slot product the message is "Swim test booking opens on [date]." If a form was opened earlier and is submitted now, the handler refuses with the same message and no order is created.
 4. Wait until the opening time passes:
    - Logged in: the page shows the sessions on the next load (the render max-age has expired).
    - Logged out: the page stays cached until cron runs. Run `ddev drush cron`, then reload. The sessions show and the watchdog has "Registration opened: cleared cached pages for 1 products."
@@ -108,7 +124,7 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 
 1. Log out and open a product page with available sessions.
 2. Above the sessions, check for 1 box with "Log in to pick a session and register.", a "Log in to register" button and a "Create an account" link. Both links return to the product page after login.
-3. Check available and "Almost full" rows have no register button. A full row shows the disabled "Session full" button.
+3. Check available and "Almost full" rows have no register button. A full row shows the disabled "Session full" button, or "Full for now" when other carts hold the last places.
 4. Log in and reload. The box is gone and each available row has "Register for this session".
 
 ### Cancellation
@@ -127,17 +143,22 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 3. Verify exposed filters work (program, session, name).
 4. Click the CSV link at the bottom of the roster, or visit `/participants/roster/export.csv`. The file is named `YYYY-MM-DD-picc-participant-roster.csv`.
 
-## Unit tests
+## Automated tests
 
 - `html/modules/custom/picc_registration/tests/src/Unit/PiccRegistrationStockTest.php`
+- Kernel: `html/modules/custom/picc_registration/tests/src/Kernel/SessionAvailabilityTest.php` (places left, carts held, the check before the form opens) and `RegistrationOpensTest.php`
 - `html/modules/custom/picc_discount/tests/src/Unit/FamilyDiscountTest.php`
 - `html/modules/custom/picc_discount/tests/src/Unit/EnsurePromotionTest.php`
 
-Run them with PHPUnit and core's config, for example `ddev exec vendor/bin/phpunit -c html/core html/modules/custom/picc_discount/tests/src/Unit`.
+Run them with PHPUnit and core's config, for example `ddev exec vendor/bin/phpunit -c html/core html/modules/custom/picc_discount/tests/src/Unit`. Kernel tests also need a test database:
+
+```
+ddev exec "SIMPLETEST_DB=sqlite://localhost//tmp/picc-registration-test.sqlite SIMPLETEST_BASE_URL=http://localhost vendor/bin/phpunit -c html/core html/modules/custom/picc_registration/tests"
+```
 
 ## Common issues
 
-### "Registration successful" but no order created
+### "Added to your cart" but no order created
 
 Check watchdog for errors: `drush watchdog:show --count=10 --severity=3 --type=picc_registration`. The handler logs everything with full context. Common causes:
 - Stock lock acquire failed (high contention, rare).
@@ -200,11 +221,10 @@ foreach (\$o->getItems() as \$oi) {
 }
 "
 
-# Check stock level for a variation
+# Check places left for a variation (committed stock, held in carts, left)
 ddev drush php:eval "
 \$v = \Drupal::entityTypeManager()->getStorage('commerce_product_variation')->load(VARIATION_ID);
-\$svc = \Drupal::service('commerce_stock.service_manager')->getService(\$v);
-\$locs = \Drupal::entityTypeManager()->getStorage('commerce_stock_location')->loadByProperties(['status' => TRUE]);
-echo 'Stock: ' . \$svc->getStockChecker()->getTotalStockLevel(\$v, \$locs) . PHP_EOL;
+\$a = \Drupal::service('picc_registration.session_availability');
+echo 'Committed: ' . \$a->committed(\$v) . ' | Left: ' . \$a->placesLeft(\$v) . PHP_EOL;
 "
 ```

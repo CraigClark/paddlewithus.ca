@@ -33,6 +33,7 @@ class RegistrationOpensTest extends CommerceKernelTestBase {
   protected static $modules = [
     'path',
     'commerce_product',
+    'commerce_stock',
     'datetime',
     'language',
     'locale',

@@ -17,6 +17,7 @@ Each session shows its status:
 - **Available:** normal display, with a register button.
 - **Almost full:** a yellow badge when 3 or fewer spots remain. The register button still works.
 - **Full:** a red "Full" badge instead of the spots line, and a disabled "Session full" button. Parents can see the session exists but can't register.
+- **Full for now:** the last spots are in carts that haven't been checked out yet. The parent's own cart can be 1 of them. The button says "Full for now", with "Some places are in carts that haven't been checked out yet. Check back tomorrow." A cart that isn't checked out is emptied after 1 day, and the spots open up again.
 - **On sale:** the original price crossed out, the sale price, the percentage off and when the sale ends. See [Running a sale](sales.md).
 
 Sessions that never had a capacity and have no registrations don't show at all.
@@ -24,7 +25,9 @@ Sessions that never had a capacity and have no registrations don't show at all.
 ## Registering
 
 1. The parent clicks **Register for this session** beside a session. They have to be logged in to see this button.
-2. The program registration form opens.
+2. The registration form opens with "You're registering for" and the program name, the session, the price per person and a **Choose a different session** link.
+
+   If registration hasn't opened yet, the session has ended or it's full, the form doesn't open. The parent sees why, with a **Back to** link to the program page. If the parent's own cart holds the last spot, they see "Your cart holds the last place in this session. Check out to keep it.", with a link to the cart.
 3. The form lists the parent's family members, with each one's name, photo consent and shirt size.
 4. The parent can:
    - Tick the participants to register.
@@ -40,17 +43,19 @@ Sessions that never had a capacity and have no registrations don't show at all.
 
 ## What the form checks
 
-- **Opening date:** if registration hasn't opened, the form refuses with "Registration for this program opens on" the date.
+The site checks the opening date, the session date and the spots twice: when the form opens, and again when the parent clicks **Register**.
+
+- **Opening date:** if registration hasn't opened, the form shows "Registration for this program opens on" the date.
 - **Age:** each participant must be within the session's age range. If not, the form lists who doesn't fit, with their age.
 - **Session date:** the session can't have ended.
-- **Capacity:** there must be enough spots for everyone selected. If someone else takes the last spot first, the form shows an error.
+- **Capacity:** there must be enough spots for everyone selected. Spots in carts that haven't been checked out count as taken, including the parent's own. A participant who's already in the cart doesn't need a new spot. If someone else takes the last spot first, the form shows an error.
 - **Already registered:** a participant who's already in the cart or a completed order for this session is skipped, with a message.
 
 ## Cart and checkout
 
 After a successful registration:
 
-1. The parent sees "Registration successful! Proceeding to checkout..."
+1. The parent sees "Added to your cart. Your registration isn't confirmed until you check out. Check out within 24 hours to keep your spot."
 2. The cart opens (`/cart`).
 3. There's 1 line for each participant, with the session name and the participant's name.
 4. Family discounts and sale prices are applied in the cart.

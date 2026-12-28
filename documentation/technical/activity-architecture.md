@@ -99,6 +99,18 @@ A registration that fails inside the handler (opening date, age or capacity) sti
 
 File: `html/modules/custom/picc_registration/src/Plugin/WebformHandler/PiccRegistrationHandler.php`
 
+### Before the form opens
+
+Both registration handlers use `BookingFormTrait` (`src/Plugin/WebformHandler/BookingFormTrait.php`). Its `alterForm()` runs on new submissions:
+
+1. Loads the session from `?variation=` (`bookingVariation()`: a published variation of the handler's bundle, `activity` or `swim_test_slot`). If there isn't one, the form is closed with "We couldn't find that session."
+2. Adds the summary at the top (`bookingSummary()`): "You're registering for @program" or "You're booking a swim test", the session, "@price per person" when the price isn't $0, and a **Choose a different session** link to the program.
+3. Runs `validateRegistrationOpen()` and `validateSessionDate()`, then `placesLeft()`. If any fails, `closeBookingForm()` hides every element and the actions, drops the **Choose a different session** link, and shows the reason in an alert with a **Back to @program** link. When no places are left and `heldByAccount()` says the current account's cart holds some, the reason is "Your cart holds the last place in this session. Check out to keep it." with a link to the cart.
+
+The form is uncacheable (max-age 0, contexts `url.query_args:variation` and `user`), so the summary and the places are always current. The same checks run again on submit.
+
+### On submit
+
 `submitForm()` flow:
 1. Extract selected participants (filter out zero/unchecked).
 2. `validateVariation()`: load variation by ID.
@@ -106,15 +118,14 @@ File: `html/modules/custom/picc_registration/src/Plugin/WebformHandler/PiccRegis
 4. `validateSessionDate()`: `field_date_range.end_value` must be in the future.
 5. `validateParticipantsAge()`: each participant's `field_birth_date` vs. `field_age_min`/`field_maximum_age`/`field_age_calc_date`. Throws with a list of failures.
 6. `createCommerceOrderWithStockLock()`: acquires a mutex lock, re-checks stock, creates order items, adds to cart.
-7. Redirect to `/cart` (commerce cart page).
+7. Shows "Added to your cart. Your registration isn't confirmed until you check out. Check out within 24 hours to keep your spot." and redirects to `/cart`. Carts expire after 1 day (`cart_expiration` on the `default` order type).
 
 Main methods:
-- **`checkStockAvailability()`**: queries `commerce_stock_transaction` for total stock. Subtracts items sitting in draft carts (across all users) to get effective availability. Accounts for the current user's own cart items to avoid double-counting.
+- **`checkStockAvailability()`**: asks `picc_registration.session_availability` for `placesLeft()` and throws if there aren't enough for the participants selected. Participants already in the family's cart or a completed order aren't counted as new, so re-sending a child already in the cart passes. See [Places left](#places-left).
 - **`createCommerceOrder()`**: finds existing draft cart for the user, skips participants already in cart or in completed orders, creates new order items, then adds to cart or creates a new draft order. Post-save, reloads each order item and sets its title to the variation title plus the participant name ("Variation title - Participant Name"). It then calls `picc_registration.swim_exemption_applier` on each item.
 - **`createCommerceOrderWithStockLock()`**: wraps the above in `\Drupal::lock()->acquire('picc_registration_stock_' . $variation_id, 15.0)`. Retries once after `wait()`. Releases in `finally`.
 - **`findDraftOrder()`**: loads most recent draft+cart order for the user.
 - **`isInCompletedOrder()`**: checks if participant+variation is already in a completed or fulfillment order.
-- **`countDraftCartItemsForVariation()`**: raw SQL count of draft cart items for the variation across all users.
 - **`getStore()`**: loads the first store (assumes 1 store).
 
 ### Cart and checkout
@@ -201,9 +212,9 @@ Each activity product page renders a **Sessions** block listing its variations a
 
 ### Row template
 
-`html/themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig` handles per-row rendering. Beyond the visible fields, the template also reads 3 preprocess-injected variables: `variation_bundle`, `registration_status` and `spots_remaining`.
+`html/themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig` handles per-row rendering. Beyond the visible fields, the template also reads 4 preprocess-injected variables: `variation_bundle`, `registration_status`, `spots_remaining` and `spots_held`.
 
-Anonymous visitors see no register button on available rows, because the product template shows the sign-in box. A full row shows the disabled "Session full" button to everyone. Logged-in visitors get "Register for this session" (or "Register for this swim test") linking to the webform with `product` and `variation` in the query string.
+Anonymous visitors see no register button on available rows, because the product template shows the sign-in box. A full row shows the disabled "Session full" button to everyone, or "Full for now" when `spots_held` is TRUE. Logged-in visitors get "Register for this session" (or "Register for this swim test") linking to the webform with `product` and `variation` in the query string.
 
 ### Visibility filter
 
@@ -218,19 +229,33 @@ The same hook also limits the `programs` view's `block_sale` display to products
 
 The `variant_session` view itself filters on published status, the interface language and an end date of today or later (`field_date_range_end_value >= today`).
 
+### Places left
+
+`picc_registration.session_availability` (`src/Service/SessionAvailability.php`) is the one count of places left. The session cards, the check before the form opens and both handlers' submit checks all use it, so they always agree.
+
+- `isTracked()`: the variation's stock service isn't `always_in_stock` and has a checker.
+- `committed()`: the stock level from commerce_stock (`getTotalStockLevel()` over active locations). Paid registrations have already taken their places off it. A tracked variation with no stock records has 0.
+- `heldInCarts($variation_id, $type, $uid)`: order items of the session's registration type (`activity_registration` or `swim_test_registration`) in `draft` orders. With a uid, it counts only that account's carts.
+- `heldByAccount($variation, $uid)`: places in 1 account's own cart. The form uses it to tell a family their cart holds the last place.
+- `placesLeft($variation)`: `committed - heldInCarts`, never below 0, or NULL when untracked. It counts every cart, the family's own included, so the cards, the form check and the submit check give the same answer. Counting the family's own cart stops a family adding a 2nd child to the last place.
+- `status($variation, $threshold)`: `status` (`available`, `low` or `full`), `spots_remaining`, and `held`, which is TRUE when the session is full only because of carts (`committed > 0`).
+
+Card caches only know about the variation, so `_picc_registration_clear_session_cards()` invalidates `commerce_product_variation:ID` when a registration order item is inserted or deleted, and when an order changes state (`hook_commerce_order_item_insert`, `_delete` and `hook_commerce_order_update`).
+
 ### Status computation
 
-`picc_registration_views_post_execute()` in `picc_registration.module` runs after the view query and prefetches per-variation data in 2 batched queries (1 for stock totals, 1 for completed-registration counts). It writes a static cache keyed by variation ID with: `status`, `spots_remaining`, `registrations`. A variation with no stock transactions at all is treated as `available`.
+`picc_registration_views_post_execute()` loads the view's variations and stores `SessionAvailability::status()` for each in a static cache. `picc_registration_preprocess_views_view_fields()` exposes `registration_status`, `spots_remaining` and `spots_held` to the row template.
 
-`picc_registration_preprocess_views_view_fields()` reads from that static and exposes `registration_status` + `spots_remaining` to the row template.
+The statuses:
 
-The 3 statuses:
-
-| Stock | Status | Display |
+| Places left | Status | Display |
 |---|---|---|
 | `> PICC_REGISTRATION_LOW_STOCK_THRESHOLD` | `available` | Capacity line + active register button |
 | `1` to `PICC_REGISTRATION_LOW_STOCK_THRESHOLD` | `low` | Capacity line + warning badge "Almost full" + active register button |
-| `<= 0` | `full` | Red badge "Full" (replaces capacity line) + disabled "Session full" button |
+| `0`, places taken by paid registrations | `full` | Red badge "Full" (replaces capacity line) + disabled "Session full" button |
+| `0`, last places in draft carts, any account's (`held`) | `full` | Disabled "Full for now" button and "Some places are in carts that haven't been checked out yet. Check back tomorrow." |
+
+A family whose own cart holds the last places also sees "Full for now" on the card. The form tells them to check out.
 
 ### Hardcoded threshold
 
@@ -297,8 +322,9 @@ The `[commerce_order:order_items_formatted]` token is custom, defined in `picc_r
 - **`picc_registration_preprocess_commerce_product()`**: sets `registration_opens` and the cache max-age until opening.
 - **`picc_registration_commerce_product_variation_insert()` / `_update()` / `_delete()`**: sync the product age range.
 - **`picc_registration_views_post_execute()`**: session status for `variant_session`, program summaries for `programs`.
-- **`picc_registration_preprocess_views_view_fields()`**: passes `variation_bundle`, `registration_status` and `spots_remaining` to session rows, and `program_summary` to program cards.
+- **`picc_registration_preprocess_views_view_fields()`**: passes `variation_bundle`, `registration_status`, `spots_remaining` and `spots_held` to session rows, and `program_summary` to program cards.
 - **`picc_registration_views_pre_render()`**: adds the `commerce_product_variation_list` cache tag to the `programs` view.
+- **`picc_registration_commerce_order_item_insert()` / `_delete()`, `picc_registration_commerce_order_update()`**: clear the session card cache when a registration enters or leaves a cart, or its order changes state (`_picc_registration_clear_session_cards()`).
 - **`picc_registration_cron()`**: among other jobs, calls `_picc_registration_clear_opened_products()` (state key `picc_registration.opened_products`).
 
 ## picc_sku auto-generated SKUs
@@ -321,6 +347,8 @@ File: `html/modules/custom/picc_sku/picc_sku.module`
 ### Module
 - `html/modules/custom/picc_registration/picc_registration.module`
 - `html/modules/custom/picc_registration/src/Plugin/WebformHandler/PiccRegistrationHandler.php`
+- `html/modules/custom/picc_registration/src/Plugin/WebformHandler/BookingFormTrait.php`: the check and summary before the form opens, shared with the swim test handler
+- `html/modules/custom/picc_registration/src/Service/SessionAvailability.php`: places left
 - `html/modules/custom/picc_discount/src/Plugin/Commerce/PromotionOffer/FamilyDiscount.php`
 - `html/modules/custom/picc_discount/src/Plugin/Commerce/PromotionOffer/Sale.php`
 - `html/modules/custom/picc_discount/src/Plugin/Commerce/Condition/OrderHasSaleItem.php`

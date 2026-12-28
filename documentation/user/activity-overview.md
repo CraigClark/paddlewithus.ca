@@ -49,7 +49,7 @@ The program's age range, shown on its card, is set automatically from its sessio
 
 ### Capacity
 
-Each session has a capacity. When it's full, the session stays on the program page with a red **Full** badge and a disabled **Session full** button, so parents can see it but can't register. The site checks capacity at the moment of registering, so 2 parents can't take the last spot at the same time.
+Each session has a capacity. When it's full, the session stays on the program page with a red **Full** badge and a disabled **Session full** button, so parents can see it but can't register. Spots in carts that haven't been checked out count as taken. If carts hold the last spots, the button says **Full for now**, and the spots open up again when the carts are emptied after 1 day. That includes the parent's own cart. If their cart holds the last spot, the form tells them to check out to keep it. The site checks capacity when the form opens and again at the moment of registering, so 2 parents can't take the last spot at the same time.
 
 ### Family discounts
 

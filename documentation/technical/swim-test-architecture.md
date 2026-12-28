@@ -68,9 +68,9 @@ There is intentionally **no update hook** for this. At deploy time the flag is e
 
 1. Parent visits `/program/swim-test`, sees variants from the `variant_session` view.
 2. `picc_ext_views_query_alter()` keeps a stock-tracked variant visible if it has stock above 0 or at least 1 completed or fulfillment registration. Sold-out slots render as **Full** with a disabled button. Variants never stocked and never registered against stay hidden.
-3. Click "Register for this swim test" → `/form/swim-test-registration?product=X&variation=Y`.
+3. Click "Register for this swim test" → `/form/swim-test-registration?product=X&variation=Y` (webform title "Book a swim test"). Before the form shows, `BookingFormTrait::alterBookingForm()` adds "You're booking a swim test" with the slot and a "Choose a different session" link, and hides the form with the reason if booking hasn't opened, the slot has passed or it's full ("This swim test time is full. Go back and choose another time."). See [activity architecture](activity-architecture.md#before-the-form-opens).
 4. The `swim_test_registration` webform filters participants to under-15s via `er_swim_participants` (Dec 31 of `current_year - 15`, injected by `picc_registration_views_query_alter()`).
-5. On submit, `PiccSwimTestRegistrationHandler::submitForm()` refuses the booking with "Swim test booking opens on @date." while the swim test product's `field_registration_opens` is in the future (`_picc_registration_opens_at()`), then validates, locks for stock, creates one order item per selected participant, and transitions the order to `completed`.
+5. On submit, `PiccSwimTestRegistrationHandler::submitForm()` refuses the booking with "Swim test booking opens on @date." while the swim test product's `field_registration_opens` is in the future (`_picc_registration_opens_at()`), then validates, locks for stock, creates one order item per selected participant, and transitions the order to `completed`. Places left come from `picc_registration.session_availability`, the same count as the cards. Places in other families' draft carts count as taken. See [Places left](activity-architecture.md#places-left).
 6. `commerce_email` fires `swim_test_receipt` and `swim_test_notify_picc` on `order_placed` (filtered to swim_test_slot variation type).
 
 ### Parent attests an adult

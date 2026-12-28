@@ -18,7 +18,7 @@ categories:
 elements: |-
   participants:
     '#type': webform_entity_checkboxes
-    '#title': '<h2>Select Participants</h2>'
+    '#title': '<h2>Select participants</h2>'
     '#description': 'Select the family members you are attesting can swim.'
     '#required': true
     '#target_type': profile

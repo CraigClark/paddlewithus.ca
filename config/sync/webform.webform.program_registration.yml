@@ -11,7 +11,7 @@ uid: 1
 template: false
 archive: false
 id: program_registration
-title: 'Program Registration'
+title: 'Register for a program'
 description: ''
 categories:
   - Commerce
@@ -26,7 +26,7 @@ elements: |-
     '#default_value': '[current-page:query:variation]'
   participants:
     '#type': webform_entity_checkboxes
-    '#title': '<h2>Select Participants</h2>'
+    '#title': '<h2>Select participants</h2>'
     '#required': true
     '#target_type': profile
     '#selection_handler': views

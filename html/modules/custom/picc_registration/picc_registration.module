@@ -645,60 +645,14 @@ function picc_registration_views_post_execute(ViewExecutable $view) {
     return;
   }
 
-  $connection = \Drupal::database();
-
-  // Remaining stock per variation = SUM(commerce_stock_transaction.qty).
-  // Untracked bundles (always_in_stock) have no transactions; they fall
-  // through to the "no entry" branch below and end up as 'available'.
-  $stock_query = $connection->select('commerce_stock_transaction', 'st')
-    ->fields('st', ['entity_id'])
-    ->condition('st.entity_type', 'commerce_product_variation')
-    ->condition('st.entity_id', $variation_ids, 'IN')
-    ->groupBy('st.entity_id');
-  $stock_query->addExpression('SUM(st.qty)', 'total');
-  $stock_totals = $stock_query->execute()->fetchAllKeyed(0, 1);
-
-  // Completed/fulfilled registration counts per variation.
-  $reg_query = $connection->select('commerce_order_item', 'oi');
-  $reg_query->join('commerce_order__order_items', 'ooi', 'ooi.order_items_target_id = oi.order_item_id');
-  $reg_query->join('commerce_order', 'o', 'o.order_id = ooi.entity_id');
-  $reg_query->fields('oi', ['purchased_entity']);
-  $reg_query->condition('oi.type', ['activity_registration', 'swim_test_registration'], 'IN');
-  $reg_query->condition('oi.purchased_entity', $variation_ids, 'IN');
-  $reg_query->condition('o.state', ['completed', 'fulfillment'], 'IN');
-  $reg_query->groupBy('oi.purchased_entity');
-  $reg_query->addExpression('COUNT(oi.order_item_id)', 'cnt');
-  $reg_counts = $reg_query->execute()->fetchAllKeyed(0, 1);
-
+  // Places left come from the same service the registration forms use, so
+  // a card never says a session is open when the form would refuse it.
+  // Places held in other families' carts count as taken.
+  $availability = \Drupal::service('picc_registration.session_availability');
+  $variations = \Drupal::entityTypeManager()->getStorage('commerce_product_variation')->loadMultiple($variation_ids);
   $cache = &drupal_static('picc_registration_session_status', []);
-  foreach ($variation_ids as $vid) {
-    $has_stock_record = array_key_exists($vid, $stock_totals);
-    $stock = $has_stock_record ? (int) $stock_totals[$vid] : 0;
-    $registrations = isset($reg_counts[$vid]) ? (int) $reg_counts[$vid] : 0;
-
-    if (!$has_stock_record) {
-      // Untracked bundle (always_in_stock) — treat as available.
-      $status = 'available';
-      $spots = NULL;
-    }
-    elseif ($stock <= 0) {
-      $status = 'full';
-      $spots = 0;
-    }
-    elseif ($stock <= PICC_REGISTRATION_LOW_STOCK_THRESHOLD) {
-      $status = 'low';
-      $spots = $stock;
-    }
-    else {
-      $status = 'available';
-      $spots = $stock;
-    }
-
-    $cache[$vid] = [
-      'status' => $status,
-      'spots_remaining' => $spots,
-      'registrations' => $registrations,
-    ];
+  foreach ($variations as $vid => $variation) {
+    $cache[$vid] = $availability->status($variation, PICC_REGISTRATION_LOW_STOCK_THRESHOLD);
   }
 }
 
@@ -736,15 +690,18 @@ function picc_registration_preprocess_views_view_fields(&$variables) {
     $info = $cache[(int) $variation->id()] ?? [
       'status' => 'available',
       'spots_remaining' => NULL,
-      'registrations' => 0,
+      'held' => FALSE,
     ];
     $variables['registration_status'] = $info['status'];
     $variables['spots_remaining'] = $info['spots_remaining'];
+    // TRUE when the session is full only because of places held in carts.
+    $variables['spots_held'] = $info['held'];
   }
   else {
     $variables['variation_bundle'] = '';
     $variables['registration_status'] = 'available';
     $variables['spots_remaining'] = NULL;
+    $variables['spots_held'] = FALSE;
   }
 }
 
@@ -1216,5 +1173,49 @@ function _picc_registration_clear_opened_products(): void {
     Cache::invalidateTags(Cache::mergeTags($tags, ['commerce_product_list']));
     $state->set('picc_registration.opened_products', $handled);
     \Drupal::logger('picc_registration')->notice('Registration opened: cleared cached pages for @count products.', ['@count' => $opened]);
+  }
+}
+
+/**
+ * Clears cached session cards when a registration enters or leaves a cart.
+ *
+ * Session cards count places held in carts as taken. Their cache only knows
+ * about the variation, so a cart change has to clear it.
+ */
+function _picc_registration_clear_session_cards(array $order_items): void {
+  $tags = [];
+  foreach ($order_items as $item) {
+    if (in_array($item->bundle(), ['activity_registration', 'swim_test_registration'], TRUE) && $item->getPurchasedEntityId()) {
+      $tags[] = 'commerce_product_variation:' . $item->getPurchasedEntityId();
+    }
+  }
+  if ($tags) {
+    Cache::invalidateTags(array_unique($tags));
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for commerce_order_item.
+ */
+function picc_registration_commerce_order_item_insert(EntityInterface $item): void {
+  _picc_registration_clear_session_cards([$item]);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_delete() for commerce_order_item.
+ */
+function picc_registration_commerce_order_item_delete(EntityInterface $item): void {
+  _picc_registration_clear_session_cards([$item]);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for commerce_order.
+ *
+ * Placing, cancelling or refunding an order changes the places left.
+ */
+function picc_registration_commerce_order_update(EntityInterface $order): void {
+  $original = $order->getOriginal();
+  if ($original && $original->getState()->getId() !== $order->getState()->getId()) {
+    _picc_registration_clear_session_cards($order->getItems());
   }
 }

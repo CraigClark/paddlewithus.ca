@@ -4,7 +4,7 @@
 
 1. Parent goes to `/program/swim-test`.
 2. Sessions list shows future slots. Full slots show a red **Full** badge and a disabled **Session full** button.
-3. Click **Register for this swim test** on a slot.
+3. Click **Register for this swim test** on a slot. The form opens with "You're booking a swim test", the time and a **Choose a different session** link. If the slot is full or has passed, or booking hasn't opened, the form doesn't open. It says why, with a **Back to** link.
 4. The form lists the parent's eligible family members (under 15, not already cleared):
    - Kids who already passed, attested, or are exempt appear disabled.
    - Kids already registered for a future swim test are disabled with a note about their existing booking.

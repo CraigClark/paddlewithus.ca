@@ -11,3 +11,9 @@ services:
     arguments:
       - '@entity_type.manager'
       - '@logger.channel.picc_registration'
+  picc_registration.session_availability:
+    class: Drupal\picc_registration\Service\SessionAvailability
+    arguments:
+      - '@entity_type.manager'
+      - '@database'
+      - '@commerce_stock.service_manager'

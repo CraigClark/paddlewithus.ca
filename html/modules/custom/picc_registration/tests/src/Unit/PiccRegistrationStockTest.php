@@ -16,6 +16,7 @@ use Drupal\commerce_product\Entity\ProductVariation;
 use Drupal\commerce_stock\StockCheckInterface;
 use Drupal\commerce_stock\StockServiceInterface;
 use Drupal\commerce_stock\StockServiceManagerInterface;
+use Drupal\picc_registration\Service\SessionAvailability;
 use Drupal\Tests\UnitTestCase;
 
 /**
@@ -81,7 +82,7 @@ class PiccRegistrationStockTest extends UnitTestCase {
         return $this->createMock(EntityStorageInterface::class);
       });
 
-    // Mock the database connection for countDraftCartItemsForVariation().
+    // Mock the database connection for the count of places held in carts.
     $this->database = $this->createMock(Connection::class);
 
     // Mock the logger factory (used by \Drupal::logger()).
@@ -104,6 +105,9 @@ class PiccRegistrationStockTest extends UnitTestCase {
     $container->set('database', $this->database);
     $container->set('logger.factory', $logger_factory);
     $container->set('string_translation', $string_translation);
+    // The handler counts places with the shared service, built here from
+    // the same mocks.
+    $container->set('picc_registration.session_availability', new SessionAvailability($entity_type_manager, $this->database, $stock_service_manager));
 
     \Drupal::setContainer($container);
   }
@@ -114,6 +118,7 @@ class PiccRegistrationStockTest extends UnitTestCase {
   protected function createMockVariation($variation_id) {
     $variation = $this->createMock(ProductVariation::class);
     $variation->method('id')->willReturn($variation_id);
+    $variation->method('bundle')->willReturn('activity');
     return $variation;
   }
 

@@ -289,8 +289,14 @@
             disabled
             aria-disabled="true"
           >
-            {{ 'Session full'|t }}
+            {{ spots_held ? 'Full for now'|t : 'Session full'|t }}
           </button>
+          {# spots_held (picc_registration): full only because of places in
+             carts that haven't been checked out (the viewer's own cart may be
+             1 of them), which free up when the carts expire. #}
+          {% if spots_held %}
+            <p class="picc-small mt-1">{{ "Some places are in carts that haven't been checked out yet. Check back tomorrow."|t }}</p>
+          {% endif %}
         {% elseif logged_in and vid %}
           {% set webform_id = vtype == 'swim_test_slot' ? 'swim_test_registration' : 'program_registration' %}
           {% set button_label = vtype == 'swim_test_slot' ? 'Register for this swim test'|t : 'Register for this session'|t %}

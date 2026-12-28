@@ -25,6 +25,27 @@ use Drupal\Core\Url;
  */
 class PiccRegistrationHandler extends WebformHandlerBase {
 
+  use BookingFormTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function bookingBundle(): string {
+    return 'activity';
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Shows what's being booked, and stops the form before it's filled in
+   * when registration isn't open, the session has ended or it's full.
+   */
+  public function alterForm(array &$form, FormStateInterface $form_state, WebformSubmissionInterface $webform_submission) {
+    if ($webform_submission->isNew()) {
+      $this->alterBookingForm($form, $form_state);
+    }
+  }
+
   /**
    * {@inheritdoc}
    */
@@ -80,7 +101,7 @@ class PiccRegistrationHandler extends WebformHandlerBase {
       ]);
 
       // Show success message
-      \Drupal::messenger()->addStatus($this->t('Registration successful! Proceeding to checkout...'));
+      \Drupal::messenger()->addStatus($this->t('Added to your cart. Your registration isn’t confirmed until you check out. Check out within 24 hours to keep your spot.'));
 
     } catch (\Exception $e) {
       // Log error with full context
@@ -209,12 +230,8 @@ class PiccRegistrationHandler extends WebformHandlerBase {
   protected function checkStockAvailability($variation, $participant_ids, $user_id) {
     $variation_id = $variation->id();
 
-    // Get the stock service manager
-    $stock_service_manager = \Drupal::service('commerce_stock.service_manager');
-    $stock_service = $stock_service_manager->getService($variation);
-
-    // If no stock service or it's "always in stock", skip validation
-    if (!$stock_service || $stock_service->getId() === 'always_in_stock') {
+    $availability = \Drupal::service('picc_registration.session_availability');
+    if (!$availability->isTracked($variation)) {
       return;
     }
 
@@ -260,54 +277,13 @@ class PiccRegistrationHandler extends WebformHandlerBase {
       return;
     }
 
-    // Get the stock checker
-    $stock_checker = $stock_service->getStockChecker();
-    if (!$stock_checker) {
-      return;
-    }
+    // Places nobody has yet, every cart counted, this family's included.
+    // A child already in their cart was skipped above, so sending the same
+    // child again still passes.
+    $effective_available = $availability->placesLeft($variation);
 
-    // Load active stock locations
-    $location_storage = \Drupal::entityTypeManager()->getStorage('commerce_stock_location');
-    $locations = $location_storage->loadByProperties(['status' => TRUE]);
-
-    if (empty($locations)) {
-      \Drupal::logger('picc_registration')->warning('No active stock locations found for variation @vid', [
-        '@vid' => $variation_id,
-      ]);
-      return;
-    }
-
-    // Get available stock
-    try {
-      $available = $stock_checker->getTotalStockLevel($variation, $locations);
-    }
-    catch (\Exception $e) {
-      \Drupal::logger('picc_registration')->error('Stock check failed for variation @vid: @message', [
-        '@vid' => $variation_id,
-        '@message' => $e->getMessage(),
-      ]);
-      return;
-    }
-
-    // Account for items in ALL draft carts for this variation.
-    // getTotalStockLevel() only reflects committed stock transactions;
-    // items sitting in draft/cart orders have not decremented stock yet.
-    $draft_cart_count = $this->countDraftCartItemsForVariation($variation_id);
-
-    // The current user's own cart items are already excluded from
-    // $participants_to_add (filtered above), so add them back to avoid
-    // double-counting against the user.
-    $current_user_cart_count = 0;
-    if (isset($existing_participants[$variation_id])) {
-      $current_user_cart_count = count($existing_participants[$variation_id]);
-    }
-
-    $effective_available = $available - $draft_cart_count + $current_user_cart_count;
-
-    \Drupal::logger('picc_registration')->notice('Stock check: variation @vid has @raw raw, @draft in draft carts, @effective effective available, requesting @requested', [
+    \Drupal::logger('picc_registration')->notice('Stock check: variation @vid has @effective places left, requesting @requested', [
       '@vid' => $variation_id,
-      '@raw' => $available,
-      '@draft' => $draft_cart_count,
       '@effective' => $effective_available,
       '@requested' => $participants_to_add,
     ]);
@@ -613,32 +589,6 @@ class PiccRegistrationHandler extends WebformHandlerBase {
     finally {
       $lock->release($lock_name);
     }
-  }
-
-  /**
-   * Counts order items in all draft carts for a given variation.
-   *
-   * Commerce Stock's getTotalStockLevel() only reflects committed stock
-   * transactions, not items sitting in draft/cart orders. This method
-   * bridges that gap.
-   *
-   * @param int $variation_id
-   *   The product variation ID.
-   *
-   * @return int
-   *   The number of order items across all draft carts for this variation.
-   */
-  protected function countDraftCartItemsForVariation($variation_id) {
-    $database = \Drupal::database();
-    $query = $database->select('commerce_order_item', 'oi');
-    $query->join('commerce_order__order_items', 'ooi', 'ooi.order_items_target_id = oi.order_item_id');
-    $query->join('commerce_order', 'o', 'o.order_id = ooi.entity_id');
-    $query->condition('oi.type', 'activity_registration')
-      ->condition('oi.purchased_entity', $variation_id)
-      ->condition('o.state', 'draft');
-    $query->addExpression('COUNT(*)', 'item_count');
-    $result = $query->execute()->fetchField();
-    return (int) $result;
   }
 
   /**

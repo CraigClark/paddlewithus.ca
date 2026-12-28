@@ -20,6 +20,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *   activities" is an outline button.
  * - "Get club news by email" on activity pages goes to the sign-up page
  *   (node 156), with Camps ticked on summer camp products (term 107).
+ * - A full session card says "Full for now", with a line about carts, when
+ *   the last places are only held in carts not checked out yet.
  */
 #[Group('daisyui_ext')]
 #[RunTestsInSeparateProcesses]
@@ -146,6 +148,32 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
     daisyui_ext_preprocess_commerce_product($variables);
     $this->assertArrayNotHasKey('signup_url', $variables);
     $this->assertContains('user.roles:authenticated', $variables['#cache']['contexts']);
+  }
+
+  /**
+   * A full session card: "Full for now" when places are held in carts.
+   */
+  public function testSessionCardFullButton(): void {
+    $template = $this->container->get('twig')
+      ->load('themes/custom/daisyui_ext/templates/view/views-view-fields--variant-session--block-session.html.twig');
+    $base = [
+      'registration_status' => 'full',
+      'fields' => [
+        'product_id' => ['raw' => 1],
+        'variation_id' => ['raw' => 2],
+      ],
+      'logged_in' => TRUE,
+    ];
+
+    $html = $template->render($base + ['spots_held' => TRUE]);
+    $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>\s*Full for now\s*<\/button>/', $html);
+    $this->assertStringContainsString("Some places are in carts that haven't been checked out yet. Check back tomorrow.", $html);
+    $this->assertStringNotContainsString('Session full', $html);
+
+    $html = $template->render($base + ['spots_held' => FALSE]);
+    $this->assertMatchesRegularExpression('/<button[^>]*disabled[^>]*>\s*Session full\s*<\/button>/', $html);
+    $this->assertStringNotContainsString('Full for now', $html);
+    $this->assertStringNotContainsString('Check back tomorrow', $html);
   }
 
   /**

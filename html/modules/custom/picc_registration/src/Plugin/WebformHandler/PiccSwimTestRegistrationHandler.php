@@ -26,6 +26,27 @@ use Drupal\Core\Url;
  */
 class PiccSwimTestRegistrationHandler extends WebformHandlerBase {
 
+  use BookingFormTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function bookingBundle(): string {
+    return 'swim_test_slot';
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Shows what's being booked, and stops the form before it's filled in
+   * when registration isn't open, the session has ended or it's full.
+   */
+  public function alterForm(array &$form, FormStateInterface $form_state, WebformSubmissionInterface $webform_submission) {
+    if ($webform_submission->isNew()) {
+      $this->alterBookingForm($form, $form_state);
+    }
+  }
+
   /**
    * {@inheritdoc}
    */
@@ -246,10 +267,8 @@ class PiccSwimTestRegistrationHandler extends WebformHandlerBase {
   protected function checkStockAvailability($variation, $participant_ids) {
     $variation_id = $variation->id();
 
-    $stock_service_manager = \Drupal::service('commerce_stock.service_manager');
-    $stock_service = $stock_service_manager->getService($variation);
-
-    if (!$stock_service || $stock_service->getId() === 'always_in_stock') {
+    $availability = \Drupal::service('picc_registration.session_availability');
+    if (!$availability->isTracked($variation)) {
       return;
     }
 
@@ -280,28 +299,10 @@ class PiccSwimTestRegistrationHandler extends WebformHandlerBase {
       return;
     }
 
-    $stock_checker = $stock_service->getStockChecker();
-    if (!$stock_checker) {
-      return;
-    }
+    $effective_available = $availability->placesLeft($variation);
 
-    $location_storage = \Drupal::entityTypeManager()->getStorage('commerce_stock_location');
-    $locations = $location_storage->loadByProperties(['status' => TRUE]);
-
-    if (empty($locations)) {
-      return;
-    }
-
-    $available = $stock_checker->getTotalStockLevel($variation, $locations);
-
-    // Account for items in draft carts (not yet committed to stock).
-    $draft_cart_count = $this->countDraftCartItemsForVariation($variation_id);
-    $effective_available = $available - $draft_cart_count;
-
-    \Drupal::logger('picc_registration')->notice('Swim test stock check: variation @vid has @raw raw, @draft in draft carts, @effective effective, requesting @requested', [
+    \Drupal::logger('picc_registration')->notice('Swim test stock check: variation @vid has @effective places left, requesting @requested', [
       '@vid' => $variation_id,
-      '@raw' => $available,
-      '@draft' => $draft_cart_count,
       '@effective' => $effective_available,
       '@requested' => $participants_to_add,
     ]);
@@ -578,21 +579,6 @@ class PiccSwimTestRegistrationHandler extends WebformHandlerBase {
     }
 
     return FALSE;
-  }
-
-  /**
-   * Counts swim test order items in draft carts for a variation.
-   */
-  protected function countDraftCartItemsForVariation($variation_id) {
-    $database = \Drupal::database();
-    $query = $database->select('commerce_order_item', 'oi');
-    $query->join('commerce_order__order_items', 'ooi', 'ooi.order_items_target_id = oi.order_item_id');
-    $query->join('commerce_order', 'o', 'o.order_id = ooi.entity_id');
-    $query->condition('oi.type', 'swim_test_registration')
-      ->condition('oi.purchased_entity', $variation_id)
-      ->condition('o.state', 'draft');
-    $query->addExpression('COUNT(*)', 'item_count');
-    return (int) $query->execute()->fetchField();
   }
 
   /**
