@@ -1,0 +1,16 @@
+services:
+  logger.channel.picc_notices:
+    parent: logger.channel_base
+    arguments: ['picc_notices']
+  picc_notices.store:
+    class: Drupal\picc_notices\NoticeStore
+    arguments: ['@database', '@datetime.time']
+  picc_notices.audience:
+    class: Drupal\picc_notices\Audience
+    arguments: ['@entity_type.manager', '@config.factory', '@datetime.time']
+  picc_notices.mailer:
+    class: Drupal\picc_notices\NoticeMailer
+    arguments: ['@Drupal\symfony_mailer\MailerPlusInterface', '@token', '@config.factory']
+  picc_notices.sender:
+    class: Drupal\picc_notices\Sender
+    arguments: ['@picc_notices.store', '@picc_notices.audience', '@picc_notices.mailer', '@entity_type.manager', '@config.factory', '@date.formatter', '@logger.channel.picc_notices', '@lock']

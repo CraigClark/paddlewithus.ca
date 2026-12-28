@@ -1,0 +1,7 @@
+send program notices:
+  title: 'Send program notices'
+  description: 'Email the families in chosen programs or sessions, and edit the welcome emails. The emails go to families who unsubscribed from the newsletter, so they must never contain a promotion.'
+administer picc notices:
+  title: 'Administer notice sending'
+  description: 'Change the sending limits, pause sending and set how long the records are kept.'
+  restrict access: true

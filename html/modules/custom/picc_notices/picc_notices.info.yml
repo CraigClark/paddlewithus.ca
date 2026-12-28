@@ -1,0 +1,15 @@
+name: 'PICC notices'
+type: module
+description: 'Emails families about their programs: a welcome email before a session starts, and messages from the club to chosen programs or sessions. Sends slowly, under the host''s hourly limit.'
+package: PICC
+core_version_requirement: ^11
+configure: picc_notices.settings
+dependencies:
+  - commerce:commerce_order
+  - commerce:commerce_product
+  - drupal:datetime_range
+  - drupal:filter
+  - drupal:views
+  - profile:profile
+  - symfony_mailer:symfony_mailer
+  - webform:webform

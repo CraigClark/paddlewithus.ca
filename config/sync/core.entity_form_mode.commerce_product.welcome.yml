@@ -1,0 +1,11 @@
+uuid: e2106e16-89b1-41c8-aed4-1f50f42ead53
+langcode: en
+status: true
+dependencies:
+  module:
+    - commerce_product
+id: commerce_product.welcome
+label: 'Welcome email'
+description: 'Only the welcome email fields. Used by PICC notices so notice senders can edit them without editing the program.'
+targetEntityType: commerce_product
+cache: true

@@ -1,0 +1,57 @@
+picc_notices.history:
+  path: '/participants/notices'
+  defaults:
+    _controller: '\Drupal\picc_notices\Controller\NoticesController::history'
+    _title: 'Messages to families'
+  requirements:
+    _permission: 'send program notices'
+
+picc_notices.message:
+  path: '/participants/notices/message/{sid}'
+  defaults:
+    _controller: '\Drupal\picc_notices\Controller\NoticesController::message'
+    _title: 'Message'
+  requirements:
+    _permission: 'send program notices'
+    sid: \d+
+
+picc_notices.cancel:
+  path: '/participants/notices/message/{sid}/cancel'
+  defaults:
+    _form: '\Drupal\picc_notices\Form\CancelForm'
+    _title: 'Stop this message'
+  requirements:
+    _permission: 'send program notices'
+    sid: \d+
+
+picc_notices.welcome:
+  path: '/participants/notices/welcome'
+  defaults:
+    _controller: '\Drupal\picc_notices\Controller\NoticesController::welcome'
+    _title: 'Welcome emails'
+  requirements:
+    _permission: 'send program notices'
+
+# The program's own edit form, showing only the welcome email fields
+# (the "welcome" form mode). Notice senders can't edit anything else.
+picc_notices.welcome_edit:
+  path: '/participants/notices/welcome/{commerce_product}'
+  defaults:
+    _entity_form: 'commerce_product.welcome'
+    _title_callback: '\Drupal\picc_notices\Controller\NoticesController::welcomeTitle'
+  requirements:
+    _permission: 'send program notices'
+    _custom_access: '\Drupal\picc_notices\Controller\NoticesController::welcomeAccess'
+    commerce_product: \d+
+  options:
+    parameters:
+      commerce_product:
+        type: entity:commerce_product
+
+picc_notices.settings:
+  path: '/admin/config/picc/notices'
+  defaults:
+    _form: '\Drupal\picc_notices\Form\SettingsForm'
+    _title: 'Notice sending'
+  requirements:
+    _permission: 'administer picc notices'

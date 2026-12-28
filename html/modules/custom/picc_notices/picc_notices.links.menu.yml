@@ -1,0 +1,12 @@
+picc_notices.history:
+  title: 'Notices'
+  description: 'Email the families in a program or session.'
+  route_name: picc_notices.history
+  menu_name: main
+  weight: -45
+
+picc_notices.settings:
+  title: 'Notice sending'
+  description: 'Pause notices and set the hourly limits.'
+  parent: picc_attendance.admin_config_picc
+  route_name: picc_notices.settings

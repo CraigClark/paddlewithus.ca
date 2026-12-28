@@ -1,0 +1,89 @@
+uuid: 65dc36c5-d000-438d-b553-ef6c5de7e763
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.activity
+    - core.entity_form_mode.commerce_product.welcome
+    - field.field.commerce_product.activity.body
+    - field.field.commerce_product.activity.field_acivity_type
+    - field.field.commerce_product.activity.field_age_range
+    - field.field.commerce_product.activity.field_audience
+    - field.field.commerce_product.activity.field_coach_lang
+    - field.field.commerce_product.activity.field_equipmenet_provided
+    - field.field.commerce_product.activity.field_experience
+    - field.field.commerce_product.activity.field_location
+    - field.field.commerce_product.activity.field_no_swim_test
+    - field.field.commerce_product.activity.field_primary_image
+    - field.field.commerce_product.activity.field_registration_opens
+    - field.field.commerce_product.activity.field_schedule
+    - field.field.commerce_product.activity.field_season
+    - field.field.commerce_product.activity.field_track_attendance
+    - field.field.commerce_product.activity.field_welcome_body
+    - field.field.commerce_product.activity.field_welcome_days
+    - field.field.commerce_product.activity.field_welcome_enabled
+    - field.field.commerce_product.activity.field_welcome_subject
+    - field.field.commerce_product.activity.field_what_to_bring
+  module:
+    - text
+id: commerce_product.activity.welcome
+targetEntityType: commerce_product
+bundle: activity
+mode: welcome
+content:
+  field_welcome_body:
+    type: text_textarea
+    weight: 3
+    region: content
+    settings:
+      rows: 12
+      placeholder: ''
+    third_party_settings: {  }
+  field_welcome_days:
+    type: number
+    weight: 1
+    region: content
+    settings:
+      placeholder: ''
+    third_party_settings: {  }
+  field_welcome_enabled:
+    type: boolean_checkbox
+    weight: 0
+    region: content
+    settings:
+      display_label: true
+    third_party_settings: {  }
+  field_welcome_subject:
+    type: string_textfield
+    weight: 2
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+hidden:
+  body: true
+  created: true
+  field_acivity_type: true
+  field_age_range: true
+  field_audience: true
+  field_coach_lang: true
+  field_equipmenet_provided: true
+  field_experience: true
+  field_location: true
+  field_no_swim_test: true
+  field_primary_image: true
+  field_registration_opens: true
+  field_schedule: true
+  field_season: true
+  field_track_attendance: true
+  field_what_to_bring: true
+  langcode: true
+  path: true
+  simple_sitemap: true
+  simple_sitemap_index_now: true
+  status: true
+  stores: true
+  title: true
+  uid: true
+  variations: true

@@ -1,0 +1,301 @@
+uuid: c0b8dcfe-237b-4ad3-af99-99be1bc784d4
+langcode: en
+status: open
+dependencies:
+  module:
+    - picc_notices
+weight: 0
+open: null
+close: null
+uid: 0
+template: false
+archive: false
+id: program_notice
+title: 'Message to families'
+description: 'Notice senders use this to email the families in chosen sessions. Sending, the hourly limit and the history are in the picc_notices module. Submissions are the message history and are deleted after 2 years.'
+categories: {  }
+elements: |-
+  casl:
+    '#type': webform_markup
+    '#markup': '<div class="alert alert-warning">This goes to every family in the sessions you pick, even families who unsubscribed from the newsletter. Keep it to program information. Never add a promotion, such as "Register for camp" or "Buy a gift card". For anything urgent or same-day, such as a cancellation, heat or smoke, use the emergency list in Brevo. Messages from here go out slowly, about 40 an hour.</div>'
+  audience:
+    '#type': radios
+    '#title': 'Who gets it'
+    '#options':
+      sessions: 'Families in the sessions I pick'
+      dates: 'Families in every session running on certain days'
+    '#default_value': sessions
+    '#required': true
+  sessions:
+    '#type': webform_entity_checkboxes
+    '#title': Sessions
+    '#target_type': commerce_product_variation
+    '#selection_handler': views
+    '#selection_settings':
+      view:
+        view_name: picc_notice_sessions
+        display_name: er_sessions
+        arguments: {  }
+    '#description': 'Sessions that ended more than 30 days ago aren''t listed.'
+    '#states':
+      visible:
+        ':input[name="audience"]':
+          value: sessions
+      required:
+        ':input[name="audience"]':
+          value: sessions
+  date_from:
+    '#type': date
+    '#title': From
+    '#states':
+      visible:
+        ':input[name="audience"]':
+          value: dates
+      required:
+        ':input[name="audience"]':
+          value: dates
+  date_to:
+    '#type': date
+    '#title': To
+    '#description': 'Leave empty for a single day. Every paddling session running on any of these days is included, and swim tests on these days.'
+    '#states':
+      visible:
+        ':input[name="audience"]':
+          value: dates
+  english:
+    '#type': fieldset
+    '#title': English
+    subject_en:
+      '#type': textfield
+      '#title': Subject
+      '#maxlength': 150
+      '#required': true
+    body_en:
+      '#type': text_format
+      '#title': Message
+      '#allowed_formats':
+        basic_html: basic_html
+      '#required': true
+  french:
+    '#type': fieldset
+    '#title': 'French (optional)'
+    '#description': 'Families who chose French on their account get this. If you leave it empty, they get the English.'
+    subject_fr:
+      '#type': textfield
+      '#title': Subject
+      '#maxlength': 150
+    body_fr:
+      '#type': text_format
+      '#title': Message
+      '#allowed_formats':
+        basic_html: basic_html
+  placeholders:
+    '#type': details
+    '#title': 'Placeholders you can use'
+    placeholder_list:
+      '#type': webform_markup
+      '#markup': '<ul><li>{children}: the first names of the family''s children in these sessions</li><li>{program}, {session}: the program and session name</li><li>{start_date}, {end_date}: the session''s first and last day</li><li>{location}, {schedule}, {what_to_bring}: from the program page</li><li>{contact_email}: the club contact email</li></ul><p>Program, session, dates and place come from the first of the family''s sessions in this message.</p>'
+  test_only:
+    '#type': checkbox
+    '#title': 'Send only a test to me. Nothing goes to families.'
+  actions:
+    '#type': webform_actions
+    '#title': 'Submit button(s)'
+    '#submit__label': Send
+    '#preview_next__label': 'Check who gets it'
+    '#preview_prev__label': 'Back to the message'
+css: ''
+javascript: ''
+settings:
+  ajax: false
+  ajax_scroll_top: form
+  ajax_progress_type: ''
+  ajax_effect: ''
+  ajax_speed: null
+  page: true
+  page_submit_path: /participants/notices/new
+  page_confirm_path: ''
+  page_theme_name: ''
+  form_title: source_entity_webform
+  form_submit_once: true
+  form_open_message: ''
+  form_close_message: ''
+  form_exception_message: ''
+  form_previous_submissions: true
+  form_confidential: false
+  form_confidential_message: ''
+  form_disable_remote_addr: false
+  form_convert_anonymous: false
+  form_prepopulate: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: false
+  form_prepopulate_source_entity_type: ''
+  form_unsaved: false
+  form_disable_back: false
+  form_submit_back: false
+  form_disable_autocomplete: false
+  form_novalidate: false
+  form_disable_inline_errors: false
+  form_required: false
+  form_autofocus: false
+  form_details_toggle: false
+  form_reset: false
+  form_access_denied: default
+  form_access_denied_title: ''
+  form_access_denied_message: ''
+  form_access_denied_attributes: {  }
+  form_file_limit: ''
+  form_file_limit_message: ''
+  form_attributes: {  }
+  form_method: ''
+  form_action: ''
+  share: false
+  share_node: false
+  share_theme_name: ''
+  share_title: true
+  share_page_body_attributes: {  }
+  submission_label: ''
+  submission_exception_message: ''
+  submission_locked_message: ''
+  submission_log: true
+  submission_excluded_elements: {  }
+  submission_exclude_empty: false
+  submission_exclude_empty_checkbox: false
+  submission_views: {  }
+  submission_views_replace: {  }
+  submission_user_columns: {  }
+  submission_user_duplicate: false
+  submission_access_denied: default
+  submission_access_denied_title: ''
+  submission_access_denied_message: ''
+  submission_access_denied_attributes: {  }
+  previous_submission_message: ''
+  previous_submissions_message: ''
+  autofill: false
+  autofill_message: ''
+  autofill_excluded_elements: {  }
+  wizard_progress_bar: false
+  wizard_progress_pages: false
+  wizard_progress_percentage: false
+  wizard_progress_link: false
+  wizard_progress_states: false
+  wizard_start_label: ''
+  wizard_preview_link: false
+  wizard_confirmation: true
+  wizard_confirmation_label: ''
+  wizard_auto_forward: true
+  wizard_auto_forward_hide_next_button: false
+  wizard_keyboard: true
+  wizard_track: ''
+  wizard_prev_button_label: ''
+  wizard_next_button_label: ''
+  wizard_toggle: false
+  wizard_toggle_show_label: ''
+  wizard_toggle_hide_label: ''
+  wizard_page_type: container
+  wizard_page_title_tag: h2
+  preview: 2
+  preview_label: 'Check who gets it'
+  preview_title: 'Check your message'
+  preview_message: 'Check the families and the text. Nothing has gone out yet.'
+  preview_attributes: {  }
+  preview_excluded_elements: {  }
+  preview_exclude_empty: true
+  preview_exclude_empty_checkbox: false
+  draft: none
+  draft_multiple: false
+  draft_auto_save: false
+  draft_saved_message: ''
+  draft_loaded_message: ''
+  draft_pending_single_message: ''
+  draft_pending_multiple_message: ''
+  confirmation_type: none
+  confirmation_url: ''
+  confirmation_title: ''
+  confirmation_message: ''
+  confirmation_attributes: {  }
+  confirmation_back: true
+  confirmation_back_label: ''
+  confirmation_back_attributes: {  }
+  confirmation_exclude_query: false
+  confirmation_exclude_token: false
+  confirmation_update: false
+  limit_total: null
+  limit_total_interval: null
+  limit_total_message: ''
+  limit_total_unique: false
+  limit_user: null
+  limit_user_interval: null
+  limit_user_message: ''
+  limit_user_unique: false
+  entity_limit_total: null
+  entity_limit_total_interval: null
+  entity_limit_user: null
+  entity_limit_user_interval: null
+  purge: all
+  purge_days: 730
+  results_disabled: false
+  results_disabled_ignore: false
+  results_customize: false
+  token_view: false
+  token_update: false
+  token_delete: false
+  serial_disabled: false
+access:
+  create:
+    roles: {  }
+    users: {  }
+    permissions:
+      - 'send program notices'
+  view_any:
+    roles: {  }
+    users: {  }
+    permissions:
+      - 'send program notices'
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers:
+  picc_program_notice:
+    id: picc_program_notice
+    handler_id: picc_program_notice
+    label: 'PICC program notice'
+    notes: ''
+    status: true
+    conditions: {  }
+    weight: 0
+    settings: {  }
+variants: {  }

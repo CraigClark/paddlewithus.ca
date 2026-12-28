@@ -18,6 +18,10 @@ dependencies:
     - field.field.commerce_product.activity.field_schedule
     - field.field.commerce_product.activity.field_season
     - field.field.commerce_product.activity.field_track_attendance
+    - field.field.commerce_product.activity.field_welcome_body
+    - field.field.commerce_product.activity.field_welcome_days
+    - field.field.commerce_product.activity.field_welcome_enabled
+    - field.field.commerce_product.activity.field_welcome_subject
     - field.field.commerce_product.activity.field_what_to_bring
     - filter.format.full_html
   module:
@@ -271,6 +275,10 @@ hidden:
   field_registration_opens: true
   field_season: true
   field_track_attendance: true
+  field_welcome_body: true
+  field_welcome_days: true
+  field_welcome_enabled: true
+  field_welcome_subject: true
   langcode: true
   search_api_excerpt: true
   stores: true

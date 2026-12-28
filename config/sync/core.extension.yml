@@ -120,6 +120,7 @@ module:
   picc_discount: 0
   picc_ext: 0
   picc_giftcard: 0
+  picc_notices: 0
   picc_registration: 0
   picc_sku: 0
   profile: 0

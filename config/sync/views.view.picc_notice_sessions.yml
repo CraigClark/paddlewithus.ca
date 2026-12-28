@@ -1,0 +1,189 @@
+uuid: cb015afa-95b6-457c-80d3-db41b7ab6984
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_variation_type.activity
+    - commerce_product.commerce_product_variation_type.swim_test_slot
+  module:
+    - commerce
+    - commerce_product
+    - datetime
+    - user
+id: picc_notice_sessions
+label: 'Notice sessions'
+module: views
+description: 'Sessions and programs a notice sender can pick. Used by the program notice webform.'
+tag: picc_notices
+base_table: commerce_product_variation_field_data
+base_field: variation_id
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Notice sessions'
+      fields:
+        title:
+          id: title
+          table: commerce_product_variation_field_data
+          field: title
+          entity_type: commerce_product_variation
+          entity_field: title
+          plugin_id: field
+          label: ''
+          type: string
+          settings:
+            link_to_entity: false
+      pager:
+        type: none
+      access:
+        type: perm
+        options:
+          perm: 'send program notices'
+      cache:
+        type: tag
+      sorts:
+        product_title:
+          id: product_title
+          table: commerce_product_field_data
+          field: title
+          relationship: product_id
+          plugin_id: standard
+          order: ASC
+        field_date_range_value:
+          id: field_date_range_value
+          table: commerce_product_variation__field_date_range
+          field: field_date_range_value
+          plugin_id: datetime
+          order: ASC
+          granularity: day
+        field_date_value:
+          id: field_date_value
+          table: commerce_product_variation__field_date
+          field: field_date_value
+          plugin_id: datetime
+          order: ASC
+          granularity: day
+      filters:
+        default_langcode:
+          id: default_langcode
+          table: commerce_product_variation_field_data
+          field: default_langcode
+          entity_type: commerce_product_variation
+          entity_field: default_langcode
+          plugin_id: boolean
+          value: '1'
+          group: 1
+        product_default_langcode:
+          id: product_default_langcode
+          table: commerce_product_field_data
+          field: default_langcode
+          relationship: product_id
+          entity_type: commerce_product
+          entity_field: default_langcode
+          plugin_id: boolean
+          value: '1'
+          group: 1
+        status:
+          id: status
+          table: commerce_product_variation_field_data
+          field: status
+          entity_type: commerce_product_variation
+          entity_field: status
+          plugin_id: boolean
+          value: '1'
+          group: 1
+        type:
+          id: type
+          table: commerce_product_variation_field_data
+          field: type
+          entity_type: commerce_product_variation
+          entity_field: type
+          plugin_id: bundle
+          operator: in
+          value:
+            activity: activity
+            swim_test_slot: swim_test_slot
+          group: 1
+        field_date_range_end_value:
+          id: field_date_range_end_value
+          table: commerce_product_variation__field_date_range
+          field: field_date_range_end_value
+          plugin_id: datetime
+          operator: '>='
+          value:
+            min: ''
+            max: ''
+            value: '-30 days'
+            type: offset
+          group: 2
+        field_date_value:
+          id: field_date_value
+          table: commerce_product_variation__field_date
+          field: field_date_value
+          plugin_id: datetime
+          operator: '>='
+          value:
+            min: ''
+            max: ''
+            value: '-30 days'
+            type: offset
+          group: 2
+      filter_groups:
+        operator: AND
+        groups:
+          1: AND
+          2: OR
+      style:
+        type: default
+      row:
+        type: fields
+      query:
+        type: views_query
+        options:
+          distinct: true
+      relationships:
+        product_id:
+          id: product_id
+          table: commerce_product_variation_field_data
+          field: product_id
+          plugin_id: standard
+          required: true
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }
+  er_sessions:
+    id: er_sessions
+    display_title: Sessions
+    display_plugin: entity_reference
+    position: 1
+    display_options:
+      style:
+        type: entity_reference
+        options:
+          search_fields:
+            title: title
+      row:
+        type: entity_reference
+        options:
+          default_field_elements: false
+          inline:
+            title: title
+          separator: ' – '
+          hide_empty: true
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }

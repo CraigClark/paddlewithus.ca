@@ -1,0 +1,19 @@
+uuid: 82f3173a-6d68-40ef-beab-1b15e938a5d6
+langcode: en
+status: true
+dependencies:
+  module:
+    - commerce_product
+    - text
+id: commerce_product.field_welcome_body
+field_name: field_welcome_body
+entity_type: commerce_product
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

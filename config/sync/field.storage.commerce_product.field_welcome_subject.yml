@@ -1,0 +1,21 @@
+uuid: b53a164c-139d-42aa-9206-41e78e002c87
+langcode: en
+status: true
+dependencies:
+  module:
+    - commerce_product
+id: commerce_product.field_welcome_subject
+field_name: field_welcome_subject
+entity_type: commerce_product
+type: string
+settings:
+  max_length: 150
+  case_sensitive: false
+  is_ascii: false
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

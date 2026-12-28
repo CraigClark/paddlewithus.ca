@@ -1,0 +1,8 @@
+picc_notices.history:
+  title: 'Messages'
+  route_name: picc_notices.history
+  base_route: picc_notices.history
+picc_notices.welcome:
+  title: 'Welcome emails'
+  route_name: picc_notices.welcome
+  base_route: picc_notices.history

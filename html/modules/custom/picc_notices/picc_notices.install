@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * @file
+ * Tables for PICC notices.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function picc_notices_schema(): array {
+  $schema['picc_notices_recipient'] = [
+    'description' => 'One row per family per email: who, when and how it went. No copy of the text.',
+    'fields' => [
+      'rid' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'kind' => ['type' => 'varchar_ascii', 'length' => 16, 'not null' => TRUE, 'description' => 'welcome or message.'],
+      'sid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0, 'description' => 'The message (program_notice webform submission), or 0 for a welcome email.'],
+      'variation_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0, 'description' => 'The session for a welcome email, or 0 for a message.'],
+      'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'description' => 'The account holder.'],
+      'status' => ['type' => 'varchar_ascii', 'length' => 16, 'not null' => TRUE, 'default' => 'pending', 'description' => 'pending, sending, sent, failed, skipped or cancelled.'],
+      'note' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'created' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      'sent' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['rid'],
+    'unique keys' => ['once' => ['kind', 'sid', 'variation_id', 'uid']],
+    'indexes' => ['status' => ['status', 'rid'], 'sid' => ['sid'], 'created' => ['created']],
+  ];
+
+  $schema['picc_notices_mail_log'] = [
+    'description' => 'When the site sent each email, kept for a day to stay under the host limit. No addresses.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'sent' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      'notice' => ['type' => 'int', 'size' => 'tiny', 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => ['sent' => ['sent']],
+  ];
+
+  return $schema;
+}

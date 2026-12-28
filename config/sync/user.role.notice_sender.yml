@@ -1,0 +1,14 @@
+uuid: 1777c927-eef8-456e-a0b6-ee5ef1bd95ee
+langcode: en
+status: true
+dependencies:
+  module:
+    - picc_notices
+_core:
+  default_config_hash: AKMuc4vNj4r7eNbF7FpLi0lSr6asMzL7fffh2Zq0-UI
+id: notice_sender
+label: 'Notice sender'
+weight: 10
+is_admin: false
+permissions:
+  - 'send program notices'

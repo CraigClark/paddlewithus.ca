@@ -1,0 +1,24 @@
+uuid: 84ca07fc-014d-4313-a57c-dd98a52d9b4e
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.activity
+    - field.storage.commerce_product.field_welcome_body
+    - filter.format.basic_html
+  module:
+    - text
+id: commerce_product.activity.field_welcome_body
+field_name: field_welcome_body
+entity_type: commerce_product
+bundle: activity
+label: Message
+description: 'Keep it to what families need for the first day. Never add a promotion: this email also goes to families who unsubscribed from the newsletter.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+field_type: text_long

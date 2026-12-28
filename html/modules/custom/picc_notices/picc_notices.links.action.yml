@@ -1,0 +1,7 @@
+picc_notices.compose:
+  title: 'Write a message'
+  route_name: entity.webform.canonical
+  route_parameters:
+    webform: program_notice
+  appears_on:
+    - picc_notices.history

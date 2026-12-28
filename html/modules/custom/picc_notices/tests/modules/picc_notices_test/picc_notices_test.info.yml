@@ -1,0 +1,6 @@
+name: 'PICC notices test'
+type: module
+description: 'Records notice emails instead of sending them. Tests only.'
+package: Testing
+core_version_requirement: ^11
+hidden: true

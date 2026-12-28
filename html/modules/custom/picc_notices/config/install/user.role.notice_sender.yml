@@ -1,0 +1,11 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - picc_notices
+id: notice_sender
+label: 'Notice sender'
+weight: 10
+is_admin: false
+permissions:
+  - 'send program notices'

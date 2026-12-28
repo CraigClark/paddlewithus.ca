@@ -1,0 +1,22 @@
+picc_notices.settings:
+  type: config_object
+  label: 'PICC notices settings'
+  mapping:
+    paused:
+      type: boolean
+      label: 'Notice sending is paused'
+    hourly_ceiling:
+      type: integer
+      label: 'Most emails the whole site sends in an hour before notices wait'
+    hourly_notice_cap:
+      type: integer
+      label: 'Most notice emails in an hour'
+    per_run:
+      type: integer
+      label: 'Most notice emails each time the sender runs'
+    retention_days:
+      type: integer
+      label: 'Days to keep messages and send records'
+    default_days:
+      type: integer
+      label: 'Default days before the start for a new welcome email'

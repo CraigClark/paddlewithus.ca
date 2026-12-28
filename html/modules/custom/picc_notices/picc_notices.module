@@ -1,0 +1,70 @@
+<?php
+
+/**
+ * @file
+ * Hooks for PICC notices.
+ */
+
+use Drupal\picc_notices\NoticeMailer;
+use Drupal\symfony_mailer\EmailInterface;
+
+/**
+ * Implements hook_mailer_post_send().
+ *
+ * Counts every email the site sends, so notices can wait when receipts and
+ * waivers are using up the host's hourly limit. Only the time is kept.
+ */
+function picc_notices_mailer_post_send(EmailInterface $email): void {
+  \Drupal::service('picc_notices.store')->logMail($email->getTag() === NoticeMailer::TAG);
+}
+
+/**
+ * Implements hook_cron().
+ *
+ * Adds welcome emails to the queue and deletes old records. Sending is
+ * done by "drush picc-notices:send" from the server crontab, so a visitor's
+ * page load never waits for emails.
+ */
+function picc_notices_cron(): void {
+  $sender = \Drupal::service('picc_notices.sender');
+  $added = $sender->queueWelcomes();
+  if ($added) {
+    \Drupal::logger('picc_notices')->notice('Queued @count welcome emails.', ['@count' => $added]);
+  }
+  $retention = (int) \Drupal::config("picc_notices.settings")->get("retention_days");
+  \Drupal::service("picc_notices.store")->purge($retention ?: 730);
+}
+
+/**
+ * Implements hook_help().
+ */
+function picc_notices_help(string $route_name): ?string {
+  return match ($route_name) {
+    'picc_notices.compose' => '<p>' . t('Messages go to the families in the sessions you pick. They go out slowly, about 40 an hour, so they never block registration emails. For anything urgent or same-day (a cancellation, heat or smoke), use the emergency list in Brevo instead.') . '</p><p>' . t('Never add a promotion, such as "Register for camp" or "Buy a gift card". These messages also go to families who unsubscribed from the newsletter.') . '</p>',
+    default => NULL,
+  };
+}
+
+/**
+ * Implements hook_entity_type_build().
+ *
+ * Adds the "welcome" form to programs: the welcome email fields only.
+ */
+function picc_notices_entity_type_build(array &$entity_types): void {
+  if (isset($entity_types['commerce_product'])) {
+    $entity_types['commerce_product']->setFormClass('welcome', 'Drupal\picc_notices\Form\WelcomeForm');
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_delete() for webform_submission.
+ *
+ * When webform purges or someone deletes a message, its send records go
+ * too. The handler's postDelete() covers deletes through the webform; this
+ * covers the rest.
+ */
+function picc_notices_webform_submission_delete($submission): void {
+  if ($submission->getWebform()?->id() === 'program_notice') {
+    \Drupal::service('picc_notices.store')->deleteMessage((int) $submission->id());
+  }
+}

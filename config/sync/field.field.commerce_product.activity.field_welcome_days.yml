@@ -1,0 +1,25 @@
+uuid: a0b38825-5806-4149-af65-5cafa054903c
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.activity
+    - field.storage.commerce_product.field_welcome_days
+id: commerce_product.activity.field_welcome_days
+field_name: field_welcome_days
+entity_type: commerce_product
+bundle: activity
+label: 'Days before the session starts'
+description: 'Families who register after that get it within a few hours, until the session starts.'
+required: false
+translatable: false
+default_value:
+  -
+    value: 7
+default_value_callback: ''
+settings:
+  min: 1
+  max: 30
+  prefix: ''
+  suffix: ''
+field_type: integer

@@ -1,0 +1,6 @@
+services:
+  picc_notices.commands:
+    class: Drupal\picc_notices\Drush\Commands\PiccNoticesCommands
+    arguments: ['@picc_notices.sender', '@picc_notices.store']
+    tags:
+      - { name: drush.command }
