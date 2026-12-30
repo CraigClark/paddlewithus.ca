@@ -69,6 +69,9 @@ abstract class NoticesKernelTestBase extends OrderKernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // The club charges in Canadian dollars.
+    $this->container->get('commerce_price.currency_importer')->import('CAD');
+    $this->store->setDefaultCurrencyCode('CAD')->save();
     $this->installEntitySchema('profile');
     $this->installEntitySchema('webform_submission');
     $this->installSchema('webform', ['webform']);
@@ -147,7 +150,7 @@ abstract class NoticesKernelTestBase extends OrderKernelTestBase {
       'type' => 'activity',
       'sku' => $this->randomMachineName(),
       'title' => $product->label() . ' ' . $this->day($start),
-      'price' => new Price('100', 'USD'),
+      'price' => new Price('100', 'CAD'),
       'status' => TRUE,
       'field_date_range' => ['value' => $this->day($start), 'end_value' => $this->day($end)],
     ]);
@@ -164,7 +167,7 @@ abstract class NoticesKernelTestBase extends OrderKernelTestBase {
       'type' => 'swim_test_slot',
       'sku' => $this->randomMachineName(),
       'title' => 'Swim test ' . $this->day($offset),
-      'price' => new Price('0', 'USD'),
+      'price' => new Price('0', 'CAD'),
       'status' => TRUE,
       'field_date' => $this->day($offset),
     ]);
@@ -195,7 +198,7 @@ abstract class NoticesKernelTestBase extends OrderKernelTestBase {
         'type' => 'activity_registration',
         'purchased_entity' => $session,
         'quantity' => 1,
-        'unit_price' => new Price('100', 'USD'),
+        'unit_price' => new Price('100', 'CAD'),
         'field_participant' => $profile->id(),
       ]);
       $item->save();

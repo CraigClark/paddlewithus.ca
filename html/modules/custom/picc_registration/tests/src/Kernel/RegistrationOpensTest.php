@@ -46,6 +46,9 @@ class RegistrationOpensTest extends CommerceKernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // The club charges in Canadian dollars.
+    $this->container->get('commerce_price.currency_importer')->import('CAD');
+    $this->store->setDefaultCurrencyCode('CAD')->save();
     $this->installEntitySchema('commerce_product');
     $this->installEntitySchema('commerce_product_variation');
     $this->installConfig(['commerce_product']);
@@ -157,7 +160,7 @@ class RegistrationOpensTest extends CommerceKernelTestBase {
       $check = new \ReflectionMethod($handler, 'validateRegistrationOpen');
       foreach (['future' => 3600, 'past' => -60, 'none' => NULL] as $case => $seconds) {
         $product = $this->program($seconds);
-        $variation = ProductVariation::create(['type' => $bundle, 'sku' => $this->randomMachineName(), 'title' => 'Session', 'price' => new Price('0', 'USD')]);
+        $variation = ProductVariation::create(['type' => $bundle, 'sku' => $this->randomMachineName(), 'title' => 'Session', 'price' => new Price('0', 'CAD')]);
         $variation->save();
         $product->addVariation($variation)->save();
         $variation = $this->reloadEntity($variation);

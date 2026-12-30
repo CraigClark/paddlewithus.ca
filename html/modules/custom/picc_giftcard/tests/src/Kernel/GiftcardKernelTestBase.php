@@ -101,6 +101,9 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // The club charges in Canadian dollars.
+    $this->container->get('commerce_price.currency_importer')->import('CAD');
+    $this->store->setDefaultCurrencyCode('CAD')->save();
     $this->installEntitySchema('file');
     $this->installEntitySchema('commerce_giftcard');
     $this->installEntitySchema('commerce_giftcard_transaction');
@@ -159,7 +162,7 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
       'type' => 'giftcard',
       'sku' => $this->randomMachineName(),
       'title' => 'Gift card',
-      'price' => new Price($price, 'USD'),
+      'price' => new Price($price, 'CAD'),
       'commerce_giftcard_type' => $type,
       'status' => TRUE,
     ]);
@@ -180,7 +183,7 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
     $giftcard = Giftcard::create($values + [
       'type' => $type,
       'code' => strtoupper($this->randomMachineName(12)),
-      'balance' => new Price($balance, 'USD'),
+      'balance' => new Price($balance, 'CAD'),
       'stores' => [$this->store],
     ]);
     $giftcard->save();
@@ -218,7 +221,7 @@ abstract class GiftcardKernelTestBase extends OrderKernelTestBase {
       'type' => 'test',
       'title' => 'Paddle camp',
       'quantity' => 1,
-      'unit_price' => new Price($price, 'USD'),
+      'unit_price' => new Price($price, 'CAD'),
     ]);
     $item->save();
     return $item;

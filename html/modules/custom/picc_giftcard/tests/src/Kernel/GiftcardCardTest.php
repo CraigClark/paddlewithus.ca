@@ -63,7 +63,7 @@ class GiftcardCardTest extends GiftcardKernelTestBase {
       'type' => 'giftcard',
       'sku' => 'COMP-50',
       'title' => 'Free card',
-      'price' => new Price('50', 'USD'),
+      'price' => new Price('50', 'CAD'),
       'commerce_giftcard_type' => 'complimentary',
     ]);
     $violations = $variation->get('commerce_giftcard_type')->validate();

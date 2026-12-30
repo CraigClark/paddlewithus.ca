@@ -64,7 +64,7 @@ class GiftcardAuditTrailTest extends GiftcardKernelTestBase {
 
     $transaction = GiftcardTransaction::create([
       'giftcard' => $card->id(),
-      'amount' => new Price('20', 'USD'),
+      'amount' => new Price('20', 'CAD'),
       'comment' => 'Program cancelled, order 386',
       'uid' => $this->customer->id(),
     ]);
@@ -77,17 +77,17 @@ class GiftcardAuditTrailTest extends GiftcardKernelTestBase {
    */
   public function testHandMadeCardIsIssued(): void {
     $card = $this->createGiftcard('40');
-    $this->assertEquals(new Price('40', 'USD'), $card->getBalance());
+    $this->assertEquals(new Price('40', 'CAD'), $card->getBalance());
     $transactions = $this->transactions($card);
     $this->assertCount(1, $transactions);
-    $this->assertEquals(new Price('40', 'USD'), $transactions[0]->getAmount());
+    $this->assertEquals(new Price('40', 'CAD'), $transactions[0]->getAmount());
     $this->assertSame('Issued by hand.', (string) $transactions[0]->getComment());
 
     $comp = $this->createGiftcard('25', 'complimentary', [
       'field_complimentary_reason' => 'raffle_prize',
       'field_complimentary_note' => 'Spring regatta',
     ]);
-    $this->assertEquals(new Price('25', 'USD'), $comp->getBalance());
+    $this->assertEquals(new Price('25', 'CAD'), $comp->getBalance());
     $this->assertSame(['Issued (complimentary): Raffle prize, Spring regatta.'], $this->comments($comp));
   }
 
@@ -103,9 +103,9 @@ class GiftcardAuditTrailTest extends GiftcardKernelTestBase {
 
     $transactions = $this->transactions($card);
     $this->assertCount(2, $transactions);
-    $this->assertEquals(new Price('0', 'USD'), $transactions[1]->getAmount());
+    $this->assertEquals(new Price('0', 'CAD'), $transactions[1]->getAmount());
     $this->assertSame('Card turned off. Owner changed to ' . $this->customer->getDisplayName() . '. To changed.', (string) $transactions[1]->getComment());
-    $this->assertEquals(new Price('40', 'USD'), $this->reloadEntity($card)->getBalance());
+    $this->assertEquals(new Price('40', 'CAD'), $this->reloadEntity($card)->getBalance());
 
     // Saving with no changes adds nothing.
     $card = $this->reloadEntity($card);

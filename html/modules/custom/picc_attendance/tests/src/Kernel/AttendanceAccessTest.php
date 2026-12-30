@@ -61,6 +61,9 @@ class AttendanceAccessTest extends OrderKernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // The club charges in Canadian dollars.
+    $this->container->get('commerce_price.currency_importer')->import('CAD');
+    $this->store->setDefaultCurrencyCode('CAD')->save();
     $this->installEntitySchema('profile');
     $this->installEntitySchema('picc_attendance');
     $this->config('system.date')->set('timezone.default', 'America/Toronto')->save();
@@ -108,7 +111,7 @@ class AttendanceAccessTest extends OrderKernelTestBase {
       'type' => 'activity',
       'sku' => $this->randomMachineName(),
       'title' => 'Session',
-      'price' => new Price('100', 'USD'),
+      'price' => new Price('100', 'CAD'),
       'field_date_range' => ['value' => $this->day($start), 'end_value' => $this->day($end)],
     ]);
     $variation->save();
@@ -116,7 +119,7 @@ class AttendanceAccessTest extends OrderKernelTestBase {
     $family = $this->createUser();
     $profile = Profile::create(['type' => 'participant', 'uid' => $family->id()]);
     $profile->save();
-    $values = ['type' => $bundle, 'purchased_entity' => $this->reloadEntity($variation), 'quantity' => 1, 'unit_price' => new Price('100', 'USD')];
+    $values = ['type' => $bundle, 'purchased_entity' => $this->reloadEntity($variation), 'quantity' => 1, 'unit_price' => new Price('100', 'CAD')];
     if ($bundle === 'activity_registration') {
       $values['field_participant'] = $profile->id();
     }

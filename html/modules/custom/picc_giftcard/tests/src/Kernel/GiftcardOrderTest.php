@@ -31,7 +31,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     ], [$card]);
 
     $this->assertSame('100', $this->giftcardCoverage($order));
-    $this->assertEquals(new Price('50', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('50', 'CAD'), $order->getTotalPrice());
   }
 
   /**
@@ -43,7 +43,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $order = $this->createOrder([$this->createGiftcardItem($variation, 2)], [$card]);
 
     $this->assertSame('0', $this->giftcardCoverage($order));
-    $this->assertEquals(new Price('100', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('100', 'CAD'), $order->getTotalPrice());
   }
 
   /**
@@ -66,7 +66,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     }
     $this->assertEquals(-60, (float) $by_card[$first->id()]);
     $this->assertEquals(-40, (float) $by_card[$second->id()]);
-    $this->assertEquals(new Price('50', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('50', 'CAD'), $order->getTotalPrice());
   }
 
   /**
@@ -81,7 +81,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $order = $this->refresh($order);
     $this->assertTrue($order->get('commerce_giftcards')->isEmpty());
     $this->assertSame('0', $this->giftcardCoverage($order));
-    $this->assertEquals(new Price('100', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('100', 'CAD'), $order->getTotalPrice());
   }
 
   /**
@@ -91,18 +91,18 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $variation = $this->createGiftcardVariation('100');
     // A "display inclusive" 10% promotion lowers the unit price to $90 and
     // records the $10 as an included adjustment.
-    $giftcard_item = $this->createGiftcardItem($variation, 1, ['unit_price' => new Price('90', 'USD')]);
+    $giftcard_item = $this->createGiftcardItem($variation, 1, ['unit_price' => new Price('90', 'CAD')]);
     $giftcard_item->addAdjustment(new Adjustment([
       'type' => 'promotion',
       'label' => '10% off',
-      'amount' => new Price('-10', 'USD'),
+      'amount' => new Price('-10', 'CAD'),
       'included' => TRUE,
     ]));
     $program_item = $this->createProgramItem('100');
     $program_item->addAdjustment(new Adjustment([
       'type' => 'promotion',
       'label' => '10% off',
-      'amount' => new Price('-10', 'USD'),
+      'amount' => new Price('-10', 'CAD'),
     ]));
     $giftcard_item->save();
     $program_item->save();
@@ -112,7 +112,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     (new GiftcardGuardProcessor($this->container->get('entity_type.manager')))->process($order);
 
     [$giftcard_item, $program_item] = $order->getItems();
-    $this->assertEquals(new Price('100', 'USD'), $giftcard_item->getUnitPrice());
+    $this->assertEquals(new Price('100', 'CAD'), $giftcard_item->getUnitPrice());
     $this->assertEmpty($giftcard_item->getAdjustments(['promotion']));
     // Programs keep their discount.
     $this->assertCount(1, $program_item->getAdjustments(['promotion']));
@@ -126,7 +126,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
 
     // The redeemed card paid $30 and the note uses the order number.
     $redeemed = $this->reloadEntity($redeemed);
-    $this->assertEquals(new Price('0', 'USD'), $redeemed->getBalance());
+    $this->assertEquals(new Price('0', 'CAD'), $redeemed->getBalance());
     $comments = $this->comments($redeemed);
     $this->assertSame('Used on order TEST-7.', end($comments));
 
@@ -135,7 +135,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $this->assertCount(2, $bought);
     foreach ($bought as $card) {
       $this->assertSame('standard', $card->bundle());
-      $this->assertEquals(new Price('50', 'USD'), $card->getBalance());
+      $this->assertEquals(new Price('50', 'CAD'), $card->getBalance());
       $this->assertSame((int) $this->customer->id(), (int) $card->getOwnerId());
       $this->assertSame('Sam', $card->get('field_recipient_name')->value);
       $this->assertSame('Grandma', $card->get('field_from_name')->value);
@@ -156,9 +156,9 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
    */
   public function testValueFollowsPrice(): void {
     $variation = $this->createGiftcardVariation('225');
-    $this->assertEquals(new Price('225', 'USD'), $variation->get('commerce_giftcard_amount')->first()->toPrice());
-    $variation->setPrice(new Price('250', 'USD'))->save();
-    $this->assertEquals(new Price('250', 'USD'), $this->reloadEntity($variation)->get('commerce_giftcard_amount')->first()->toPrice());
+    $this->assertEquals(new Price('225', 'CAD'), $variation->get('commerce_giftcard_amount')->first()->toPrice());
+    $variation->setPrice(new Price('250', 'CAD'))->save();
+    $this->assertEquals(new Price('250', 'CAD'), $this->reloadEntity($variation)->get('commerce_giftcard_amount')->first()->toPrice());
   }
 
   /**
@@ -176,8 +176,8 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $this->container->get('module_handler')->loadInclude('picc_giftcard', 'install');
     picc_giftcard_update_10001();
     $variation = $this->reloadEntity($variation);
-    $this->assertEquals(new Price('250', 'USD'), $variation->getPrice());
-    $this->assertEquals(new Price('250', 'USD'), $variation->get('commerce_giftcard_amount')->first()->toPrice());
+    $this->assertEquals(new Price('250', 'CAD'), $variation->getPrice());
+    $this->assertEquals(new Price('250', 'CAD'), $variation->get('commerce_giftcard_amount')->first()->toPrice());
   }
 
   /**
@@ -211,20 +211,20 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $order = $this->createOrder([$this->createGiftcardItem($variation, 2)]);
 
     // On the last day: 2 cards at $225. The 50% promotion doesn't apply.
-    $this->assertEquals(new Price('450', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('450', 'CAD'), $order->getTotalPrice());
 
     // The day after, a card still in a cart goes back to full price.
     $term->set('field_sale_ends', date('Y-m-d', strtotime($manager->today() . ' -1 day')))->save();
     $order = $this->refresh($order);
-    $this->assertEquals(new Price('500', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('500', 'CAD'), $order->getTotalPrice());
 
     // Bought on sale, the card is still worth $250.
     $term->set('field_sale_ends', $manager->today())->save();
     $order = $this->refresh($order);
-    $this->assertEquals(new Price('450', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('450', 'CAD'), $order->getTotalPrice());
     $order->getState()->applyTransitionById('place');
     $order->save();
-    $this->assertEquals(new Price('250', 'USD'), $this->boughtCards($order)[0]->getBalance());
+    $this->assertEquals(new Price('250', 'CAD'), $this->boughtCards($order)[0]->getBalance());
   }
 
   /**
@@ -237,7 +237,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $order->save();
 
     $redeemed = $this->reloadEntity($redeemed);
-    $this->assertEquals(new Price('30', 'USD'), $redeemed->getBalance());
+    $this->assertEquals(new Price('30', 'CAD'), $redeemed->getBalance());
     $comments = $this->comments($redeemed);
     $this->assertSame('Returned: order TEST-7 cancelled.', end($comments));
 
@@ -254,7 +254,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
     $event = new WorkflowTransitionEvent($workflow->getTransition('cancel'), $workflow, $order, 'state');
     $this->container->get('picc_giftcard.order_subscriber')->onCancel($event);
     $redeemed = $this->reloadEntity($redeemed);
-    $this->assertEquals(new Price('30', 'USD'), $redeemed->getBalance());
+    $this->assertEquals(new Price('30', 'CAD'), $redeemed->getBalance());
     $this->assertCount(1, array_filter($this->comments($redeemed), fn($comment) => str_starts_with($comment, 'Returned:')));
   }
 
@@ -276,7 +276,7 @@ class GiftcardOrderTest extends GiftcardKernelTestBase {
       ]),
     ], [$redeemed]);
     $this->assertSame('30', $this->giftcardCoverage($order));
-    $this->assertEquals(new Price('170', 'USD'), $order->getTotalPrice());
+    $this->assertEquals(new Price('170', 'CAD'), $order->getTotalPrice());
 
     $order->setOrderNumber('TEST-7');
     $order->getState()->applyTransitionById('place');
