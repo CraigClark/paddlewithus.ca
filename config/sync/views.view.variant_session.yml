@@ -1179,19 +1179,18 @@ display:
           group: 1
           expose:
             operator: ''
-        langcode:
-          id: langcode
+        default_langcode:
+          id: default_langcode
           table: commerce_product_field_data
-          field: langcode
+          field: default_langcode
           relationship: product_id
           group_type: group
           admin_label: ''
           entity_type: commerce_product
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -1208,7 +1207,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -1221,19 +1219,18 @@ display:
             default_group: All
             default_group_multiple: {  }
             group_items: {  }
-        langcode_1:
-          id: langcode_1
+        default_langcode_1:
+          id: default_langcode_1
           table: commerce_product_variation_field_data
-          field: langcode
+          field: default_langcode
           relationship: none
           group_type: group
           admin_label: ''
           entity_type: commerce_product_variation
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -1250,7 +1247,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -1383,12 +1379,12 @@ display:
       css_class: ''
       header: {  }
       footer: {  }
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
       tags:
@@ -1408,12 +1404,12 @@ display:
     display_plugin: block
     position: 1
     display_options:
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
       tags:

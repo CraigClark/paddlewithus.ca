@@ -1,0 +1,28 @@
+uuid: f5ba1030-37b3-4cad-810e-c7f2781fdfb8
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:basic:16e44194-8681-4df3-8e37-26187be5fe01'
+  module:
+    - block_content
+    - system
+  theme:
+    - daisyui_ext
+id: daisyui_ext_home_why_families
+theme: daisyui_ext
+region: content
+weight: 6
+provider: null
+plugin: 'block_content:16e44194-8681-4df3-8e37-26187be5fe01'
+settings:
+  id: 'block_content:16e44194-8681-4df3-8e37-26187be5fe01'
+  label: 'Home why families choose us'
+  label_display: '0'
+  provider: block_content
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

@@ -10,6 +10,7 @@ dependencies:
     - field.field.commerce_product.activity.field_age_range
     - field.field.commerce_product.activity.field_audience
     - field.field.commerce_product.activity.field_coach_lang
+    - field.field.commerce_product.activity.field_display_order
     - field.field.commerce_product.activity.field_equipmenet_provided
     - field.field.commerce_product.activity.field_experience
     - field.field.commerce_product.activity.field_location
@@ -68,6 +69,7 @@ hidden:
   field_age_range: true
   field_audience: true
   field_coach_lang: true
+  field_display_order: true
   field_equipmenet_provided: true
   field_experience: true
   field_location: true

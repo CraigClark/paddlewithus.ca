@@ -14,12 +14,14 @@ dependencies:
   content:
     - 'block_content:basic:b8a1f4d8-b137-407e-8c28-1ddfffca058d'
     - 'taxonomy_term:activity_type:4e5d1bb7-e7d8-4c89-8172-d71e22c11986'
+    - 'taxonomy_term:activity_type:7fa7e984-d3fe-44f0-9b9a-4a07860644d4'
   module:
     - better_exposed_filters
     - commerce
     - commerce_product
     - options
     - picc_ext
+    - picc_registration
     - range
     - taxonomy
     - text_with_summary
@@ -806,19 +808,18 @@ display:
           selective_aggregated_fields: ''
           selective_items_limit: 100
           selective_entity_type: ''
-        langcode:
-          id: langcode
+        default_langcode:
+          id: default_langcode
           table: commerce_product_field_data
-          field: langcode
+          field: default_langcode
           relationship: none
           group_type: group
           admin_label: ''
           entity_type: commerce_product
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -835,7 +836,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -882,7 +882,7 @@ display:
           grouping:
             -
               field: field_acivity_type
-              rendered: true
+              rendered: false
               rendered_strip: false
           row_class: ''
           default_row_class: false
@@ -905,12 +905,12 @@ display:
       css_class: ''
       header: {  }
       footer: {  }
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
       tags:
@@ -936,6 +936,35 @@ display:
           expose_sort_order: true
           sort_asc_label: Asc
           sort_desc_label: Desc
+      sorts:
+        field_display_order_empty_last:
+          id: field_display_order_empty_last
+          table: commerce_product__field_display_order
+          field: field_display_order_empty_last
+          relationship: none
+          group_type: group
+          admin_label: 'Display order'
+          plugin_id: picc_empty_last
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+        product_id:
+          id: product_id
+          table: commerce_product_field_data
+          field: product_id
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: commerce_product
+          entity_field: product_id
+          plugin_id: standard
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
       filters:
         status:
           id: status
@@ -957,19 +986,18 @@ display:
           plugin_id: commerce_entity_bundle
           value:
             activity: activity
-        langcode:
-          id: langcode
+        default_langcode:
+          id: default_langcode
           table: commerce_product_field_data
-          field: langcode
+          field: default_langcode
           relationship: none
           group_type: group
           admin_label: ''
           entity_type: commerce_product
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -986,7 +1014,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -1023,20 +1050,30 @@ display:
           grouping: {  }
           row_class: ''
           default_row_class: false
+      query:
+        type: views_query
+        options:
+          query_comment: ''
+          disable_sql_rewrite: false
+          distinct: true
+          replica: false
+          query_tags: {  }
       defaults:
+        query: false
         exposed_form: false
         style: false
         row: true
+        sorts: false
         filters: false
         filter_groups: false
       display_description: 'Adult program cards for the Paddling for adults landing page.'
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
       block_hide_empty: true
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
       tags:
         - 'config:field.storage.commerce_product.body'
@@ -1096,19 +1133,18 @@ display:
           plugin_id: commerce_entity_bundle
           value:
             activity: activity
-        langcode:
-          id: langcode
+        default_langcode:
+          id: default_langcode
           table: commerce_product_field_data
-          field: langcode
+          field: default_langcode
           relationship: none
           group_type: group
           admin_label: ''
           entity_type: commerce_product
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -1125,7 +1161,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -1174,14 +1209,14 @@ display:
         row: true
         filters: false
         filter_groups: false
-      display_description: 'Summer camp program cards for the Summer camps landing page.'
+      display_description: 'Summer camp program cards for the summer camps page.'
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
       block_hide_empty: false
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
       tags:
         - 'config:field.storage.commerce_product.body'
@@ -1197,12 +1232,12 @@ display:
     position: 2
     display_options:
       display_description: ''
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
       tags:
@@ -1243,19 +1278,18 @@ display:
           plugin_id: commerce_entity_bundle
           value:
             activity: activity
-        langcode:
-          id: langcode
+        default_langcode:
+          id: default_langcode
           table: commerce_product_field_data
-          field: langcode
+          field: default_langcode
           relationship: none
           group_type: group
           admin_label: ''
           entity_type: commerce_product
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -1272,7 +1306,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -1295,6 +1328,7 @@ display:
         filters: false
         filter_groups: false
       display_description: 'Shows only programs that currently have a session on sale. Place it on a story to promote the sale.'
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
         metatag_display_extender:
@@ -1304,7 +1338,199 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
+        - 'languages:language_interface'
+      tags:
+        - 'config:field.storage.commerce_product.body'
+        - 'config:field.storage.commerce_product.field_acivity_type'
+        - 'config:field.storage.commerce_product.field_age_range'
+        - 'config:field.storage.commerce_product.field_audience'
+        - 'config:field.storage.commerce_product.field_coach_lang'
+        - 'config:field.storage.commerce_product.field_primary_image'
+  block_sprint:
+    id: block_sprint
+    display_title: 'BL: sprint program cards'
+    display_plugin: block
+    position: 6
+    display_options:
+      exposed_form:
+        type: basic
+        options:
+          submit_button: Apply
+          reset_button: false
+          reset_button_label: Reset
+          exposed_sorts_label: 'Sort by'
+          expose_sort_order: true
+          sort_asc_label: Asc
+          sort_desc_label: Desc
+      sorts:
+        weight_empty_last:
+          id: weight_empty_last
+          table: taxonomy_term_field_data
+          field: weight_empty_last
+          relationship: field_season
+          group_type: group
+          admin_label: 'Season order'
+          plugin_id: picc_empty_last
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+        product_id:
+          id: product_id
+          table: commerce_product_field_data
+          field: product_id
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: commerce_product
+          entity_field: product_id
+          plugin_id: standard
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+      filters:
+        status:
+          id: status
+          table: commerce_product_field_data
+          field: status
+          entity_type: commerce_product
+          entity_field: status
+          plugin_id: boolean
+          value: '1'
+          group: 1
+          expose:
+            operator: ''
+        type:
+          id: type
+          table: commerce_product_field_data
+          field: type
+          entity_type: commerce_product
+          entity_field: type
+          plugin_id: commerce_entity_bundle
+          value:
+            activity: activity
+        default_langcode:
+          id: default_langcode
+          table: commerce_product_field_data
+          field: default_langcode
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: commerce_product
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
+          group: 1
+          exposed: false
+          expose:
+            operator_id: ''
+            label: ''
+            description: ''
+            use_operator: false
+            operator: ''
+            operator_limit_selection: false
+            operator_list: {  }
+            identifier: ''
+            required: false
+            remember: false
+            multiple: false
+            remember_roles:
+              authenticated: authenticated
+          is_grouped: false
+          group_info:
+            label: ''
+            description: ''
+            identifier: ''
+            optional: true
+            widget: select
+            multiple: false
+            remember: false
+            default_group: All
+            default_group_multiple: {  }
+            group_items: {  }
+        field_acivity_type_target_id:
+          id: field_acivity_type_target_id
+          table: commerce_product__field_acivity_type
+          field: field_acivity_type_target_id
+          relationship: none
+          group_type: group
+          admin_label: 'Program type: Sprint'
+          plugin_id: taxonomy_index_tid
+          operator: or
+          value:
+            108: 108
+          group: 1
+          exposed: false
+          reduce_duplicates: false
+          vid: activity_type
+          type: select
+          hierarchy: false
+          limit: true
+          error_message: true
+        field_audience_value:
+          id: field_audience_value
+          table: commerce_product__field_audience
+          field: field_audience_value
+          relationship: none
+          group_type: group
+          admin_label: 'Audience: not adult'
+          plugin_id: list_field
+          operator: not
+          value:
+            adult: adult
+          group: 1
+          exposed: false
+          reduce_duplicates: false
+      filter_groups:
+        operator: AND
+        groups:
+          1: AND
+      style:
+        type: default
+        options:
+          grouping: {  }
+          row_class: ''
+          default_row_class: false
+      query:
+        type: views_query
+        options:
+          query_comment: ''
+          disable_sql_rewrite: false
+          distinct: true
+          replica: false
+          query_tags: {  }
+      defaults:
+        empty: true
+        query: false
+        exposed_form: false
+        style: false
+        row: true
+        relationships: false
+        sorts: false
+        filters: false
+        filter_groups: false
+      relationships:
+        field_season:
+          id: field_season
+          table: commerce_product__field_season
+          field: field_season
+          relationship: none
+          group_type: group
+          admin_label: Season
+          plugin_id: standard
+          required: false
+      display_description: 'Sprint program cards (not adult sprint) for the sprint team page.'
+      rendering_language: '***LANGUAGE_language_interface***'
+      display_extenders:
+        ui_styles: {  }
+      block_hide_empty: false
+    cache_metadata:
+      max-age: -1
+      contexts:
         - 'languages:language_interface'
       tags:
         - 'config:field.storage.commerce_product.body'
@@ -1319,6 +1545,108 @@ display:
     display_plugin: page
     position: 2
     display_options:
+      sorts:
+        weight_empty_last:
+          id: weight_empty_last
+          table: taxonomy_term_field_data
+          field: weight_empty_last
+          relationship: field_acivity_type
+          group_type: group
+          admin_label: 'Program type order'
+          plugin_id: picc_empty_last
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+        weight_empty_last_1:
+          id: weight_empty_last_1
+          table: taxonomy_term_field_data
+          field: weight_empty_last
+          relationship: field_season
+          group_type: group
+          admin_label: 'Season order'
+          plugin_id: picc_empty_last
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+        field_display_order_empty_last:
+          id: field_display_order_empty_last
+          table: commerce_product__field_display_order
+          field: field_display_order_empty_last
+          relationship: none
+          group_type: group
+          admin_label: 'Display order'
+          plugin_id: picc_empty_last
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+        title:
+          id: title
+          table: commerce_product_field_data
+          field: title
+          relationship: none
+          group_type: group
+          admin_label: Title
+          entity_type: commerce_product
+          entity_field: title
+          plugin_id: standard
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+        product_id:
+          id: product_id
+          table: commerce_product_field_data
+          field: product_id
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: commerce_product
+          entity_field: product_id
+          plugin_id: standard
+          order: ASC
+          expose:
+            label: ''
+            field_identifier: ''
+          exposed: false
+      query:
+        type: views_query
+        options:
+          query_comment: ''
+          disable_sql_rewrite: false
+          distinct: true
+          replica: false
+          query_tags: {  }
+      defaults:
+        query: false
+        relationships: false
+        sorts: false
+      relationships:
+        field_acivity_type:
+          id: field_acivity_type
+          table: commerce_product__field_acivity_type
+          field: field_acivity_type
+          relationship: none
+          group_type: group
+          admin_label: 'Program type'
+          plugin_id: standard
+          required: false
+        field_season:
+          id: field_season
+          table: commerce_product__field_season
+          field: field_season
+          relationship: none
+          group_type: group
+          admin_label: Season
+          plugin_id: standard
+          required: false
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
       path: program
@@ -1334,7 +1662,6 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
       tags:

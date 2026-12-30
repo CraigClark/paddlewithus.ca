@@ -9,6 +9,29 @@
  * Implements hook_views_data_alter().
  */
 function picc_registration_views_data_alter(array &$data) {
+  // Program card sorts that put programs with no value last. Term weight is
+  // empty when a program has no term (a LEFT JOIN through a relationship).
+  if (isset($data['taxonomy_term_field_data']['weight'])) {
+    $data['taxonomy_term_field_data']['weight_empty_last'] = [
+      'title' => t('Weight (empty last)'),
+      'help' => t('The term weight. Rows with no term sort last.'),
+      'sort' => [
+        'id' => 'picc_empty_last',
+        'field' => 'weight',
+      ],
+    ];
+  }
+  if (isset($data['commerce_product__field_display_order']['field_display_order_value'])) {
+    $data['commerce_product__field_display_order']['field_display_order_empty_last'] = [
+      'title' => t('Display order (empty last)'),
+      'help' => t('The program display order. Programs with no number sort last.'),
+      'sort' => [
+        'id' => 'picc_empty_last',
+        'field' => 'field_display_order_value',
+      ],
+    ];
+  }
+
   // Pass/Fail/Resolved/Undo button on the no-show review (commerce_order_item).
   if (isset($data['commerce_order_item'])) {
     $data['commerce_order_item']['swim_test_action'] = [
