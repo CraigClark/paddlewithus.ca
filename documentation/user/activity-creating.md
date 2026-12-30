@@ -24,6 +24,8 @@ Activities are **products**. Each dated offering of an activity is a **variation
    - **Schedule**: free text about when the program runs.
    - **Equipment provided**: what the club provides.
    - **What to bring**: what participants need.
+   - **Season**: for sprint programs, the season it runs in (Fall, Winter, Spring, Summer or All year). The sprint cards follow the season order. A sprint program with no season shows last.
+   - **Display order** (optional): a number that sets the order of the cards on the adults page. Lower numbers show first. Programs with no number show last.
 5. Save. If you published it, the program page is live, with no sessions yet.
 
 ## Creating sessions

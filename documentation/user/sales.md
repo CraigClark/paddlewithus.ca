@@ -38,7 +38,7 @@ While the sale runs:
 
 ## Sales replace the family discount
 
-A session on sale doesn't get the family discount. For that session, the sale replaces it. The sessions box doesn't list the family discount for a session on sale.
+A session on sale doesn't get the family discount. For that session, the sale replaces it. On the program page, the family discounts are listed above the sessions, and a sale session's card shows the sale price and says "The sale price replaces the family discount." If no session in the program has a family discount, there's no discount list and no note.
 
 ## When the sale ends
 

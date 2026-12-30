@@ -20,11 +20,13 @@ The full documentation is in the repo's `documentation/` folder. This README onl
   - `PiccSwimAttestationHandler`: swim attestation for participants who turn 15 or older this year
 - `src/Form/SwimTestMarkForm.php`: the coach evaluation and no-show resolve dialogs
 - `src/Plugin/views/field/`: `ParticipantSwimAction`, `ParticipantSwimStatusBadge`, `SwimTestAction`
+- `src/Plugin/views/sort/EmptyLast.php`: the `picc_empty_last` sort, which puts empty values last. The program card blocks use it. Tested in `tests/src/Kernel/EmptyLastSortTest.php`.
 - `src/Service/SessionAvailability.php` (`picc_registration.session_availability`): the one count of places left (committed stock minus places in every draft cart, the family's own included), used by the session cards, the form check and both handlers
 - `src/Service/SwimExemptionApplier.php`: marks participants exempt for programs with "Skip swim requirement for this program" ticked
 - `src/Routing/RouteSubscriber.php`
 - `src/Drush/Commands/PiccRegistrationCommands.php`: the drush commands below
 - `tests/src/Unit/PiccRegistrationStockTest.php`: unit test for the stock checks
+- `tests/src/Unit/SwimTestEmailConfigTest.php`: checks the swim test confirmation email has the place and what to bring, in English and French
 - `tests/src/Kernel/SessionAvailabilityTest.php`, `RegistrationOpensTest.php` and `SessionTitleTest.php`: kernel tests for places left, the form check, the opening date and session titles. The run command is in [activity testing](../../../../documentation/technical/activity-testing.md#automated-tests)
 - `picc_registration.module`: cron, the registration opening date, the programs page summary and age range sync, form alters, view alters and tokens
 - `translations/fr.po`: French strings. See the project's translation notes before adding any.

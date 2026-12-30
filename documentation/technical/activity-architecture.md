@@ -36,7 +36,8 @@ Holds both activity variations AND swim test slot variations (shared product typ
 - `field_registration_opens`: datetime (date and time), optional. See [Registration opening date](#registration-opening-date).
 - `field_no_swim_test`: boolean. When on, participants are marked exempt from the swim test on registration (`picc_registration.swim_exemption_applier`).
 - `field_track_attendance`: boolean. When on, coaches can record check-in and check-out on the attendance roster.
-- `field_season`: taxonomy (`season`), optional. Hidden on the product form (`core.entity_form_display.commerce_product.activity.default.yml`).
+- `field_season`: taxonomy (`season`), optional. On the product form under "About this activity". It sorts the sprint cards (see [Program cards](#program-cards)).
+- `field_display_order`: integer, optional. On the product form under "About this activity". It sorts the adults cards.
 
 The "Questions? Contact" line on the activity page isn't a field. The template prints the contact email from Basic site settings (`contact_mail`, set in `picc_ext_preprocess_commerce_product()`).
 
@@ -50,7 +51,7 @@ The registration check uses the variation ages, so they're the source of truth. 
 
 - Order item type: `activity_registration`
 - `generateTitle: false` on the variation type. The title comes from auto_entitylabel instead (`auto_entitylabel.settings.commerce_product_variation.activity.yml`, status 1, so the title field is hidden on the form).
-- `picc_registration_auto_entitylabel_label_alter()` replaces the pattern's result with `_picc_registration_session_title()`: program title (in the variation's language), `field_desc`, then the dates. English: "Summer sprint U12, June 28 to August 20, 2027". French: "Sprint d'été U12, du 28 juin au 20 août 2027". A session that runs into the next year names both years ("September 7, 2026 to August 20, 2027", "du 7 septembre 2026 au 20 août 2027"). A 1-day session gives just the date ("June 28, 2027", "le 28 juin 2027"). French writes the first of the month as "1er" ("du 1er mars au 24 avril 2027", "le 1er juin 2027"). Dates are formatted at noon UTC so the day never shifts. The token pattern (`... [start_date:custom:F j] to [end_date:custom:F j, Y]`) is only the fallback, when the date range is incomplete.
+- `picc_registration_auto_entitylabel_label_alter()` replaces the pattern's result with `_picc_registration_session_title()`: program title (in the variation's language), `field_desc`, then the dates. English: "Summer sprint U12, June 28 to August 20, 2027". French: "Sprint d'été U12, du 28 juin au 20 août 2027". A session that runs into the next year names both years ("September 7, 2026 to August 20, 2027", "du 7 septembre 2026 au 20 août 2027"). A 1-day session gives just the date ("June 28, 2027", "le 28 juin 2027"). French writes the first of the month as "1er" ("du 1er mars au 24 avril 2027", "le 1er juin 2027"). Dates are formatted at noon UTC so the day never shifts. An optional 2nd argument, `$langcode`, writes the title in another language. The program title and dates are translated, and `field_desc` stays in the session's language. Without it, the title uses the session's own language. The token pattern (`... [start_date:custom:F j] to [end_date:custom:F j, Y]`) is only the fallback, when the date range is incomplete.
 - auto_entitylabel only rebuilds the language being saved. `picc_registration_commerce_product_variation_presave()` rebuilds the title of every translation, so 1 save in either language updates both.
 - A title changes only when its session is saved. Changing the program title doesn't rename existing sessions.
 
@@ -192,22 +193,34 @@ A session is on sale when its `field_sale_type` references a `sale_type` term wi
 - **`SaleManager`** (`picc_discount.sale_manager`, `src/SaleManager.php`): the single definition of "on sale", used by the offer, the family discount, the Views fields, the checkout notice and cron. `getProductSale()` rolls a product's sessions up to the best sale (highest percentage, then soonest end). `getProductIdsOnSale()` feeds the programs `block_sale` display through `picc_ext_views_query_alter()`.
 - **Offer** `picc_sale` (`src/Plugin/Commerce/PromotionOffer/Sale.php`): takes the term's percentage off each on-sale line. The adjustment label is the term name. The "Seasonal Sale" promotion uses the `picc_order_has_sale_item` condition (`src/Plugin/Commerce/Condition/OrderHasSaleItem.php`) and `any` compatibility.
 - **Badge**: the `picc_sale_badge` field (`picc_ext/src/Plugin/views/field/SaleBadge.php`) on the `programs` view.
-- **Price**: the `picc_sale_price` field (`picc_ext/src/Plugin/views/field/SalePrice.php`) on the `variant_session` view shows the original price struck through, the sale price and a note with the percentage, sale name and end date. The row template shows it in place of the normal price and hides the family discount list while the session is on sale. The display carries the term's cache tags and a max-age that ends with the sale.
+- **Price**: the `picc_sale_price` field (`picc_ext/src/Plugin/views/field/SalePrice.php`) on the `variant_session` view shows the original price struck through, the sale price and a note with the percentage, sale name and end date. The row template shows it in place of the normal price, and the session gets no family discount line while it's on sale. Both prices use `picc_ext_format_price()`. The display carries the term's cache tags and a max-age that ends with the sale.
 - **Cron**: `_picc_discount_clear_ended_sales()` in `picc_discount_cron()` invalidates `taxonomy_term:ID` tags for sales that ended since the last run (state key `picc_discount.last_sale_check`), for the anonymous page cache.
 
 ## Session listing on the activity page
 
-Each activity product page renders a **Sessions** block listing its variations as cards (date range, capacity, price, family discounts, register button). The block is the `variant_session` view (display `block_session`) embedded in `commerce-product--activity--full.html.twig` via `drupal_view()`.
+Each activity product page renders a **Sessions** block listing its variations as cards (date range, capacity, price, register button). The family discounts most sessions share show once, above the cards. `_daisyui_ext_session_discounts()` in the theme finds the most common set of `field_discount_1` to `field_discount_5_up` among the sessions not on sale. A card whose set differs gets "Family discount for this session: ..." or "No family discount for this session." A session on sale doesn't count, and its card says "The sale price replaces the family discount." (picc_discount's `FamilyDiscount` skips sale sessions.) The block is the `variant_session` view (display `block_session`) embedded in `commerce-product--activity--full.html.twig` via `drupal_view()`.
 
 ### Product template
 
 `html/themes/custom/daisyui_ext/templates/commerce/commerce-product--activity--full.html.twig` puts the title hero full width, the details in the main column and the sessions in an aside. The aside branches:
 
-1. `registration_opens` set: a "Registration opens @date" box with a link to the newsletter signup. No sessions are shown.
-2. Else, if `drupal_view_result('variant_session', 'block_session')` has rows: the "Sessions" heading. Anonymous visitors (`not logged_in`) get 1 sign-in box with "Log in to register" and "Create an account" above the sessions view. Then the sessions view.
-3. Else: a "Full or finished for the season" box with a contact link.
+1. `registration_opens` set: a "Registration opens @date" box with a **Get an email when registration opens** button (`signup_url`). If the product has sessions, a "Sessions" heading and the sessions view follow, read-only: each card shows "Opens @date" in place of the register button, and there's no sign-in box. The swim test (a product with `swim_test_slot` variations, `swim_test` from the theme preprocess) with no listed sessions gets a "Swim test times" box instead: "We'll post swim test times after camp registration opens." and a link to `signup_url`.
+2. Else, if `session_count` is more than 0: the "Sessions" heading. Anonymous visitors (`not logged_in`) get 1 sign-in box with "Log in to register" and "Create an account" above the sessions view. Then the sessions view.
+3. Else: a "No sessions are open right now" box with a "Get an email when new sessions are posted." link (`signup_url`) and a contact link.
 
-`daisyui_ext_preprocess_commerce_product()` adds the `user.roles:authenticated` cache context, because the output changes with `logged_in`.
+`daisyui_ext_preprocess_commerce_product()` adds the `user.roles:authenticated` cache context, because the output changes with `logged_in`. It also sets `signup_url` and `session_count` (the number of `variant_session` / `block_session` rows, through `Views::getViewResult()`).
+
+On the session cards, `daisyui_ext_preprocess_views_view_fields()` sets `session_label`, the session title without the program name ("June 28 to July 2, 2027"). On a French page, a session with no French version is named in French by `_picc_registration_session_title($variation, 'fr')`: the French program name and dates, with the description still in English ("Mornings, du 28 juin au 20 août 2027"). The theme checks `function_exists()` first, so it still works without picc_registration. Swim test slots, and titles that don't start with the program name, fall back to the view's date field. Before registration opens it also sets `registration_opens` on each card. The card's cache then carries the product's cache tags, which cron clears at opening, and a max-age that ends at the opening time.
+
+### Account sign-up
+
+The "Create an account" link goes to `user.register` with `?destination=` the product page. picc_ext handles the rest:
+
+- `Routing/RouteSubscriber.php` titles the `user.register` route "Create an account". The `field_name` parts are labelled "First name" and "Last name" (`field.field.user.user.field_name.yml`).
+- `picc_ext_register_set_first_login_flag_submit()` sets the `first_login_pending` user data flag. It also stores the destination as `return_to`, after `_picc_ext_return_path()` checks it. Only a path on this site that starts with a single "/" and isn't under `/user` is kept.
+- `_picc_ext_replace_welcome_message()` swaps core's "A welcome message with further instructions has been sent" for "Check your email for a link to set your password. Then come back to finish registering."
+- `picc_ext_user_form_first_login_redirect_submit()` runs when the new account saves its password. It clears the flag and `return_to`. With a return path, it redirects there with "Your password is set. You can now finish registering." Without one, it goes to `/{langcode}/program`.
+- The emails are `register_no_approval_required` and `register_admin_created` in `user.mail.yml`, with French in `config/sync/language/fr/user.mail.yml`. Users sign in with email or username (login_emailusername), so the emails don't show the username.
 
 ### Hero
 
@@ -228,9 +241,9 @@ Anonymous visitors see no register button on available rows, because the product
 
 A sold-out session with real registrations stays on the page (rendered as **Full**). A misconfigured session that was never stocked AND has no registrations stays hidden, so a manager who forgets to set capacity doesn't surface a broken row. Tracked bundles are those not set to `always_in_stock` in `commerce_stock.service_manager.yml`: `activity`, `swim_test_slot` and `giftcard`. Only `activity` and `swim_test_slot` show in this view.
 
-The same hook also limits the `programs` view's `block_sale` display to products with a session on sale.
+The same hook also limits the `programs` view's `block_sale` display to products with a session on sale. `picc_ext_views_pre_render()` then adds the cache tags `taxonomy_term_list:sale_type`, `commerce_product_variation_list` and `taxonomy_term:TID` for each running sale (from `SaleManager::getActiveSaleTermIds()`), and a max-age until the soonest sale ends. Keep them: editors can embed this block in any page, and without them a cached page keeps an ended sale or misses a new one. picc_discount's cron clears the term tags when a sale ends.
 
-The `variant_session` view itself filters on published status, the interface language and an end date of today or later (`field_date_range_end_value >= today`).
+The `variant_session` view itself filters on published status and an end date of today or later (`field_date_range_end_value >= today`). For language, it picks each session and its program in their original language (`default_langcode = 1` on both), and renders each row in the interface language when a translation exists, the original otherwise (`rendering_language`, set on every display, because Views doesn't share it between displays). So French pages list sessions that have no French translation yet, in English, and a translated session shows once.
 
 ### Places left
 
@@ -272,6 +285,21 @@ DaisyUI's default `:disabled` styling washes button text below WCAG AA contrast.
 
 The `programs` view (`config/sync/views.view.programs.yml`, page at `/program`) lists activity products as cards. `picc_registration_views_post_execute()` calls `_picc_registration_program_summaries()`, which stores per product: lowest price, session count, first start date and last end date. `picc_registration_preprocess_views_view_fields()` passes it to the template as `program_summary`. `daisyui_ext_preprocess_views_view_fields()` formats `program_price` and `program_dates` for `views-view-fields--programs.html.twig`.
 
+Prices: `picc_ext_format_price()` in `picc_ext.module` formats every displayed program and session price, and the sale prices, with Commerce's currency formatter in the page's language. Whole dollars have no cents. English: "$325", "$307.50". French: "325 $", "307,50 $". The Canadian dollar's French translation (`language/fr/commerce_price.commerce_currency.CAD.yml`) keeps the "$" symbol: Commerce's French default is "$CA". Dates: `_picc_registration_date_range()` in `picc_registration.module`, the same wording as the session titles ("June 28 to August 20, 2027", "du 28 juin au 20 août 2027").
+
+Every display picks each program in its original language (`default_langcode = 1`) and renders it in the interface language (`rendering_language`, set on each display). French pages list programs that have no French translation yet, in English, linked as `/fr/product/ID` until they get a French alias. A translated program shows once.
+
+Card blocks: `block_camps` (program type 107 Summer camp, or Mini Canoe, product 7), `block_sprint` (type 108 Sprint, audience not Adult), `block_adults` (audience Adult) and `block_sale` (programs on sale).
+
+Order, then product ID within it:
+
+- `page_1` (`/program`): the program type term's weight, so the groups follow the Activity type vocabulary order (Summer camp, then Sprint program, then the rest). Inside a group: the Season term's weight, then `field_display_order`, then title. The view groups on the program type's term ID (`rendered: false`), so a program with no French translation joins its French group. `daisyui_ext_preprocess_views_view_unformatted()` names each group from the term in the page's language, because Views takes the heading from the group's first program.
+- `block_sprint`: the Season term's weight (`field_season`), for training-year order: Fall, Winter, Spring, Summer, All year.
+- `block_adults`: the program's `field_display_order` number.
+- `block_camps`, `block_card` and `block_sale`: product ID only.
+
+These 3 sorts use picc_registration's `picc_empty_last` sort plugin (`EmptyLast`), added in `picc_registration.views.inc` as `weight_empty_last` on taxonomy terms and `field_display_order_empty_last` on programs. MySQL puts empty values first in an ascending sort. The plugin puts them last, so a program with no season, type or number goes to the end. The term relationships aren't required, and the displays use DISTINCT, because the term has a row per language.
+
 `picc_registration_views_pre_render()` adds the `commerce_product_variation_list` cache tag to the programs view, so a change to a session's price, date or status clears the cached page.
 
 The cards ignore `field_registration_opens`. They count every published activity session, including ones that have ended, so ended sessions must be unpublished (see [activity-deployment.md](activity-deployment.md#setting-up-a-new-season)).
@@ -290,7 +318,7 @@ Display `page_1`:
 Filters:
 - `type = activity_registration`
 - `state = completed` (via state_machine_state filter on order)
-- `langcode = current interface language` (on the variation)
+- `default_langcode = 1` (on the variation): the session's original language, so English-only sessions show on `/fr` and a translated session gives 1 row per registration. Each display renders in the interface language (`rendering_language`). The program heading follows the session's translation, so on `/fr` a program with only some sessions translated shows under both its English and French names until the rest are translated.
 
 Exposed filters: program (selective), session (selective), Name (`field_name` full text on the participant profile), with Better Exposed Filters.
 

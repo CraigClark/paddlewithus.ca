@@ -48,4 +48,15 @@ The program's age range is filled in automatically. Each time a session is added
 
 ## Other pages that show program cards
 
-The "Summer camps in Orléans" page and the "Paddling for adults" page show the same kind of cards for camps and adult programs. They follow the same rules. If no camps are on sale, the summer camps page shows a message about when registration opens instead of cards. That message is the custom block "Camps: before registration opens". A content editor changes it under **Content > Blocks**.
+The "Summer camps in Orléans" page, the sprint team page and the "Paddling for adults" page show the same kind of cards. The summer camps page shows the summer camps and Mini Canoe. The sprint team page shows the sprint programs, without adult sprint. The adults page shows the programs for adults. They follow the same rules.
+
+Card order:
+
+- On the programs page, the groups follow the order of the program types. To change it, drag the terms under **Structure > Taxonomy > Activity type**. Inside a group, programs follow their season, then their **Display order** number, then their name.
+- On the sprint team page, the cards follow the season of each program: Fall, Winter, Spring, Summer, then All year. Set **Season** on the program. The season order comes from **Structure > Taxonomy > Season**.
+- On the adults page, the cards follow each program's **Display order** number, lowest first.
+- A program with no type, season or number shows last.
+
+To put program cards on another page, edit the page and use the **Insert cards or block** button in the editor toolbar. Pick the cards you want from the **Program cards** list, for example "Summer camps" or "Programs with a sale price", then choose **Insert**. To change them later, select the cards and click the button again.
+
+On the French site, a program that isn't translated yet still shows, in English, until it gets its French translation. If no camps are on sale, the summer camps page shows a message about when registration opens instead of cards. That message is the custom block "Camps: before registration opens". A content editor changes it under **Content > Blocks**.

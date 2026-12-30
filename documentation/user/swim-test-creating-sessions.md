@@ -30,7 +30,9 @@ When capacity reaches zero, the slot stays on the public page with a red **Full*
 
 ## Cancelling a session
 
-Disable the variation by toggling **Published** off, or delete it. Existing registrations for deleted variants will become orphaned — prefer disabling over deleting.
+Disable the variation by toggling **Published** off, or delete it. Existing registrations for deleted variants will become orphaned, so prefer disabling over deleting.
+
+A deleted session goes to the trash first. An administrator can restore it for 30 days. After that it's deleted for good. See [Deleting content](README.md#deleting-content).
 
 ## Translation
 

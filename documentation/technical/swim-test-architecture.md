@@ -88,7 +88,7 @@ There is intentionally **no update hook** for this. At deploy time the flag is e
    - Name (`field_name`).
    - Status badge — rendered by the `ParticipantSwimStatusBadge` field plugin from the profile's `field_swim_status` (Pending / Passed / Failed / Attested / Exempt).
    - Action — rendered by `ParticipantSwimAction`. **Evaluate** button (linked to `/swim-test/evaluate/{profile}`) shows only when status is `none` or `failed`; everything else is badge-only.
-4. Click → dialog (`data-dialog-type="dialog"`, deliberately not modal: the backdrop is faked in CSS in daisyui_ext `base.pcss`) at `/swim-test/evaluate/{profile}` handled by `SwimTestMarkForm::buildEvaluationForm()`. Date field (defaults to today) + Pass and Fail buttons.
+4. Click → dialog (`data-dialog-type="dialog"`, deliberately not modal: the backdrop is faked in CSS in daisyui_ext `base.pcss`, only on front-end pages (`body.picc-site`) so admin dialogs such as the media library keep Gin's sticky buttons) at `/swim-test/evaluate/{profile}` handled by `SwimTestMarkForm::buildEvaluationForm()`. Date field (defaults to today) + Pass and Fail buttons.
 5. Submit calls `SwimTestMarkForm::applyEvaluation()` → profile + mirrored order item update (see "Status flow" above).
 
 The view's status filter is exposed and **defaults to "Pending"**, which expands to `none + failed` (kids who still need a coach test). Other options: Passed, Failed only, Exempt, or "- Any -" to show every participant regardless of status.
@@ -168,6 +168,8 @@ All swim-test-related emails go through **commerce_email** (for swim_test_slot o
 Email configs in `config/sync/commerce_email.commerce_email.swim_test_*.yml` are filtered to the `swim_test_slot` variation type. Activity registration emails are filtered to `activity` variation type. No overlap.
 
 `commerce_email` fires on `order_placed`, which happens when the order transitions to `completed` in the handler.
+
+The parent's email, `swim_test_receipt`, has the subject "Your swim test is booked". It lists "Who is booked", then "Where" (Ray Friel Recreation Complex, 1585 Tenth Line Road, Ottawa, ON K1E 3E8) and "What to bring" (swimsuit, towel, goggles). The "Before you go" box has "Arrive on time.", the cancel line with `[site:contact-mail]` and the $20 no-show fee. It ends with "Questions? Email us." and the footer "Replies to this email aren't read. To reach us, use the email address above." It comes from `[site:mail]` with no reply-to, so replies aren't read. The French version is in `config/sync/language/fr/commerce_email.commerce_email.swim_test_receipt.yml` (subject "Votre test de natation est réservé", headings "Qui est inscrit", "Lieu", "Quoi apporter", "Avant de partir", Complexe récréatif Ray-Friel, footer "Les réponses à ce courriel ne sont pas lues. Pour nous joindre, utilisez l'adresse courriel ci-dessus."). `tests/src/Unit/SwimTestEmailConfigTest.php` checks that both languages have the place and what to bring.
 
 ## Translations
 

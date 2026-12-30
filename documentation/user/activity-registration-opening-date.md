@@ -17,8 +17,11 @@ The time is Ottawa time (Eastern). If you set a different time zone in your own 
 On the program page:
 
 - The sessions box says "Registration opens" and the date, for example "Registration opens January 11, 2027".
-- Under it: "You can pick a session and register starting" the date, and a link to get club news by email.
+- Under it: "You can pick a session and register starting" the date, and a **Get an email when registration opens** button. It goes to the "Stay in the loop!" sign-up page, with Camps ticked on summer camp pages.
+- Then the sessions, with their dates, places and prices, so families can plan. Each session says "Opens" and the date where the register button will be. Nobody can register from the list until it opens.
 - On phones, the button at the top says **See when registration opens**.
+
+The swim test page is different while it has no times posted. Its box says "We'll post swim test times after camp registration opens." with a **Get an email when they're posted.** link to the sign-up page. Once you add swim test times, it shows the usual box and the times.
 
 The program page shows the date only, not the time. If someone tries to register early anyway, the form refuses with "Registration for this program opens on" the date.
 

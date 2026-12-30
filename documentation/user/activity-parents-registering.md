@@ -8,8 +8,8 @@
 
 What the sessions box shows depends on the program:
 
-- **Before registration opens:** "Registration opens" and the date, and a link to get club news by email. On phones the top button says **See when registration opens**. See [Setting when registration opens](activity-registration-opening-date.md).
-- **No sessions on sale:** "Full or finished for the season", with a link to contact the club.
+- **Before registration opens:** "Registration opens" and the date, and a **Get an email when registration opens** button. Under it, the sessions with their dates, places and prices. Each session says "Opens" and the date where the register button will be. On phones the top button says **See when registration opens**. See [Setting when registration opens](activity-registration-opening-date.md).
+- **No sessions on sale:** "No sessions are open right now", with a **Get an email when new sessions are posted** link and a link to contact the club.
 - **Sessions on sale:** the list of sessions. Visitors who aren't logged in also see a **Log in to register** box, with a link to create an account.
 
 Each session shows its status:
@@ -21,6 +21,17 @@ Each session shows its status:
 - **On sale:** the original price crossed out, the sale price, the percentage off and when the sale ends. See [Running a sale](sales.md).
 
 Sessions that never had a capacity and have no registrations don't show at all.
+
+## Creating an account
+
+A parent needs an account to register. From the program page, they select **Create an account** in the **Log in to register** box.
+
+1. The **Create an account** page asks for their email address, a username, **First name** and **Last name**.
+2. After they submit, the site says "Check your email for a link to set your password. Then come back to finish registering."
+3. The email "Set your password for [site name]" has a link to set a password. The link works once and expires after 1 day. If it expires, they select **Reset your password** on the sign-in page to get a new one.
+4. After they set a password, the site takes them back to the program page they came from, with "Your password is set. You can now finish registering." If they didn't start from a program page, they go to the programs page.
+
+From then on, they sign in with their email address and password.
 
 ## Registering
 

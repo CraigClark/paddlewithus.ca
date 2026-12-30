@@ -1,6 +1,6 @@
 # Attendance feature: manual test scenarios
 
-The project doesn't use automated tests. These scenarios should all pass after any change to attendance code or config.
+These scenarios should all pass after any change to attendance code or config. Automated tests are in `html/modules/custom/picc_attendance/tests/src/`. `Unit/CoachViewsLanguageConfigTest.php` checks that the coach attendance view and the participant roster show sessions with no French translation on `/fr`, once each.
 
 Run through them before merging.
 
@@ -17,6 +17,7 @@ Run through them before merging.
 - Navigate to `/participants/attendance`.
 - Expected: rows for every registered participant on products with `track_attendance = 1` whose session date range covers today.
 - Each row shows participant name, status icons (swim, medical, photo), and an Attendance action cell with a **Check in** button.
+- Switch to French (`/fr/participants/attendance`). Expected: the same rows, once each, including sessions with no French translation. Programs with a French name show it.
 
 ## 2. Menu link and page access by role
 

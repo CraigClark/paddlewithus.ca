@@ -11,10 +11,10 @@ Both are admin email, so they go to families who unsubscribed from the newslette
 
 | Permission | Role | What it allows |
 |---|---|---|
-| Send program notices | Notice sender (`notice_sender`) | The **Notices** menu item: write messages, see the history, stop a message, edit welcome emails |
+| Send program notices | Notice sender (`notice_sender`), Content editor (`content_editor`), Coach manager (`coach_manager`) | The **Notices** menu item: write messages, see the history, stop a message, edit welcome emails |
 | Administer notice sending | Administrators only | **Configuration > PICC > Notice sending**: pause, hourly limits, how long records are kept |
 
-Plain coaches don't get the permission. Give the Notice sender role to the head coach and anyone else who should email families.
+Plain coaches don't get the permission. Content editors and coach managers can send already. Give the Notice sender role to anyone else who should email families, such as the head coach.
 
 ## Pages
 

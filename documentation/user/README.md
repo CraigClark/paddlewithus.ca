@@ -2,6 +2,10 @@
 
 Practical guides for people who run the club day to day.
 
+## Pages
+
+- [Adding a banner to a page](page-banner.md): the banner title on a photo, its text and buttons, French, turning it off
+
 ## Activity registration
 
 - [Overview](activity-overview.md): products and sessions, age requirements, waivers, family discounts
@@ -39,3 +43,11 @@ Practical guides for people who run the club day to day.
 - [Emailing families about their programs](notices.md): messages to the families in chosen sessions, program welcome emails, tests, stopping a message
 - [Website email and Brevo](communications.md): which emails the website sends and which go out from Brevo, how people get on and off the mailing lists, and the rules for using Brevo
 - [Sending a campaign in Brevo](brevo-sending-campaigns.md): the templates and segments, sending in English and French, editing the text, daily limits
+
+## Deleting content
+
+When you delete a page, custom block, media item, program or session, it goes to the trash first. It isn't gone yet.
+
+- It stays in the trash for 30 days, then the site deletes it for good.
+- Only an administrator can see the trash and restore something from it, at **Content > Trash** (`/admin/content/trash`). If you delete something by mistake, ask an administrator within 30 days.
+- To take something off the site for a while, unpublish it. Don't delete it. For example, unpublish sessions once they're over (see [The programs page](programs-page.md)).

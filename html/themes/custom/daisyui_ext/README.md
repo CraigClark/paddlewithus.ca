@@ -197,10 +197,21 @@ The new Random DaisyUI theme will be available under `/admin/appearance/settings
 
 - `daisyui_ext_preprocess_field()`: embedded photos get no hidden "Image" label, and other fields still get their changes.
 - `daisyui_ext_preprocess_block()`: only the phone menu block is renamed "Menu". The desktop one stays "Main navigation".
-- `daisyui_ext_preprocess_commerce_product()`: on activity products, `signup_url` is the "Get club news by email" link to the sign-up page (node 156), with `?interests[0]=camps` on summer camp products. The `user.roles:authenticated` cache context stays.
+- `daisyui_ext_preprocess_commerce_product()`: on activity products, `signup_url` is the link to the sign-up page (node 156) for "Get an email when registration opens" and "Get an email when new sessions are posted", with `?interests[0]=camps` on summer camp products. `session_count` is set. The `user.roles:authenticated` cache context stays.
+- `daisyui_ext_preprocess_views_view_fields()` on session cards: `session_label` is the session title without the program name. On a French page, a session with no French version gets French dates from `_picc_registration_session_title()`. Before registration opens, `registration_opens` is set, and the card's cache gets the product's tags and a max-age that ends at the opening time.
+- `daisyui_ext_form_alter()` on the family member form: the birth date input is named "Birth date", not "Date" (`_daisyui_ext_datetime_date_title()`).
+- `daisyui_ext_preprocess_views_view_unformatted()` on `/program`: each group heading is the program type in the page's language, also when the group's first program isn't translated. On program pages, `family_discounts` is the set of family discounts most sessions share, printed once above the session cards. Session cards that differ get `session_discounts` or `no_family_discount`.
+- `templates/forms/form-element.html.twig`: a single field is wrapped in a div, even where the base theme asks for a fieldset, because a field has a label, not a legend. Groups of radios and checkboxes keep their fieldset and legend (`fieldset.html.twig`).
+- Prices on program cards and session cards use `picc_ext_format_price()` (Commerce's currency formatter, no cents on whole dollars): "$325" and "325 $". Card dates use `_picc_registration_date_range()`, like the session titles. On the swim test page, `swim_test` gives the closed box its own text until times are posted.
+- `daisyui_ext_preprocess_form_element()`: vertical tabs print no "Vertical Tabs" label.
 - `daisyui_ext_form_views_form_commerce_cart_form_default_alter()`: on the cart, **Checkout** is the primary button and "Register for more activities" is an outline button.
 
-- The session card template (`views-view-fields--variant-session--block-session.html.twig`): a full session shows the disabled "Session full" button, or "Full for now" plus "Some places are in carts that haven't been checked out yet. Check back tomorrow." when `spots_held` is set.
+- The session card template (`views-view-fields--variant-session--block-session.html.twig`): a full session shows the disabled "Session full" button, or "Full for now" plus "Some places are in carts that haven't been checked out yet. Check back tomorrow." when `spots_held` is set. Before registration opens, a card shows "Opens @date" and no register link.
+- `tests/src/Unit/ProgramsViewConfigTest.php` checks the `programs` view: every display falls back to the program's original language and renders in the page's language, the camp cards take type 107, the sprint cards take type 108 without adults, and the card orders (season, program type and display order, with empty values last). It also checks that Season and Display order are on the program form and hidden on program pages.
+- `tests/src/Unit/HomeBlocksConfigTest.php` checks the order of the home page blocks, with "Why families choose us" after the stories feed.
+- `tests/src/Unit/LinkListCssTest.php` checks the link list in the built CSS: the short line's style is on the link, the `<strong>` title overrides it, and there's no `.picc-links span` rule.
+- `tests/src/Unit/VariantSessionViewConfigTest.php` checks the `variant_session` view config: no filter on the page's language, `default_langcode = 1` on the session and its program, and `rendering_language` set to the interface language on every display.
+- The activity product template: the "Registration opens" box with the **Get an email when registration opens** button, and the "No sessions are open right now" box.
 
 Run it with:
 

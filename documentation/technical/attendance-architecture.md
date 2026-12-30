@@ -139,7 +139,7 @@ Check-in and check-out always write to today's record (`AttendanceRecorder::load
 
 Base: `commerce_order_item`. Relationships: `commerce_product_variation`, `field_participant`, `order_id`.
 
-- Static filters: type = `activity_registration`, order.state = `completed`, language = interface.
+- Static filters: type = `activity_registration`, order.state = `completed`, and the session's original language (`default_langcode = 1` on the variation). So sessions with no French translation still show on `/fr`, and a translated session gives 1 row per registration. Each display renders in the interface language (`rendering_language`), so a translated program shows its French name on `/fr`.
 - Dynamic filter: `picc_attendance_views_query_alter()` adds 1 WHERE expression on the base table:
   - `commerce_order_item.purchased_entity IN (SELECT v.variation_id FROM {commerce_product_variation_field_data} v INNER JOIN {commerce_product__field_track_attendance} t ON t.entity_id = v.product_id AND t.field_track_attendance_value = 1 INNER JOIN {commerce_product_variation__field_date_range} d ON d.entity_id = v.variation_id AND d.field_date_range_value <= :today AND d.field_date_range_end_value >= :today)`
 - Exposed filters: Program (`product_id_selective`, `views_selective_filters_filter`) and Name (`field_name`, `name_fulltext`, contains). The name filter matches against the full name (title, given, middle, family and more). Each typed word must match the start of a word, so "jane sm" finds Jane Smith but "ane" doesn't.

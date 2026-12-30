@@ -86,7 +86,7 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 1. Create a `sale_type` term with "Discount (%)" 50 and "Sale ends" a week from today.
 2. On a variation that also has family discounts, set `field_sale_type` to that term.
 3. On the programs page (`/program`), the program card shows the sale badge.
-4. On the product page, the session shows the original price struck through, the sale price and a note with the percentage, sale name and end date. The "Family discounts" list is gone for that session.
+4. On the product page, the session shows the original price struck through, the sale price and a note with the percentage, sale name and end date. That session gets no family discount line, and it doesn't count toward the "Family discounts" block above the sessions.
 5. Register 2 participants for the session. In the cart, each line gets a 50% adjustment labeled with the term name. No "Family Discount" adjustment is added.
 6. At checkout, the warning "Sessions registered at a sale price are non-refundable." shows.
 7. Set "Sale ends" to yesterday and save the term. The sale price, badge and adjustment are gone, and the family discount applies again. Saving the term clears its cache tag, so anonymous pages update right away. The cron job `_picc_discount_clear_ended_sales()` only matters when a sale ends on its own at midnight, so you can't test it by editing the term.
@@ -95,14 +95,19 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 
 1. On an activity product with published sessions, set "Registration opens" (`field_registration_opens`) to a time later today. Check your account timezone first. The value is entered in your account timezone and shown in Toronto time.
 2. View the product page logged in and logged out:
-   - The sessions aside shows "Registration opens [date]" and no sessions.
+   - The sessions aside shows "Registration opens [date]", the **Get an email when registration opens** button, then the sessions. Each session card shows "Opens [date]" and no register button, logged in or not.
    - The hero button reads "See when registration opens".
    - The date uses the format "January 11, 2027" in English and "11 janvier 2027" in French.
 3. Open `/form/program-registration?product=X&variation=Y` directly. The form is hidden and shows "Registration for this program opens on [date]." with a "Back to [program]" link. For a swim test slot product the message is "Swim test booking opens on [date]." If a form was opened earlier and is submitted now, the handler refuses with the same message and no order is created.
 4. Wait until the opening time passes:
-   - Logged in: the page shows the sessions on the next load (the render max-age has expired).
-   - Logged out: the page stays cached until cron runs. Run `ddev drush cron`, then reload. The sessions show and the watchdog has "Registration opened: cleared cached pages for 1 products."
+   - Logged in: on the next load the "Opens [date]" lines are gone and the cards have register buttons (the render max-age has expired).
+   - Logged out: the page stays cached until cron runs. Run `ddev drush cron`, then reload. The "Sessions" heading and the **Log in to register** box show, and the watchdog has "Registration opened: cleared cached pages for 1 products."
 5. Running cron again doesn't clear the page again (state `picc_registration.opened_products` holds the handled date).
+
+### Sessions on French pages
+
+1. Open a program whose sessions have no French translation on `/fr`. The sessions show, in English, and the count matches the English page.
+2. Open a program with translated sessions on `/fr`. Each session shows once, in French.
 
 ### Age range sync
 
@@ -123,7 +128,16 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 ### Anonymous visitor
 
 1. Log out and open a product page with available sessions.
-2. Above the sessions, check for 1 box with "Log in to pick a session and register.", a "Log in to register" button and a "Create an account" link. Both links return to the product page after login.
+2. Above the sessions, check for 1 box with "Log in to pick a session and register.", a "Log in to register" button and a "Create an account" link. "Log in to register" returns to the product page after login. "Create an account" returns there after the new account sets its password.
+
+### New account
+
+1. Log out, open a product page and select **Create an account**. The page title is "Create an account". The name boxes are **First name** and **Last name**.
+2. Submit with a test email address. The message is "Check your email for a link to set your password. Then come back to finish registering."
+3. Open the email ("Set your password for [site name]"). It has the one-time link, says it expires after 1 day, points to "Reset your password" and doesn't show a username.
+4. Use the link and set a password. You land back on the product page with "Your password is set. You can now finish registering."
+5. Repeat from `/user/register` with no destination. After setting the password you land on `/program` with "Your account is ready."
+6. Delete the test accounts afterwards.
 3. Check available and "Almost full" rows have no register button. A full row shows the disabled "Session full" button, or "Full for now" when other carts hold the last places.
 4. Log in and reload. The box is gone and each available row has "Register for this session".
 
@@ -142,13 +156,16 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 2. Verify only completed orders show (not draft, not canceled).
 3. Verify exposed filters work (program, session, name).
 4. Click the CSV link at the bottom of the roster, or visit `/participants/roster/export.csv`. The file is named `YYYY-MM-DD-picc-participant-roster.csv`.
+5. Switch to French (`/fr/participants/roster`). The same participants show, once each, including sessions with no French translation.
 
 ## Automated tests
 
 - `html/modules/custom/picc_registration/tests/src/Unit/PiccRegistrationStockTest.php`
+- `html/modules/custom/picc_registration/tests/src/Unit/SwimTestEmailConfigTest.php` (the swim test email's place and what to bring, in English and French)
 - Kernel: `html/modules/custom/picc_registration/tests/src/Kernel/SessionAvailabilityTest.php` (places left, carts held, the check before the form opens) and `RegistrationOpensTest.php`, and `SessionTitleTest.php` (session titles in English and French)
 - `html/modules/custom/picc_discount/tests/src/Unit/FamilyDiscountTest.php`
 - `html/modules/custom/picc_discount/tests/src/Unit/EnsurePromotionTest.php`
+- picc_ext: `tests/src/Kernel/AccountSignUpTest.php` (the sign-up page title, the "check your email" message, the safe return path, the return to the program page or `/program`), `tests/src/Unit/AccountEmailConfigTest.php` (the new account and password reset emails in English and French), `tests/src/Unit/AddressConfigTest.php` (family address forms don't ask for a company), `tests/src/Unit/FormAutocompleteConfigTest.php` (public forms let browsers fill in personal details), `tests/src/Unit/MailerPolicyConfigTest.php` (no leftover test text in mail settings) and `tests/src/Unit/TryItWaiverConfigTest.php` (the signer's phone is optional and the emergency phone required, the agreement matches the registration form, the version label is short)
 
 Run them with PHPUnit and core's config, for example `ddev exec vendor/bin/phpunit -c html/core html/modules/custom/picc_discount/tests/src/Unit`. Kernel tests also need a test database:
 
@@ -169,8 +186,7 @@ Check watchdog for errors: `drush watchdog:show --count=10 --severity=3 --type=p
 - No capacity set and no registrations → hidden by `picc_ext_views_query_alter()`. A sold-out session with registrations shows as **Full** instead.
 - Variation unpublished.
 - `field_date_range.end_value` is in the past (the `variant_session` view filters these out).
-- Wrong interface language (view filters by language).
-- The product's "Registration opens" date is still to come. The aside shows the opening date in place of the sessions.
+- The product's "Registration opens" date is still to come. The aside shows the opening date, and the cards show "Opens [date]" in place of the register button.
 
 ### Email not sending
 

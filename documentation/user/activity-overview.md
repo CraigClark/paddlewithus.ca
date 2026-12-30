@@ -63,6 +63,8 @@ Each session has 5 discount levels:
 
 The discount is applied in the cart, based on how many of the family's participants are in the same session.
 
+The program page shows the family discounts once, above the sessions, with the discounts most sessions have. A session with different discounts says so on its card, for example "Family discount for this session: 7% for second person". A session with none says "No family discount for this session."
+
 ### Sales
 
 A session can be put on a sale campaign. While the sale runs, it replaces the family discount for that session. See [Running a sale](sales.md).

@@ -5,7 +5,7 @@ The website can email the families in a program for you. There are 2 kinds of em
 - **Messages**: you write a message and pick who gets it. Use it for things like a change of meeting spot or a reminder about a field trip.
 - **Welcome emails**: each program can send families a welcome email before their session starts.
 
-You need the **Notice sender** role. Ask an administrator if you don't see **Notices** in the menu.
+Content editors, coach managers and anyone with the **Notice sender** role can send. Ask an administrator if you don't see **Notices** in the menu.
 
 ## Before you write
 
@@ -88,7 +88,7 @@ To stop a program's welcome emails, untick **Send a welcome email** and save.
 
 ## For administrators
 
-- **Who can send**: give the **Notice sender** role to the head coach and anyone else who should email families. Plain coaches don't get it.
+- **Who can send**: content editors and coach managers can send already. Give the **Notice sender** role to anyone else who should email families, such as the head coach. Plain coaches don't get it.
 - **Settings**: **Configuration > PICC > Notice sending** (`/admin/config/picc/notices`). Only administrators can open it.
   - **Pause notices** stops all sending and keeps the waiting emails. Use it on registration day, so receipts and waiver emails have the whole hourly limit.
   - The limits default to 40 notices an hour, 10 each time the sender runs, and 80 emails an hour for the whole site, receipts included. Our host drops mail over 100 an hour without telling anyone, so don't raise them past that.
