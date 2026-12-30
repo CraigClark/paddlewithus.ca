@@ -107,12 +107,39 @@ function picc_ext_register_set_first_login_flag_submit(
         return;
     }
 
-    \Drupal::service("user.data")->set(
-        "picc_ext",
-        (int) $account->id(),
-        "first_login_pending",
-        1
-    );
+    $user_data = \Drupal::service("user.data");
+    $user_data->set("picc_ext", (int) $account->id(), "first_login_pending", 1);
+
+    // Remember the program page they came from, so setting their password
+    // brings them back to finish registering.
+    $return_to = _picc_ext_return_path(\Drupal::request()->query->get("destination"));
+    if ($return_to !== NULL) {
+        $user_data->set("picc_ext", (int) $account->id(), "return_to", $return_to);
+    }
+}
+
+/**
+ * A safe page on this site to send a new account back to.
+ *
+ * @param mixed $destination
+ *   The destination from the sign-up link.
+ *
+ * @return string|null
+ *   A path on this site starting with "/", or NULL.
+ */
+function _picc_ext_return_path($destination): ?string {
+    if (!is_string($destination) || !str_starts_with($destination, "/") || str_starts_with($destination, "//")) {
+        return NULL;
+    }
+    // Browsers read "/\" as "//", so a backslash (plain or encoded) could
+    // point off the site. Control characters have no place in a path.
+    if (str_contains($destination, "\\") || stripos($destination, "%5c") !== FALSE || preg_match('/[\x00-\x1f\x7f]/', $destination)) {
+        return NULL;
+    }
+    if (\Drupal\Component\Utility\UrlHelper::isExternal($destination) || preg_match('#/user(/|$)#', $destination)) {
+        return NULL;
+    }
+    return $destination;
 }
 
 /**
@@ -127,10 +154,30 @@ function picc_ext_register_redirect_back_submit(
         return;
     }
 
+    _picc_ext_replace_welcome_message();
+
     $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
     $form_state->setRedirectUrl(
         Url::fromUserInput("/" . $langcode . "/user/register")
     );
+}
+
+/**
+ * Swaps core's "A welcome message ... has been sent" for a clearer next step.
+ */
+function _picc_ext_replace_welcome_message(): void {
+    $messenger = \Drupal::messenger();
+    $core = (string) t("A welcome message with further instructions has been sent to your email address.");
+    $status = $messenger->messagesByType("status");
+    $kept = array_filter($status, fn($message) => (string) $message !== $core);
+    if (count($kept) === count($status)) {
+        return;
+    }
+    $messenger->deleteByType("status");
+    foreach ($kept as $message) {
+        $messenger->addStatus($message);
+    }
+    $messenger->addStatus(t("Check your email for a link to set your password. Then come back to finish registering."));
 }
 
 /**
@@ -242,10 +289,18 @@ function picc_ext_user_form_first_login_redirect_submit(
     // Clear flag so it happens only once.
     $user_data->set("picc_ext", (int) $account->id(), "first_login_pending", 0);
 
+    $return_to = $user_data->get("picc_ext", (int) $account->id(), "return_to");
+    $user_data->delete("picc_ext", (int) $account->id(), "return_to");
+    $return_to = _picc_ext_return_path($return_to);
+
+    if ($return_to !== NULL) {
+        \Drupal::messenger()->addStatus(t("Your password is set. You can now finish registering."));
+        $form_state->setRedirectUrl(Url::fromUserInput($return_to));
+        return;
+    }
+
     \Drupal::messenger()->addStatus(
-        t(
-            "Your account is ready! You can now explore programs and register yourself or others."
-        )
+        t("Your account is ready. You can now explore programs and register yourself or others.")
     );
 
     $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();

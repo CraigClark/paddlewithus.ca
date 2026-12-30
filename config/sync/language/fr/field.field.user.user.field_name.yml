@@ -4,7 +4,7 @@ settings:
     title: Titre
     given: Prénom
     middle: 'Deuxième(s) prénom(s)'
-    family: Famille
+    family: 'Nom de famille'
     generational: Intergénérationnel
     credentials: Identifiants
   title_options:

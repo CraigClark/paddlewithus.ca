@@ -41,9 +41,9 @@ settings:
     credentials: 255
   labels:
     title: Title
-    given: Given
+    given: 'First name'
     middle: 'Middle name(s)'
-    family: Family
+    family: 'Last name'
     generational: Generational
     credentials: Credentials
   allow_family_or_given: true
@@ -119,9 +119,9 @@ settings:
     credentials: 35
   title_display:
     title: description
-    given: description
+    given: title
     middle: description
-    family: description
+    family: title
     generational: description
     credentials: description
   preferred_field_reference: ''
