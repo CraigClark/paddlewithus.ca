@@ -97,8 +97,10 @@ main a:not(.btn):not(.navbar *):not(.menu *):not(.tabs *):not([class*="card-"]),
   @apply link link-hover;
 }
 
-/* indicate required fields */
-.form-required::after {
+/* indicate required fields. Only on this theme's pages (body.picc-site):
+   the editor loads this file on admin pages too, and Gin has its own
+   required mark (a lone red mark showed under "Primary image"). */
+.picc-site .form-required::after {
   font-weight: 400;
   content: "❗";
 }
@@ -368,11 +370,15 @@ p.lang-fr {
  * Drupal's `data-dialog-type="dialog"` doesn't render a `.ui-widget-overlay`,
  * so we fake one with a body pseudo-element: dim the page, block clicks,
  * lock body scroll. Excludes off-canvas dialogs (Settings Tray etc).
+ * Only on this theme's pages (body.picc-site): the editor loads app.css on
+ * admin pages too, and there it pushed the media library's "Insert
+ * selected" button below the fold. Admin dialogs keep Gin's sticky
+ * buttons.
  *
  * z-index 1259 sits just below the dialog (Gin sets `.ui-dialog` to 1260)
  * so the backdrop covers admin toolbar and other high-z elements but stays
  * behind the dialog itself. */
-body:has(.ui-dialog:not(.ui-dialog-off-canvas))::before {
+body.picc-site:has(.ui-dialog:not(.ui-dialog-off-canvas))::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -380,7 +386,7 @@ body:has(.ui-dialog:not(.ui-dialog-off-canvas))::before {
   z-index: 1259;
 }
 
-body:has(.ui-dialog:not(.ui-dialog-off-canvas)) {
+body.picc-site:has(.ui-dialog:not(.ui-dialog-off-canvas)) {
   overflow: hidden;
 }
 
@@ -391,7 +397,7 @@ body:has(.ui-dialog:not(.ui-dialog-off-canvas)) {
  * dialog scrolling, the user can drag inside the modal to reach any
  * field or button regardless of keyboard state. `dvh` shrinks the cap
  * when the on-screen keyboard is up (iOS 15.4+); `vh` is the fallback. */
-.ui-dialog:not(.ui-dialog-off-canvas) {
+.picc-site .ui-dialog:not(.ui-dialog-off-canvas) {
   /* Pin to viewport top so the full max-height fits in view. jQuery UI
    * sets a variable `top` inline (20–30px depending on call); leaving it
    * alone causes max-height: 100dvh to extend past the viewport and clip
@@ -405,7 +411,7 @@ body:has(.ui-dialog:not(.ui-dialog-off-canvas)) {
   padding-bottom: 1rem;
 }
 
-.ui-dialog:not(.ui-dialog-off-canvas) .ui-widget-content.ui-dialog-content {
+.picc-site .ui-dialog:not(.ui-dialog-off-canvas) .ui-widget-content.ui-dialog-content {
   overflow: visible;
   /* jQuery UI sets inline `height: auto; max-height: 0px` on the content
    * (leftovers from its dialog size calc). With overflow:auto that's

@@ -10,12 +10,17 @@
  * - title: The page title, for use in the actual content.
  * - title_suffix: Additional output populated by modules, intended to be
  *   displayed after the main title tag that appears in the template.
+ * - banner: props and the image for daisyui_ext:banner, when the node uses
+ *   a banner page title.
  *
  * @ingroup themeable
  */
 #}
 {{ title_prefix }}
-{% if title %}
+{% if banner %}
+  {# Banner page title, from the node's banner fields (daisyui_ext_preprocess_page_title). #}
+  {{ include('daisyui_ext:banner', banner|merge({heading_level: 1}), with_context: false) }}
+{% elseif title %}
   {% set title_content %}
     <h1{{ title_attributes }}>{{ title }}</h1>
   {% endset %}

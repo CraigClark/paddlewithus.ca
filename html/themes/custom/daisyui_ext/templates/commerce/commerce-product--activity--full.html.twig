@@ -15,8 +15,11 @@
  *   @endcode
  * - product_entity: The product entity.
  * - product_url: The product URL.
- * - signup_url: Url of the sign-up page for "Get club news by email", with
- *   Camps ticked on summer camp products (daisyui_ext.theme).
+ * - signup_url: Url of the sign-up page for "Get an email when registration
+ *   opens" and "Get an email when new sessions are posted", with Camps
+ *   ticked on summer camp products (daisyui_ext.theme).
+ * - session_count: How many sessions the variant_session view lists
+ *   (daisyui_ext.theme).
  * - title_prefix: Additional output populated by modules, intended to be
  *   displayed in front of the main title tag that appears in the template.
  * - title_suffix: Additional output populated by modules, intended to be
@@ -25,7 +28,8 @@
  * @ingroup themeable
  */
 #}
-{% set activity_registration = drupal_view_result('variant_session', 'block_session')|length %}
+{# session_count: daisyui_ext_preprocess_commerce_product(). #}
+{% set activity_registration = session_count|default(0) %}
 
 {#
   Layout (2027 refresh, H4): the title hero runs full width. Below it, the
@@ -35,6 +39,8 @@
   so the logged_in check is safe here.
 #}
 {% set login_destination = path('<current>') %}
+{# signup_url: daisyui_ext_preprocess_commerce_product(). #}
+{% set signup_href = signup_url ? signup_url.toString() : path('entity.node.canonical', {'node': 156}) %}
 
 <article{{ attributes.addClass('picc-product') }}>
   {{ title_prefix }}
@@ -48,13 +54,28 @@
     </div>
 
     <aside class="picc-product__aside" aria-labelledby="picc-sessions-heading">
-      {% if registration_opens %}
+      {% if registration_opens and swim_test and activity_registration == 0 %}
+        {# Swim test before registration opens, with no times posted yet
+           (swim_test: daisyui_ext_preprocess_commerce_product()). #}
+        <div class="picc-product__closed picc-product__opens">
+          <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Swim test times'|t }}</h2>
+          <p>{{ "We'll post swim test times after camp registration opens."|t }}</p>
+          <p><a href="{{ signup_href }}">{{ "Get an email when they're posted."|t }}</a></p>
+        </div>
+      {% elseif registration_opens %}
         <div class="picc-product__closed picc-product__opens">
           <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Registration opens @date'|t({'@date': registration_opens}) }}</h2>
           <p>{{ 'You can pick a session and register starting @date.'|t({'@date': registration_opens}) }}</p>
-          {# signup_url: daisyui_ext_preprocess_commerce_product(). #}
-          <p><a href="{{ signup_url ? signup_url.toString() : path('entity.node.canonical', {'node': 156}) }}">{{ 'Get club news by email'|t }}</a></p>
+          <a class="btn btn-primary btn-block picc-product__notify" href="{{ signup_href }}">{{ 'Get an email when registration opens'|t }}</a>
         </div>
+
+        {# Read-only session list: each card shows "Opens @date" where the
+           register button goes (registration_opens in
+           daisyui_ext_preprocess_views_view_fields()). #}
+        {% if activity_registration > 0 %}
+          <h3 class="picc-product__aside-subtitle">{{ 'Sessions'|t }}</h3>
+          {{ drupal_view('variant_session', 'block_session') }}
+        {% endif %}
       {% elseif activity_registration > 0 %}
         <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Sessions'|t }}</h2>
 
@@ -69,10 +90,9 @@
         {{ drupal_view('variant_session', 'block_session') }}
       {% else %}
         <div class="picc-product__closed">
-          <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Full or finished for the season'|t }}</h2>
-          <p>{% trans %}
-            Sessions may be full or finished for the season, or details such as coaching, schedule and fees may still be in development. Please <a href="/contact-us">contact us</a> for more information.
-          {% endtrans %}</p>
+          <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'No sessions are open right now'|t }}</h2>
+          <p><a href="{{ signup_href }}">{{ 'Get an email when new sessions are posted.'|t }}</a></p>
+          <p>{% trans %}Please <a href="/contact-us">contact us</a> for more information.{% endtrans %}</p>
         </div>
       {% endif %}
 

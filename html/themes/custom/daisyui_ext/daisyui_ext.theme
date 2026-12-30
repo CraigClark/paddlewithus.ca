@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Drupal\views\Views;
 
 /**
  * Implements hook_form_alter().
@@ -24,6 +25,16 @@ function daisyui_ext_form_alter(array &$form, FormStateInterface $form_state, $f
   $real_form_id = $form['#form_id'] ?? '';
   if ($real_form_id === 'profile_participant_add_form' || $real_form_id === 'profile_participant_edit_form') {
     _daisyui_ext_participant_contact_labels($form);
+    // The birth date input is named "Date" by core. Give it the field's
+    // label, so screen readers say "Birth date".
+    if (isset($form['field_birth_date']['widget'][0]['value'])) {
+      $value = &$form['field_birth_date']['widget'][0]['value'];
+      $value['#process'] = array_merge(
+        $value['#process'] ?? \Drupal::service('element_info')->getInfoProperty('datetime', '#process', []),
+        ['_daisyui_ext_datetime_date_title'],
+      );
+      unset($value);
+    }
   }
 
   // Only add error summary if form has validation errors.
@@ -89,9 +100,17 @@ function daisyui_ext_form_alter(array &$form, FormStateInterface $form_state, $f
 /**
  * Implements hook_preprocess_form_element().
  * Adds error styling to form elements with validation errors.
+ *
+ * Vertical tabs get no label. Core gives them a hidden "Vertical Tabs" label,
+ * which screen readers read out with nothing to explain it (on the family
+ * member form, just before Care notes). Each tab already has its own name.
  */
 function daisyui_ext_preprocess_form_element(array &$variables): void {
   $element = $variables['element'];
+
+  if (($element['#type'] ?? '') === 'vertical_tabs') {
+    $variables['label_display'] = 'none';
+  }
 
   // Style fields that have validation errors.
   if (!empty($element['#errors'])) {
@@ -175,6 +194,20 @@ function _daisyui_ext_participant_contact_labels(array &$form): void {
     'field_emercency_contact_3_rel'   => 'Relationship',
   ];
 
+  // The pickup Yes/No groups sit under each contact's heading, but a screen
+  // reader moving from field to field doesn't hear the heading. Each legend
+  // names its contact. The options widget keeps its title on the widget.
+  $pickup = [
+    'field_emercency_contact_1_pickup' => t('Primary contact: authorized for pickup'),
+    'field_emercency_contact_2_pickup' => t('Secondary contact: authorized for pickup'),
+    'field_emercency_contact_3_pickup' => t('Third contact: authorized for pickup'),
+  ];
+  foreach ($pickup as $field_key => $title) {
+    if (isset($form[$field_key]['widget']['#title'])) {
+      $form[$field_key]['widget']['#title'] = $title;
+    }
+  }
+
   foreach ($map as $field_key => $title) {
     if (!isset($form[$field_key])) {
       continue;
@@ -234,6 +267,24 @@ function daisyui_ext_preprocess_block(array &$variables): void {
     $label = t('Menu');
     $variables['label'] = $label;
     $variables['configuration']['label'] = $label;
+  }
+  // A Banner block (the home page hero) renders through the banner
+  // component, with its title as the page's H1.
+  $block = $variables['content']['#block_content'] ?? NULL;
+  if ($block instanceof \Drupal\block_content\BlockContentInterface && $block->bundle() === 'banner') {
+    $content = ['#cache' => $variables['content']['#cache'] ?? []];
+    $banner = _daisyui_ext_banner_build($block, 'field_banner_image', $content);
+    if ($banner) {
+      $image = $banner['image'];
+      unset($banner['image']);
+      $content += [
+        '#type' => 'component',
+        '#component' => 'daisyui_ext:banner',
+        '#props' => $banner + ['heading_level' => 1],
+        '#slots' => ['image' => $image],
+      ];
+    }
+    $variables['content'] = $content;
   }
 }
 
@@ -478,20 +529,133 @@ function daisyui_ext_preprocess_page_title(array &$variables): void {
     }
     return;
   }
-  if ($route_name !== 'entity.node.canonical') {
+  // Preview shows the unsaved node, so editors see the banner before Save.
+  if ($route_name === 'entity.node.preview') {
+    $node = \Drupal::routeMatch()->getParameter('node_preview');
+  }
+  elseif ($route_name === 'entity.node.canonical') {
+    $node = \Drupal::routeMatch()->getParameter('node');
+  }
+  else {
     return;
   }
-  $node = \Drupal::routeMatch()->getParameter('node');
   if (!$node instanceof \Drupal\node\NodeInterface || !$node->hasField('body')) {
     return;
   }
   \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($variables)
     ->addCacheableDependency($node)
     ->applyTo($variables);
+  if ($banner = _daisyui_ext_banner($node, $variables)) {
+    $variables['banner'] = $banner;
+    return;
+  }
   $body = (string) ($node->get('body')->value ?? '');
+  // Hand-built body heroes. Remove once the banner migration has run on
+  // prod (H13 in the refresh notes).
   if (preg_match('/class="[^"]*(?<=["\s])picc-hero(?![\w-])/', $body)) {
     $variables['title'] = NULL;
   }
+}
+
+/**
+ * Builds the banner page title for a node, from its banner fields.
+ *
+ * Returns NULL (the regular title) when the node has no banner fields,
+ * "Show a banner at the top of the page" is off, or there's no primary image. The text
+ * and buttons stay stored when the box is turned off, so they're only read
+ * here, after that check.
+ *
+ * @param \Drupal\node\NodeInterface $node
+ *   The page's node.
+ * @param array $variables
+ *   The page_title variables, for the URLs' cacheability.
+ *
+ * @return array|null
+ *   Props and the image slot for daisyui_ext:banner.
+ */
+function _daisyui_ext_banner(\Drupal\node\NodeInterface $node, array &$variables): ?array {
+  if (!$node->hasField('field_banner') || !$node->hasField('field_page_primary_image') || empty($node->get('field_banner')->value)) {
+    return NULL;
+  }
+  return _daisyui_ext_banner_build($node, 'field_page_primary_image', $variables);
+}
+
+/**
+ * Builds banner props from an entity's banner fields.
+ *
+ * Shared by the page banner (a node) and the Banner block type. Reads the
+ * entity in the page language, and adds the entity, media and media access
+ * cacheability to $variables, even when it returns NULL.
+ *
+ * @param \Drupal\Core\Entity\ContentEntityInterface $entity
+ *   A node with banner fields, or a banner block_content.
+ * @param string $image_field
+ *   The media reference field holding the photo.
+ * @param array $variables
+ *   A render array or template variables, for the cacheability.
+ *
+ * @return array|null
+ *   Props and the image slot for daisyui_ext:banner, or NULL when there's
+ *   no photo the visitor can see.
+ */
+function _daisyui_ext_banner_build(\Drupal\Core\Entity\ContentEntityInterface $entity, string $image_field, array &$variables): ?array {
+  $repository = \Drupal::service('entity.repository');
+  $entity = $repository->getTranslationFromContext($entity);
+  $cacheability = \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($variables)
+    ->addCacheableDependency($entity);
+  $media = $entity->get($image_field)->entity;
+  if (!$media) {
+    $cacheability->applyTo($variables);
+    return NULL;
+  }
+  $media = $repository->getTranslationFromContext($media);
+  // Keep the media and access cacheability even when there's no banner, so
+  // publishing or unpublishing the photo updates the cached output.
+  $access = $media->access('view', NULL, TRUE);
+  $cacheability->addCacheableDependency($media)->addCacheableDependency($access);
+  if (!$access->isAllowed()) {
+    $cacheability->applyTo($variables);
+    return NULL;
+  }
+
+  $text = trim((string) ($entity->get('field_banner_text')->value ?? ''));
+  if ($text === '' && $entity->hasField('body')) {
+    // The summary is plain text in a textarea. Strip any tags it got.
+    $text = trim(strip_tags((string) ($entity->get('body')->summary ?? '')));
+  }
+  // A page uses its own title. A Banner block has a title field, since its
+  // block description is only an admin label.
+  $title = $entity->hasField('field_banner_title') ? trim((string) $entity->get('field_banner_title')->value) : (string) $entity->label();
+  $banner = [
+    'title' => $title,
+    'text' => $text,
+    'image' => \Drupal::entityTypeManager()->getViewBuilder('media')->view($media, 'hero'),
+  ];
+  if ($entity->hasField('field_banner_eyebrow')) {
+    $banner['eyebrow'] = trim((string) $entity->get('field_banner_eyebrow')->value);
+  }
+  foreach (['primary' => 'field_banner_primary', 'secondary' => 'field_banner_secondary'] as $key => $field) {
+    $item = $entity->get($field)->first();
+    if (!$item || $item->isEmpty() || trim((string) $item->title) === '') {
+      continue;
+    }
+    $url = $item->getUrl()->toString(TRUE);
+    $cacheability->addCacheableDependency($url);
+    $banner[$key] = ['url' => $url->getGeneratedUrl(), 'text' => trim((string) $item->title)];
+  }
+  $cacheability->applyTo($variables);
+  return $banner;
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for html.
+ *
+ * Marks pages this theme renders, so site-only CSS can target them. Admin
+ * pages render through Gin and never get the class, even though the editor
+ * loads app.css there.
+ */
+function daisyui_ext_preprocess_html(array &$variables): void {
+  $variables['attributes']['class'][] = 'picc-site';
 }
 
 /**
@@ -527,9 +691,10 @@ function daisyui_ext_preprocess_page(array &$variables): void {
 function daisyui_ext_preprocess_commerce_product(array &$variables): void {
   $variables['#cache']['contexts'][] = 'user.roles:authenticated';
 
-  // "Get club news by email" on activity pages (shown before registration
-  // opens) goes to the sign-up page the home page and footer use. Node 156
-  // is "Stay in the loop!" (/stay-loop). Term 107 is the "Summer camp"
+  // "Get an email when registration opens" (before registration opens) and
+  // "Get an email when new sessions are posted" (no open sessions) on
+  // activity pages go to the sign-up page the home page and footer use.
+  // Node 156 is "Stay in the loop!" (/stay-loop). Term 107 is the "Summer camp"
   // activity type: on camp pages the Camps interest is ticked from the URL.
   // The sign-up form has no sprint or adult interest yet.
   $signup_nid = 156;
@@ -541,22 +706,78 @@ function daisyui_ext_preprocess_commerce_product(array &$variables): void {
     $variables['signup_url'] = Url::fromRoute('entity.node.canonical', ['node' => $signup_nid], [
       'query' => $is_camp ? ['interests' => ['camps']] : [],
     ]);
+
+    // How many sessions the full page lists. The view takes the product from
+    // the route, as it does where the template prints it. The list tag clears
+    // the page when sessions are added, also when it shows no session view.
+    if (($variables['elements']['#view_mode'] ?? '') === 'full') {
+      $variables['session_count'] = count(Views::getViewResult('variant_session', 'block_session'));
+      $variables['#cache']['tags'][] = 'commerce_product_variation_list';
+      // The swim test (product 22) sells swim_test_slot sessions. Its times
+      // are posted after registration opens, so its closed box says that.
+      $variables['swim_test'] = FALSE;
+      foreach ($product->getVariations() ?? [] as $variation) {
+        if ($variation->bundle() === 'swim_test_slot') {
+          $variables['swim_test'] = TRUE;
+          break;
+        }
+      }
+    }
   }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for views_view_unformatted.
+ */
+function daisyui_ext_preprocess_views_view_unformatted(array &$variables): void {
+  if ($variables['view']->id() === 'variant_session') {
+    // The family discounts most sessions share, shown once above the list.
+    $variables['family_discounts'] = _daisyui_ext_discount_items(_daisyui_ext_session_discounts($variables['view'])['shared']);
+    return;
+  }
+  if ($variables['view']->id() !== 'programs' || empty($variables['title']) || empty($variables['rows'])) {
+    return;
+  }
+  // Programs are grouped by the program type term's ID (grouping on the
+  // raw value), so a program that isn't translated yet joins its group on
+  // French pages. Views takes the heading from the group's first program,
+  // which is in English when that program is. Name the group from the
+  // term in the page's language instead.
+  $row = $variables['view']->result[array_key_first($variables['rows'])] ?? NULL;
+  $product = $row?->_entity;
+  if (!$product || !$product->hasField('field_acivity_type') || !($term = $product->get('field_acivity_type')->entity)) {
+    return;
+  }
+  $term = \Drupal::service('entity.repository')->getTranslationFromContext($term);
+  $variables['title'] = $term->label();
+  CacheableMetadata::createFromRenderArray($variables)->addCacheableDependency($term)->applyTo($variables);
 }
 
 /**
  * Implements hook_preprocess_HOOK() for views_view_fields.
  *
+ * Session cards (variant_session view): see _daisyui_ext_session_card_opens().
+ *
  * Programs view cards: formats the price and dates from program_summary
  * (set by picc_registration) for display.
  * - program_price: whole-dollar prices without cents ("$400"), others with
  *   cents ("$307.50"), in the current language's format.
- * - program_dates: "November 2, 2026 to April 24, 2027" when the years
- *   differ, "June 29 to August 21, 2027" when they're the same. French puts
- *   the day first.
+ * - program_dates: from _picc_registration_date_range(), like the session
+ *   titles: "June 29 to August 21, 2027", "du 29 juin au 21 août 2027".
  */
 function daisyui_ext_preprocess_views_view_fields(array &$variables): void {
-  if ($variables['view']->id() !== 'programs' || empty($variables['program_summary'])) {
+  $view_id = $variables['view']->id();
+  if ($view_id === 'variant_session') {
+    _daisyui_ext_session_card_opens($variables);
+    _daisyui_ext_session_card_discounts($variables);
+    // "$325 per person." in English, "325 $ par personne." in French.
+    $variation = $variables['row']->_entity ?? NULL;
+    if ($variation && method_exists($variation, 'getPrice') && ($price = $variation->getPrice())) {
+      $variables['session_price'] = _daisyui_ext_format_price($price->getNumber(), $price->getCurrencyCode());
+    }
+    return;
+  }
+  if ($view_id !== 'programs' || empty($variables['program_summary'])) {
     return;
   }
   $summary = $variables['program_summary'];
@@ -564,20 +785,17 @@ function daisyui_ext_preprocess_views_view_fields(array &$variables): void {
   $is_fr = $langcode === 'fr';
 
   if (isset($summary['price_number']) && $summary['price_number'] !== '') {
-    $number = (string) $summary['price_number'];
     $store = \Drupal::service('commerce_store.current_store')->getStore();
-    $currency = $store ? $store->getDefaultCurrencyCode() : 'CAD';
-    $options = [];
-    if (fmod((float) $number, 1.0) == 0.0) {
-      $options = ['minimum_fraction_digits' => 0, 'maximum_fraction_digits' => 0];
-    }
-    $variables['program_price'] = \Drupal::service('commerce_price.currency_formatter')
-      ->format($number, $currency, $options);
+    $variables['program_price'] = _daisyui_ext_format_price($summary['price_number'], $store ? $store->getDefaultCurrencyCode() : 'CAD');
   }
 
   $start = $summary['date_start'] ?? '';
   $end = $summary['date_end'] ?? '';
-  if ($start) {
+  if ($start && function_exists('_picc_registration_date_range')) {
+    // The same wording as the session titles: "du 28 juin au 25 août 2027".
+    $variables['program_dates'] = _picc_registration_date_range($start, $end ?: $start, $langcode);
+  }
+  elseif ($start) {
     $formatter = \Drupal::service('date.formatter');
     $short = $is_fr ? 'j F' : 'F j';
     $long = $is_fr ? 'j F Y' : 'F j, Y';
@@ -594,4 +812,214 @@ function daisyui_ext_preprocess_views_view_fields(array &$variables): void {
       $variables['program_dates'] = $formatter->format($ts_start, 'custom', $long, NULL, $langcode);
     }
   }
+}
+
+/**
+ * Formats a price: picc_ext_format_price(), or Commerce's formatter as is.
+ */
+function _daisyui_ext_format_price(string|float|int $number, string $currency_code): string {
+  if (function_exists('picc_ext_format_price')) {
+    return picc_ext_format_price($number, $currency_code);
+  }
+  return \Drupal::service('commerce_price.currency_formatter')->format((string) $number, $currency_code);
+}
+
+/**
+ * Family discounts per session, and the set most sessions share.
+ *
+ * The program page shows the shared discounts once, above the sessions
+ * (views-view-unformatted--variant-session--block-session.html.twig). A
+ * session with other discounts, or none, says so on its card. Sessions on
+ * sale don't count: their card shows the sale and no family discount.
+ *
+ * @param object $view
+ *   The variant_session view, with its results.
+ *
+ * @return array
+ *   - shared: the most common set of discounts (percent for persons 1 to 5+,
+ *     keyed 1 to 5), first one wins a tie. NULL when no session has a family
+ *     discount.
+ *   - rows: each counted session's set, keyed by result index.
+ *   - sale: TRUE for each session on sale, keyed by result index.
+ */
+function _daisyui_ext_session_discounts(object $view): array {
+  $cache = &drupal_static(__FUNCTION__, []);
+  $key = spl_object_id($view);
+  if (isset($cache[$key])) {
+    return $cache[$key];
+  }
+  $fields = [1 => 'field_discount_1', 2 => 'field_discount_2', 3 => 'field_discount_3', 4 => 'field_discount_4', 5 => 'field_discount_5_up'];
+  $sale_manager = \Drupal::hasService('picc_discount.sale_manager') ? \Drupal::service('picc_discount.sale_manager') : NULL;
+  $rows = [];
+  $sale = [];
+  $counts = [];
+  foreach ($view->result ?? [] as $index => $row) {
+    $variation = $row->_entity ?? NULL;
+    if (!$variation || $variation->bundle() !== 'activity') {
+      continue;
+    }
+    // A sale replaces the family discount (picc_discount's FamilyDiscount).
+    if ($sale_manager && $sale_manager->getVariationSaleDisplay($variation)) {
+      $sale[$index] = TRUE;
+      continue;
+    }
+    $set = [];
+    foreach ($fields as $position => $name) {
+      $set[$position] = $variation->hasField($name) ? (int) $variation->get($name)->value : 0;
+    }
+    $rows[$index] = $set;
+    if (array_filter($set)) {
+      $id = implode('/', $set);
+      $counts[$id] ??= ['count' => 0, 'set' => $set];
+      $counts[$id]['count']++;
+    }
+  }
+  $shared = NULL;
+  foreach ($counts as $count) {
+    if ($shared === NULL || $count['count'] > $shared['count']) {
+      $shared = $count;
+    }
+  }
+  return $cache[$key] = ['shared' => $shared['set'] ?? NULL, 'rows' => $rows, 'sale' => $sale];
+}
+
+/**
+ * Turns a set of discounts into list lines ("10% for second person").
+ *
+ * @param array|null $set
+ *   Percent for persons 1 to 5+, keyed 1 to 5.
+ *
+ * @return string[]
+ *   1 line per discount above 0. Empty for NULL or no discount.
+ */
+function _daisyui_ext_discount_items(?array $set): array {
+  $labels = [
+    1 => t('% for first person'),
+    2 => t('% for second person'),
+    3 => t('% for third person'),
+    4 => t('% for fourth person'),
+    5 => t('% for fifth and each additional person'),
+  ];
+  $items = [];
+  foreach ($set ?? [] as $position => $percent) {
+    if ($percent > 0) {
+      $items[] = $percent . $labels[$position];
+    }
+  }
+  return $items;
+}
+
+/**
+ * Sets the family discount note on a session card.
+ *
+ * - session_discounts: this session's discount lines, when they differ from
+ *   the ones shown above the sessions.
+ * - no_family_discount: TRUE when the program has family discounts but this
+ *   session has none.
+ * - sale_replaces_discount: TRUE on a session on sale, when the program has
+ *   family discounts. The sale price replaces them.
+ */
+function _daisyui_ext_session_card_discounts(array &$variables): void {
+  $discounts = _daisyui_ext_session_discounts($variables['view']);
+  $index = $variables['row']->index ?? NULL;
+  if ($discounts['shared'] === NULL) {
+    return;
+  }
+  if (isset($discounts['sale'][$index])) {
+    $variables['sale_replaces_discount'] = TRUE;
+    return;
+  }
+  if (!isset($discounts['rows'][$index])) {
+    return;
+  }
+  $set = $discounts['rows'][$index];
+  if ($set === $discounts['shared']) {
+    return;
+  }
+  if (!array_filter($set)) {
+    $variables['no_family_discount'] = TRUE;
+    return;
+  }
+  $variables['session_discounts'] = _daisyui_ext_discount_items($set);
+}
+
+/**
+ * Adds session_label and, before registration opens, registration_opens to
+ * a session card.
+ *
+ * The card then shows "Opens @date" where the register button goes, so
+ * families can see the sessions and prices before the opening date. The
+ * date comes from the session's product (picc_registration). The card's
+ * cache gets the product's tags, which cron clears once registration opens,
+ * and a max-age that ends at the opening time for pages the page cache
+ * doesn't hold.
+ */
+function _daisyui_ext_session_card_opens(array &$variables): void {
+  $variables['registration_opens'] = NULL;
+  $variables['session_label'] = NULL;
+  $variation = $variables['row']->_entity ?? NULL;
+  if (!$variation || $variation->getEntityTypeId() !== 'commerce_product_variation') {
+    return;
+  }
+  $product = $variation->getProduct();
+  if (!$product) {
+    return;
+  }
+  $variables['session_label'] = _daisyui_ext_session_label($variation, $product);
+  $cache = CacheableMetadata::createFromRenderArray($variables)->addCacheableDependency($product);
+  $opens = function_exists('_picc_registration_opens_at') ? _picc_registration_opens_at($product) : NULL;
+  if ($opens !== NULL) {
+    $variables['registration_opens'] = _picc_registration_format_opens($opens);
+    $cache->mergeCacheMaxAge(max(0, $opens - \Drupal::time()->getCurrentTime()));
+  }
+  $cache->applyTo($variables);
+}
+
+/**
+ * Returns the description and dates of an activity session, for its card.
+ *
+ * Session titles are "Program description, dates" in the session's own
+ * language (picc_registration builds them). The card sits on the program's
+ * page, so it leaves the program name out: "June 28 to July 2, 2027" or
+ * "Monday & Wednesday, June 28 to August 25, 2027". A session with no
+ * translation in the page's language is named in that language by
+ * _picc_registration_session_title(): the program title and dates are
+ * translated, the description isn't. Swim test slots and titles that don't
+ * start with the program name return NULL, and the card falls back to the
+ * view's date field.
+ */
+function _daisyui_ext_session_label($variation, $product): ?string {
+  if ($variation->bundle() === 'swim_test_slot') {
+    return NULL;
+  }
+  $langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
+  $variation = \Drupal::service('entity.repository')->getTranslationFromContext($variation, $langcode);
+  $title = trim((string) $variation->label());
+  if ($variation->language()->getId() !== $langcode && function_exists('_picc_registration_session_title')) {
+    $title = trim((string) (_picc_registration_session_title($variation, $langcode) ?? $title));
+  }
+  // The program name in the page's language, as the title builder uses it.
+  if ($product->hasTranslation($langcode)) {
+    $product = $product->getTranslation($langcode);
+  }
+  $name = trim((string) $product->label());
+  if ($name === '' || !str_starts_with($title, $name)) {
+    return NULL;
+  }
+  $rest = ltrim(substr($title, strlen($name)), " ,");
+  return $rest !== '' ? $rest : NULL;
+}
+
+/**
+ * Form #process callback: names a datetime element's date input after it.
+ *
+ * Core names the date input "Date" (visually hidden). On a date-only field
+ * the input is the whole field, so it takes the field's label. The legend
+ * still shows the label on screen, so the input's label stays hidden.
+ */
+function _daisyui_ext_datetime_date_title(array $element): array {
+  if (isset($element['date']) && !empty($element['#title'])) {
+    $element['date']['#title'] = $element['#title'];
+  }
+  return $element;
 }

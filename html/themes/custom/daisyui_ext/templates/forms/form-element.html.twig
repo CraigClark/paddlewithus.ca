@@ -72,7 +72,12 @@
     description_display == 'invisible' ? 'visually-hidden',
   ]
 %}
-<{{ wrapper_tag|default('div') }}{{ attributes.addClass(classes) }}>
+{# Always a div. The base theme asks for a fieldset, but a single field has a
+   label, not a legend, so a fieldset made a group with no name around each
+   input. The DaisyUI "fieldset" class still styles the div. Groups of radios
+   and checkboxes get a real fieldset and legend (fieldset.html.twig).
+   wrapper_tag still decides whether descriptions show. #}
+<div{{ attributes.addClass(classes) }}>
   {% if label_display in ['before', 'invisible'] %}
     {{ label }}
   {% endif %}
@@ -101,4 +106,4 @@
       {{ description.content }}
     </div>
   {% endif %}
-</{{ wrapper_tag|default('div') }}>
+</div>

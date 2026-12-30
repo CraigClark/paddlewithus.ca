@@ -1,0 +1,47 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Banner
+description: "Page title on a full-width photo, with optional text and up to 2 buttons. Uses the .picc-hero styles in app.css."
+group: PICC
+slots:
+  image:
+    title: Image
+    description: "The photo, rendered (the media hero view mode)."
+props:
+  type: object
+  required:
+    - title
+  properties:
+    title:
+      title: Title
+      type: string
+    eyebrow:
+      title: Line above the title
+      description: "Optional. A few words in small capitals."
+      type: string
+    text:
+      title: Text
+      description: "A sentence or 2 under the title."
+      type: string
+    primary:
+      title: Primary button
+      description: "White button."
+      type: object
+      properties:
+        url:
+          type: string
+        text:
+          type: string
+    secondary:
+      title: Secondary button
+      description: "White outline button."
+      type: object
+      properties:
+        url:
+          type: string
+        text:
+          type: string
+    heading_level:
+      title: Heading level
+      type: integer
+      enum: [1, 2, 3]
+      default: 1

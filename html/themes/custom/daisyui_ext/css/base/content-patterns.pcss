@@ -32,6 +32,32 @@
   margin-top: 0.5rem;
 }
 
+/* Buttons from the editor's "Button" and "Button (outline)" styles: links
+   in 1 paragraph sit side by side with a gap and wrap on small screens, so
+   no picc-actions wrapper is needed. */
+.field--name-body p > a.btn {
+  margin-block: 0.25rem;
+}
+
+.field--name-body p > a.btn + a.btn {
+  margin-inline-start: 0.75rem;
+}
+
+/* The same buttons in the editor and its Style list previews. The admin
+   theme's link rules aren't in a CSS layer, so they beat DaisyUI's .btn
+   (which is) and showed both styles as pale blue boxes. */
+:is(.ck-content, .ck-style-grid__button__preview) a.btn-primary:not(.btn-outline) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+:is(.ck-content, .ck-style-grid__button__preview) a.btn-outline.btn-primary {
+  background-color: transparent;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 .picc-small {
   font-size: 0.85rem;
   color: var(--color-stone-500);
@@ -107,6 +133,12 @@
   margin: 0;
 }
 
+/* Signed-in editors get a contextual-links wrapper around the photo. Its
+   position: relative would size the photo to the wrapper, not the hero. */
+.picc-hero > .contextual-region {
+  position: static;
+}
+
 .picc-hero img {
   width: 100%;
   height: 100%;
@@ -119,6 +151,13 @@
    against the photos behind the text: the first wash (85% to 55% at the
    middle) let the lead fall to 3.2:1 over light water on the sprint team
    page. This one keeps white text above 4.5:1 (WCAG AA) on every hero. */
+/* Desktop: the text is a narrow block on the left (about 40% of the width)
+   over a wash that fades out by 75%, so the right side of the photo stays
+   clear. Volunteers' photos are wider than the 2:1 hero crop, so their
+   focal point can move the people sideways into the clear part. The wash
+   stays at 74% or more under the text, which keeps white text above 4.5:1
+   (WCAG AA). The earlier full-width wash covered the people in the photo
+   (Master and commander, December 30, 2026). */
 .picc-hero::after {
   content: "";
   position: absolute;
@@ -126,9 +165,9 @@
   background: linear-gradient(
     90deg,
     rgb(10 30 15 / 88%) 0%,
-    rgb(10 30 15 / 72%) 55%,
-    rgb(10 30 15 / 15%) 90%,
-    rgb(10 30 15 / 10%) 100%
+    rgb(10 30 15 / 82%) 40%,
+    rgb(10 30 15 / 40%) 60%,
+    rgb(10 30 15 / 0%) 75%
   );
 }
 
@@ -136,13 +175,12 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 4rem 1rem 3rem;
+  margin: 0;
+  padding: 4rem clamp(1.5rem, 5vw, 5rem) 3rem;
 }
 
 .picc-hero__body > * {
-  max-width: 36rem;
+  max-width: clamp(22rem, 36vw, 34rem);
 }
 
 .picc-hero h1 {
@@ -155,6 +193,20 @@
 
 .picc-hero .picc-lead {
   color: oklch(0.96 0.01 145);
+}
+
+/* Tablets: the text block is about half the width, so the wash reaches
+   further before it fades. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .picc-hero::after {
+    background: linear-gradient(
+      90deg,
+      rgb(10 30 15 / 88%) 0%,
+      rgb(10 30 15 / 82%) 55%,
+      rgb(10 30 15 / 40%) 75%,
+      rgb(10 30 15 / 0%) 90%
+    );
+  }
 }
 
 /* Phones: the text would cover most of the photo (and the faces in it), so
@@ -173,10 +225,13 @@
     position: static;
   }
 
+  /* A wider crop, a smaller title and lead, and less padding, so the title,
+     the lead and the button fit above the fixed Register bar on a 390x780
+     phone (the button sat below it on the camps and adults pages). */
   .picc-hero img {
     display: block;
     height: auto;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
     object-position: center;
   }
 
@@ -185,7 +240,22 @@
   }
 
   .picc-hero__body {
-    padding: 1.5rem 1rem 2rem;
+    padding: 1rem 1rem 1.5rem;
+  }
+
+  .picc-hero h1 {
+    font-size: 1.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .picc-hero .picc-lead {
+    font-size: 1rem;
+    line-height: 1.45;
+    margin-bottom: 0.75rem;
+  }
+
+  .picc-hero .picc-actions {
+    margin-top: 0;
   }
 }
 
@@ -472,7 +542,10 @@
   border-radius: 0.875rem;
   padding: 1.1rem 1.25rem;
   text-decoration: none !important;
-  color: var(--color-stone-900) !important;
+  /* The short line's style sits on the link, not a span: pasting into the
+   * editor removes every span, and the line keeps its look. */
+  font-size: 0.95rem;
+  color: var(--color-stone-700) !important;
 }
 
 .picc-links a:hover,
@@ -483,11 +556,6 @@
 .picc-links strong {
   color: var(--color-primary);
   font-size: 1.05rem;
-}
-
-.picc-links span {
-  font-size: 0.95rem;
-  color: var(--color-stone-700);
 }
 
 /* ------------------------------------------------------------------

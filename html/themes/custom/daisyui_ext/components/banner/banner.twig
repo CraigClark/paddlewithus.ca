@@ -1,0 +1,32 @@
+{#
+/**
+ * @file
+ * Banner (page title or Banner block): the .picc-hero markup the hand-built body heroes use,
+ * so the styles in content-patterns.pcss apply to both. Buttons print only
+ * when they have a URL and text: a plain btn (white on the dark wash) and
+ * btn-outline (white outline).
+ */
+#}
+{% set level = heading_level|default(1) %}
+<section class="picc-hero picc-banner">
+  {{ image }}
+  <div class="picc-hero__body">
+    {% if eyebrow|default('') %}
+      <p class="picc-eyebrow">{{ eyebrow }}</p>
+    {% endif %}
+    <h{{ level }}>{{ title }}</h{{ level }}>
+    {% if text %}
+      <p class="picc-lead">{{ text }}</p>
+    {% endif %}
+    {% if primary.url|default('') and primary.text|default('') or secondary.url|default('') and secondary.text|default('') %}
+      <p class="picc-actions">
+        {%- if primary.url|default('') and primary.text|default('') -%}
+          <a class="btn" href="{{ primary.url }}">{{ primary.text }}</a>
+        {%- endif -%}
+        {%- if secondary.url|default('') and secondary.text|default('') -%}
+          <a class="btn btn-outline" href="{{ secondary.url }}">{{ secondary.text }}</a>
+        {%- endif -%}
+      </p>
+    {% endif %}
+  </div>
+</section>

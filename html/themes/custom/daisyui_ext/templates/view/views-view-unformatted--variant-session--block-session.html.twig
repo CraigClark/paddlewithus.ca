@@ -2,6 +2,23 @@
   <h3>{{ title }}</h3>
 {% endif %}
 
+{# family_discounts: the discounts most sessions share
+   (daisyui_ext_preprocess_views_view_unformatted()). A session that differs
+   says so on its card. #}
+{% if family_discounts %}
+  <details class="picc-family-discounts mb-4">
+    <summary>{{ 'Family discounts'|t }}</summary>
+    <ul>
+      {% for item in family_discounts %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+    <p>
+      {{ 'Discount codes are for members of the same family attending the same session. If you have family members participating in different programs, please contact us.'|t }}
+    </p>
+  </details>
+{% endif %}
+
 <div class="space-y-4">
   {% for row in rows %}
     <div{{ row.attributes }}>
