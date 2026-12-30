@@ -10,6 +10,110 @@ use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\image\Entity\ImageStyle;
 
 /**
+ * Formats a price for display in the current language.
+ *
+ * Commerce's currency formatter, so English gets "$325" and French "325 $".
+ * Whole dollars have no cents, other amounts have 2 decimals ("$307.50").
+ * Program cards, session cards and sale prices all use it.
+ *
+ * @param string|float|int $number
+ *   The amount.
+ * @param string $currency_code
+ *   The currency, CAD by default.
+ *
+ * @return string
+ *   The formatted price.
+ */
+function picc_ext_format_price(string|float|int $number, string $currency_code = 'CAD'): string {
+  $number = (string) round((float) $number, 2);
+  $options = fmod((float) $number, 1.0) == 0.0
+    ? ['minimum_fraction_digits' => 0, 'maximum_fraction_digits' => 0]
+    : ['minimum_fraction_digits' => 2, 'maximum_fraction_digits' => 2];
+  return \Drupal::service('commerce_price.currency_formatter')->format($number, $currency_code, $options);
+}
+
+/**
+ * Implements hook_ckeditor5_plugin_info_alter().
+ *
+ * Plain words on the Embed Block button. See BlockEmbedButton.
+ */
+function picc_ext_ckeditor5_plugin_info_alter(array &$plugin_definitions): void {
+  $id = 'ck5_block_embed_ck5BlockEmbed:default';
+  if (!isset($plugin_definitions[$id])) {
+    return;
+  }
+  $definition = $plugin_definitions[$id];
+  $definition->setClass(\Drupal\picc_ext\Plugin\CKEditor5Plugin\BlockEmbedButton::class);
+  // The label on the editor's toolbar settings page.
+  $drupal = $definition->toArray()['drupal'];
+  $drupal['toolbar_items']['ck5BlockEmbed__default']['label'] = 'Insert cards or block';
+  $plugin_definitions[$id] = new \Drupal\ckeditor5\Plugin\CKEditor5PluginDefinition(['drupal' => $drupal] + $definition->toArray());
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for ck5_block_embed_dialog_form.
+ *
+ * Says what the dialog's button does.
+ */
+function picc_ext_form_ck5_block_embed_dialog_form_alter(array &$form): void {
+  if (isset($form['actions']['submit'])) {
+    $form['actions']['submit']['#value'] = t('Insert');
+  }
+}
+
+/**
+ * Implements hook_field_widget_single_element_WIDGET_TYPE_form_alter().
+ *
+ * Plain help under the banner buttons' URL, and the name of the page or
+ * program a saved button points to. The URL box itself shows a path, which
+ * doesn't tell a volunteer coming back later where the button goes.
+ */
+function picc_ext_field_widget_single_element_linkit_form_alter(array &$element, \Drupal\Core\Form\FormStateInterface $form_state, array $context): void {
+  $items = $context['items'];
+  if (!in_array($items->getName(), ['field_banner_primary', 'field_banner_secondary'], TRUE) || !isset($element['uri'])) {
+    return;
+  }
+  $description = t('Start typing a page or program name, then pick it from the list.');
+  $uri = $items[$context['delta']]->uri ?? NULL;
+  $target = $uri ? \Drupal\linkit\Utility\LinkitHelper::getEntityFromUri($uri) : NULL;
+  if ($target && $target->access('view')) {
+    $description = t('Start typing a page or program name, then pick it from the list. Now links to: %title.', ['%title' => $target->label()]);
+  }
+  $element['uri']['#description'] = $description;
+  // The button's own help ("The main thing you want people to do…") goes
+  // under its heading, so it doesn't read as being about the URL.
+  $element['#description_display'] = 'before';
+}
+
+/**
+ * Implements hook_entity_type_alter().
+ *
+ * A page with a banner page title needs a primary image. See
+ * BannerImageRequiredConstraintValidator.
+ */
+function picc_ext_entity_type_alter(array &$entity_types): void {
+  if (isset($entity_types['node'])) {
+    $entity_types['node']->addConstraint('PiccBannerImageRequired');
+  }
+}
+
+/**
+ * Implements hook_ck5_block_embed_info_alter().
+ *
+ * The editor's Embed Block button offers only the program card blocks:
+ * view_block runs through ProgramCards, which lists the programs view's
+ * card blocks by plain names. Content and theme blocks are off until a
+ * block type is made for editors (H14 in the refresh notes).
+ */
+function picc_ext_ck5_block_embed_info_alter(array &$definitions): void {
+  unset($definitions['content_block'], $definitions['theme_block']);
+  if (isset($definitions['view_block'])) {
+    $definitions['view_block']['class'] = \Drupal\picc_ext\Plugin\Ck5BlockEmbed\ProgramCards::class;
+    $definitions['view_block']['label'] = t('Program cards');
+  }
+}
+
+/**
  * Implements hook_page_attachments().
  *
  * Attaches a stylesheet from the front-end theme on every admin route, so
@@ -78,6 +182,8 @@ function picc_ext_form_user_register_form_alter(
         return;
     }
 
+    _picc_ext_register_form_fields($form);
+
     // Attach to the submit button.
     if (isset($form["actions"]["submit"])) {
         // After core creates the user, mark them for the one-time redirect.
@@ -88,6 +194,41 @@ function picc_ext_form_user_register_form_alter(
         $form["actions"]["submit"]["#submit"][] =
             "picc_ext_register_redirect_back_submit";
     }
+}
+
+/**
+ * Sign-up fields: plain help text, required names, browser autofill.
+ *
+ * The club needs a name for every account (emails greet the parent by name,
+ * and checkout needs it), so first and last name are required here. They stay
+ * optional on the field itself, so admins can still save older accounts.
+ */
+function _picc_ext_register_form_fields(array &$form): void {
+    if (isset($form["account"]["mail"])) {
+        $form["account"]["mail"]["#description"] = t(
+            "We'll send your password link and registration emails here."
+        );
+        $form["account"]["mail"]["#attributes"]["autocomplete"] = "email";
+    }
+    if (isset($form["field_name"]["widget"][0])) {
+        $form["field_name"]["widget"][0]["#required"] = TRUE;
+        $form["field_name"]["widget"][0]["#after_build"][] =
+            "_picc_ext_register_name_after_build";
+    }
+}
+
+/**
+ * After build: required name parts, with autocomplete tokens (WCAG 1.3.5).
+ */
+function _picc_ext_register_name_after_build(array $element): array {
+    foreach (["given" => "given-name", "family" => "family-name"] as $part => $token) {
+        if (isset($element[$part])) {
+            $element[$part]["#attributes"]["autocomplete"] = $token;
+            $element[$part]["#required"] = TRUE;
+            $element[$part]["#attributes"]["required"] = "required";
+        }
+    }
+    return $element;
 }
 
 /**
@@ -342,6 +483,48 @@ function picc_ext_menu_local_actions_alter(array &$local_actions): void
             }
         }
     }
+}
+
+/**
+ * Implements hook_views_pre_render().
+ *
+ * The programs "on sale" block depends on which sales are running (see
+ * picc_ext_views_query_alter()). Editors can embed it in any page, so its
+ * cached output has to change when a sale starts, ends or is edited:
+ * - taxonomy_term_list:sale_type: any sale term saved or added.
+ * - taxonomy_term:TID for each running sale: picc_discount's cron clears
+ *   these when a sale ends.
+ * - commerce_product_variation_list: a session put on or taken off a sale.
+ * - max-age: until the soonest running sale ends, in case cron is late.
+ */
+function picc_ext_views_pre_render(\Drupal\views\ViewExecutable $view): void {
+  if ($view->id() !== 'programs' || $view->current_display !== 'block_sale') {
+    return;
+  }
+  \Drupal\Core\Cache\CacheableMetadata::createFromRenderArray($view->element)
+    ->merge(picc_ext_sale_block_cacheability())
+    ->applyTo($view->element);
+}
+
+/**
+ * The cacheability of the programs "on sale" block.
+ *
+ * @return \Drupal\Core\Cache\CacheableMetadata
+ *   Tags for the sale terms and variations, and a max-age until the soonest
+ *   running sale ends.
+ */
+function picc_ext_sale_block_cacheability(): \Drupal\Core\Cache\CacheableMetadata {
+  $sales = \Drupal::service('picc_discount.sale_manager');
+  $cacheability = (new \Drupal\Core\Cache\CacheableMetadata())
+    ->addCacheTags(['taxonomy_term_list:sale_type', 'commerce_product_variation_list']);
+  $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadMultiple($sales->getActiveSaleTermIds());
+  foreach ($terms as $term) {
+    $cacheability->addCacheableDependency($term);
+    $seconds = $sales->secondsUntilSaleEnd($term);
+    // A sale ending today still runs until midnight.
+    $cacheability->mergeCacheMaxAge(max(1, $seconds));
+  }
+  return $cacheability;
 }
 
 /**

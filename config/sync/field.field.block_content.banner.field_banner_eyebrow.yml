@@ -1,0 +1,19 @@
+uuid: 2ff52525-e92e-446a-a4e4-b2178a160124
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.banner
+    - field.storage.block_content.field_banner_eyebrow
+id: block_content.banner.field_banner_eyebrow
+field_name: field_banner_eyebrow
+entity_type: block_content
+bundle: banner
+label: 'Line above the title'
+description: 'Optional. A few words in small capitals, such as the club name.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

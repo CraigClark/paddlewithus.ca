@@ -64,16 +64,16 @@ class SalePrice extends FieldPluginBase {
     }
 
     // Display rounding only; Commerce computes the charged amount precisely in
-    // the Sale promotion offer. The "$" format matches the existing price
-    // display in this view.
+    // the Sale promotion offer. picc_ext_format_price() formats both prices
+    // like the rest of the session card.
     $sale_number = (float) $price->getNumber() * (100 - $sale['percent']) / 100;
 
     return [
       '#type' => 'inline_template',
       '#template' => '<span class="line-through opacity-70">{{ original }}</span> <span class="text-error font-semibold">{{ sale }}</span> {{ suffix }}<div class="text-sm mt-1"><span class="badge badge-error">{{ off }}</span>{% if label %} {{ label }}{% endif %}{% if ends %} · {{ ends }}{% endif %}</div><div class="text-xs opacity-70 mt-1">{{ no_refund }}</div>',
       '#context' => [
-        'original' => '$' . number_format((float) $price->getNumber(), 2),
-        'sale' => '$' . number_format($sale_number, 2),
+        'original' => picc_ext_format_price($price->getNumber(), $price->getCurrencyCode()),
+        'sale' => picc_ext_format_price($sale_number, $price->getCurrencyCode()),
         'suffix' => $this->t('per person.'),
         'off' => $this->t('@percent% off', ['@percent' => $sale['percent']]),
         'label' => $sale['label'],

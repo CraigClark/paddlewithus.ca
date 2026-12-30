@@ -3,7 +3,7 @@ langcode: en
 status: true
 dependencies:
   content:
-    - 'block_content:basic:0cef6d3f-0174-4758-b2ba-dd5e2dee4258'
+    - 'block_content:banner:857d617e-d7f0-41b9-b726-ef4bf311006e'
   module:
     - block_content
     - system
@@ -14,9 +14,9 @@ theme: daisyui_ext
 region: content
 weight: 1
 provider: null
-plugin: 'block_content:0cef6d3f-0174-4758-b2ba-dd5e2dee4258'
+plugin: 'block_content:857d617e-d7f0-41b9-b726-ef4bf311006e'
 settings:
-  id: 'block_content:0cef6d3f-0174-4758-b2ba-dd5e2dee4258'
+  id: 'block_content:857d617e-d7f0-41b9-b726-ef4bf311006e'
   label: 'Home hero'
   label_display: '0'
   provider: block_content

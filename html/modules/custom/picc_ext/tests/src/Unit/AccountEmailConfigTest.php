@@ -38,4 +38,17 @@ class AccountEmailConfigTest extends UnitTestCase {
     }
   }
 
+  /**
+   * The welcome email gives the club's address and says where families land.
+   */
+  public function testWelcomeEmail(): void {
+    $sync = dirname(__DIR__, 7) . '/config/sync';
+    $en = Yaml::decode(file_get_contents("$sync/user.mail.yml"))['register_no_approval_required'];
+    $fr = Yaml::decode(file_get_contents("$sync/language/fr/user.mail.yml"))['register_no_approval_required'];
+    $this->assertStringContainsString('Questions? Email us at [site:contact-mail].', $en['body']);
+    $this->assertStringContainsString('or to our program list', $en['body']);
+    $this->assertStringContainsString('Écrivez-nous à [site:contact-mail].', $fr['body']);
+    $this->assertSame('Choisissez votre mot de passe pour le [site:name]', $fr['subject']);
+  }
+
 }

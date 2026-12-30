@@ -1,0 +1,23 @@
+uuid: e8505766-50f2-4c2a-80ed-66f3282fa3a6
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.banner
+    - field.storage.block_content.field_banner_secondary
+  module:
+    - link
+id: block_content.banner.field_banner_secondary
+field_name: field_banner_secondary
+entity_type: block_content
+bundle: banner
+label: 'Secondary button'
+description: 'Optional. Shows as an outline button next to the primary one.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 2
+  link_type: 17
+field_type: link

@@ -3,6 +3,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - block_content.type.banner
     - block_content.type.basic
     - environment_indicator.switcher.dev
     - environment_indicator.switcher.remote
@@ -28,6 +29,7 @@ dependencies:
     - taxonomy.vocabulary.tags
   module:
     - block_content
+    - ck5_block_embed
     - coffee
     - content_translation
     - contextual
@@ -39,6 +41,7 @@ dependencies:
     - node
     - path
     - picc_ext
+    - picc_notices
     - rabbit_hole
     - shortcut
     - system
@@ -107,6 +110,7 @@ permissions:
   - 'delete terms in regatta'
   - 'delete terms in tags'
   - 'edit any audio media'
+  - 'edit any banner block content'
   - 'edit any basic block content'
   - 'edit any document media'
   - 'edit any image media'
@@ -130,22 +134,26 @@ permissions:
   - 'rabbit hole bypass node'
   - 'rabbit hole bypass taxonomy_term'
   - 'revert all revisions'
+  - 'revert any banner block content revisions'
   - 'revert any basic block content revisions'
   - 'revert term revisions in activity'
   - 'revert term revisions in boat'
   - 'revert term revisions in competition_class'
   - 'revert term revisions in program_types'
   - 'revert term revisions in regatta'
+  - 'send program notices'
   - 'skip node redirect'
   - 'translate any entity'
   - 'translate editable entities'
   - 'update any media'
   - 'update content translations'
+  - 'use ck5 block embed button'
   - 'use text format basic_html'
   - 'use text format full_html'
   - 'use text format restricted_html'
   - 'view all media revisions'
   - 'view all revisions'
+  - 'view any banner block content history'
   - 'view any basic block content history'
   - 'view any image media revisions'
   - 'view any remote_video media revisions'

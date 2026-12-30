@@ -20,3 +20,9 @@ services:
     class: Drupal\picc_ext\Routing\RouteSubscriber
     tags:
       - { name: event_subscriber }
+  picc_ext.banner_migrator:
+    class: Drupal\picc_ext\BannerMigrator
+    arguments: ["@entity_type.manager", "@entity.repository"]
+  picc_ext.home_banner_migrator:
+    class: Drupal\picc_ext\HomeBannerMigrator
+    arguments: ["@entity_type.manager", "@entity.repository", "@language_manager", "@picc_ext.banner_migrator", "@config.factory"]

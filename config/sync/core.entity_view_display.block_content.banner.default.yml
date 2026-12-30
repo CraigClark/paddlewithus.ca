@@ -1,0 +1,26 @@
+uuid: 0c5ccfe9-4c30-43e6-a01d-ee2e00586354
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.banner
+    - field.field.block_content.banner.field_banner_eyebrow
+    - field.field.block_content.banner.field_banner_image
+    - field.field.block_content.banner.field_banner_primary
+    - field.field.block_content.banner.field_banner_secondary
+    - field.field.block_content.banner.field_banner_text
+    - field.field.block_content.banner.field_banner_title
+id: block_content.banner.default
+targetEntityType: block_content
+bundle: banner
+mode: default
+content: {  }
+hidden:
+  field_banner_eyebrow: true
+  field_banner_image: true
+  field_banner_primary: true
+  field_banner_secondary: true
+  field_banner_text: true
+  field_banner_title: true
+  langcode: true
+  search_api_excerpt: true

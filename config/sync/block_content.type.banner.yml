@@ -1,0 +1,8 @@
+uuid: b33ddc82-d242-4a2a-9237-2c6a1b550bec
+langcode: en
+status: true
+dependencies: {  }
+id: banner
+label: Banner
+revision: true
+description: 'A title on a full-width photo, with a short line above it, a sentence and up to 2 buttons. Used for the home page hero.'

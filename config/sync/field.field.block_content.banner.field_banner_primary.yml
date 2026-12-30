@@ -1,0 +1,23 @@
+uuid: c9d612f8-f9a3-4f6e-b959-5e805a4ee1ef
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.banner
+    - field.storage.block_content.field_banner_primary
+  module:
+    - link
+id: block_content.banner.field_banner_primary
+field_name: field_banner_primary
+entity_type: block_content
+bundle: banner
+label: 'Primary button'
+description: 'The main thing you want people to do.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 2
+  link_type: 17
+field_type: link

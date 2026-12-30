@@ -23,12 +23,14 @@ settings:
       - removeFormat
       - '|'
       - link
+      - style
       - blockQuote
       - bulletedList
       - numberedList
       - insertTable
       - '|'
       - drupalMedia
+      - ck5BlockEmbed__default
       - horizontalLine
       - '-'
       - sourceEditing
@@ -119,9 +121,9 @@ settings:
         -
           enabled: true
           weight: -35
-          search: '(<[^>]*) (class="[^"]*")'
+          search: '(<[^>]*) (class="(?![^"]*(?:picc-|\bbtn\b))[^"]*")'
           replace: $1
-          description: 'Remove class attributes from tags'
+          description: 'Remove class attributes from tags, except the site''s own pattern classes (picc-* and btn), so copied sections keep their layout.'
         -
           enabled: true
           weight: -34
@@ -311,9 +313,9 @@ settings:
         -
           enabled: true
           weight: -3
-          search: '<u[^>]*>'
+          search: '<u(?:\s[^>]*)?>'
           replace: ''
-          description: 'Remove opening undrline <u> tag'
+          description: 'Remove opening underline <u> tag (not <ul>).'
         -
           enabled: true
           weight: -2
@@ -335,6 +337,14 @@ settings:
     ckeditor5_sourceEditing:
       allowed_tags:
         - '<i class>'
+    ckeditor5_style:
+      styles:
+        -
+          label: Button
+          element: '<a class="btn btn-primary">'
+        -
+          label: 'Button (outline)'
+          element: '<a class="btn btn-outline btn-primary">'
     media_media:
       allow_view_mode_override: true
     token_filter_token_browser:

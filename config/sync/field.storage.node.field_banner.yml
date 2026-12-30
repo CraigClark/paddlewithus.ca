@@ -1,0 +1,18 @@
+uuid: a78dba43-a0f2-4947-9dff-9f2e34602ca5
+langcode: en
+status: true
+dependencies:
+  module:
+    - node
+id: node.field_banner
+field_name: field_banner
+entity_type: node
+type: boolean
+settings: {  }
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

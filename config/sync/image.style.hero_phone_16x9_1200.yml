@@ -1,0 +1,23 @@
+uuid: 37f874f8-dcbc-4ac6-8412-f585ed7fe9ed
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: hero_phone_16x9_1200
+label: 'Hero phone 16:9 (1200x675)'
+effects:
+  9b36139f-b5e1-432a-9510-8fb12ee77f4a:
+    uuid: 9b36139f-b5e1-432a-9510-8fb12ee77f4a
+    id: focal_point_scale_and_crop
+    weight: 1
+    data:
+      width: 1200
+      height: 675
+      crop_type: focal_point
+  f3d893bf-72e6-449a-b472-e56739edc51c:
+    uuid: f3d893bf-72e6-449a-b472-e56739edc51c
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

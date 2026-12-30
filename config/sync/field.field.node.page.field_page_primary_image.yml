@@ -11,7 +11,7 @@ field_name: field_page_primary_image
 entity_type: node
 bundle: page
 label: 'Primary image'
-description: 'This image is used at the top of the page, previews such as the stories list on the front page. It is also used on social media when this page is shared. Upload high resolution images. The system will look after resizing and cropping as needed.'
+description: 'Shows as the banner when "Show a banner at the top of the page" is on, in page previews such as the stories list, and when the page is shared on social media. Upload a large photo and set its focal point. The site resizes and crops it.'
 required: false
 translatable: false
 default_value: {  }

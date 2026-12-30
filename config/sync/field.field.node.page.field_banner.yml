@@ -1,0 +1,21 @@
+uuid: 2c93935d-cc4e-45a0-8e84-57b05e6cc485
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_banner
+    - node.type.page
+id: node.page.field_banner
+field_name: field_banner
+entity_type: node
+bundle: page
+label: 'Show a banner at the top of the page'
+description: 'The title, a sentence and up to 2 buttons on top of the primary image.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

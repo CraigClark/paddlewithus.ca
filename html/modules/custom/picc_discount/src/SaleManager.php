@@ -200,13 +200,7 @@ class SaleManager {
    *   Product IDs, or an empty array when nothing is on sale.
    */
   public function getProductIdsOnSale(): array {
-    $term_storage = $this->entityTypeManager->getStorage('taxonomy_term');
-    $tids = $term_storage->getQuery()
-      ->condition('vid', 'sale_type')
-      ->condition('field_discount_percent', 0, '>')
-      ->condition('field_sale_ends', $this->today(), '>=')
-      ->accessCheck(FALSE)
-      ->execute();
+    $tids = $this->getActiveSaleTermIds();
     if (!$tids) {
       return [];
     }
@@ -227,6 +221,22 @@ class SaleManager {
       }
     }
     return array_values($product_ids);
+  }
+
+  /**
+   * The sale_type terms running today: a positive percent, not past the end.
+   *
+   * @return int[]
+   *   Term IDs, keyed by ID.
+   */
+  public function getActiveSaleTermIds(): array {
+    $tids = $this->entityTypeManager->getStorage('taxonomy_term')->getQuery()
+      ->condition('vid', 'sale_type')
+      ->condition('field_discount_percent', 0, '>')
+      ->condition('field_sale_ends', $this->today(), '>=')
+      ->accessCheck(FALSE)
+      ->execute();
+    return array_map('intval', $tids);
   }
 
   /**

@@ -141,4 +141,25 @@ class AccountSignUpTest extends KernelTestBase {
     $this->container->get('request_stack')->push($request);
   }
 
+  /**
+   * Sign-up asks for both names, explains the email, and allows autofill.
+   */
+  public function testRegisterFields(): void {
+    $form = [
+      'account' => ['mail' => ['#type' => 'email']],
+      'field_name' => ['widget' => [0 => ['#type' => 'name']]],
+    ];
+    _picc_ext_register_form_fields($form);
+    $this->assertSame("We'll send your password link and registration emails here.", (string) $form['account']['mail']['#description']);
+    $this->assertSame('email', $form['account']['mail']['#attributes']['autocomplete']);
+    $this->assertTrue($form['field_name']['widget'][0]['#required']);
+    $this->assertContains('_picc_ext_register_name_after_build', $form['field_name']['widget'][0]['#after_build']);
+
+    $element = _picc_ext_register_name_after_build(['given' => [], 'family' => []]);
+    $this->assertSame('given-name', $element['given']['#attributes']['autocomplete']);
+    $this->assertSame('family-name', $element['family']['#attributes']['autocomplete']);
+    $this->assertTrue($element['given']['#required']);
+    $this->assertTrue($element['family']['#required']);
+  }
+
 }

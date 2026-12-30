@@ -7,3 +7,4 @@ package: PICC
 dependencies:
   - drupal:commerce_product
   - picc_discount
+  - ck5_block_embed:ck5_block_embed

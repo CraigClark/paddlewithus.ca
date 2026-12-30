@@ -1,0 +1,19 @@
+uuid: cc76bfb2-cfd9-4a63-804f-6081b32a8085
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.banner
+    - field.storage.block_content.field_banner_title
+id: block_content.banner.field_banner_title
+field_name: field_banner_title
+entity_type: block_content
+bundle: banner
+label: Title
+description: 'The main heading of the page. Keep it short.'
+required: true
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

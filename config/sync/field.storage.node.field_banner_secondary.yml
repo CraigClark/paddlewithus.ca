@@ -1,0 +1,19 @@
+uuid: 5d1b9f25-e8c2-414e-b9e2-b929e91d9fe0
+langcode: en
+status: true
+dependencies:
+  module:
+    - link
+    - node
+id: node.field_banner_secondary
+field_name: field_banner_secondary
+entity_type: node
+type: link
+settings: {  }
+module: link
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

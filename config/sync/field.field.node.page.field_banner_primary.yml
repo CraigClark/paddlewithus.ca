@@ -1,0 +1,23 @@
+uuid: fca13116-dbf5-4249-acf2-6cef82c40595
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_banner_primary
+    - node.type.page
+  module:
+    - link
+id: node.page.field_banner_primary
+field_name: field_banner_primary
+entity_type: node
+bundle: page
+label: 'Primary button'
+description: 'The main thing you want people to do on this page.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 2
+  link_type: 17
+field_type: link
