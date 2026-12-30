@@ -49,7 +49,9 @@ The registration check uses the variation ages, so they're the source of truth. 
 ### Variation type `activity`
 
 - Order item type: `activity_registration`
-- `generateTitle: false`: the admin sets the title
+- `generateTitle: false` on the variation type. The title comes from auto_entitylabel instead (`auto_entitylabel.settings.commerce_product_variation.activity.yml`, status 1, so the title field is hidden on the form).
+- `picc_registration_auto_entitylabel_label_alter()` replaces the pattern's result with `_picc_registration_session_title()`: program title (in the variation's language), `field_desc`, then the dates. English: "Summer sprint U12, June 28 to August 20, 2027". French: "Sprint d'été U12, du 28 juin au 20 août 2027". A session that runs into the next year names both years ("September 7, 2026 to August 20, 2027", "du 7 septembre 2026 au 20 août 2027"). A 1-day session gives just the date ("June 28, 2027", "le 28 juin 2027"). Dates are formatted at noon UTC so the day never shifts. The token pattern (`... [start_date:custom:F j] to [end_date:custom:F j, Y]`) is only the fallback, when the date range is incomplete.
+- A title changes only when its session is saved. Changing the program title doesn't rename existing sessions.
 
 **Fields on the activity variation**:
 - `field_date_range`: daterange (required). Session dates.
@@ -313,7 +315,6 @@ The `[commerce_order:order_items_formatted]` token is custom, defined in `picc_r
 ## Hooks in picc_registration.module related to activity registration
 
 - **`picc_registration_workflows_alter()`**: adds a `completed → canceled` transition to `order_default`, letting commerce manager cancel completed orders.
-- **`picc_registration_commerce_order_item_view_alter()`**: for `activity_registration` bundle, appends participant name to the displayed title if not already present.
 - **`picc_registration_form_alter()`** (checkout branch): pre-populates billing address from the user account's `field_address` during checkout.
 - **`picc_registration_form_views_form_commerce_cart_form_default_alter()`**: removes "Update cart" button, adds "Register for more activities" link on the cart page. The theme (`daisyui_ext_form_views_form_commerce_cart_form_default_alter()`) styles that link as an outline button and **Checkout** as the primary button, so Checkout is the main action.
 - **`picc_registration_commerce_product_presave()`**: auto-assigns the default store when none is set.
@@ -324,6 +325,7 @@ The `[commerce_order:order_items_formatted]` token is custom, defined in `picc_r
 - **`picc_registration_views_post_execute()`**: session status for `variant_session`, program summaries for `programs`.
 - **`picc_registration_preprocess_views_view_fields()`**: passes `variation_bundle`, `registration_status`, `spots_remaining` and `spots_held` to session rows, and `program_summary` to program cards.
 - **`picc_registration_views_pre_render()`**: adds the `commerce_product_variation_list` cache tag to the `programs` view.
+- **`picc_registration_auto_entitylabel_label_alter()`**: builds activity session titles with `_picc_registration_session_title()`. See [Variation type](#variation-type-activity).
 - **`picc_registration_commerce_order_item_insert()` / `_delete()`, `picc_registration_commerce_order_update()`**: clear the session card cache when a registration enters or leaves a cart, or its order changes state (`_picc_registration_clear_session_cards()`).
 - **`picc_registration_cron()`**: among other jobs, calls `_picc_registration_clear_opened_products()` (state key `picc_registration.opened_products`).
 

@@ -25,7 +25,7 @@ The full documentation is in the repo's `documentation/` folder. This README onl
 - `src/Routing/RouteSubscriber.php`
 - `src/Drush/Commands/PiccRegistrationCommands.php`: the drush commands below
 - `tests/src/Unit/PiccRegistrationStockTest.php`: unit test for the stock checks
-- `tests/src/Kernel/SessionAvailabilityTest.php` and `RegistrationOpensTest.php`: kernel tests for places left, the form check and the opening date. The run command is in [activity testing](../../../../documentation/technical/activity-testing.md#automated-tests)
+- `tests/src/Kernel/SessionAvailabilityTest.php`, `RegistrationOpensTest.php` and `SessionTitleTest.php`: kernel tests for places left, the form check, the opening date and session titles. The run command is in [activity testing](../../../../documentation/technical/activity-testing.md#automated-tests)
 - `picc_registration.module`: cron, the registration opening date, the programs page summary and age range sync, form alters, view alters and tokens
 - `translations/fr.po`: French strings. See the project's translation notes before adding any.
 

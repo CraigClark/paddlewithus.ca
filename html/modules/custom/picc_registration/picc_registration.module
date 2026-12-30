@@ -5,7 +5,6 @@
  * PICC Registration module file.
  */
 
-use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\webform\WebformSubmissionInterface;
@@ -176,49 +175,6 @@ function _picc_registration_auto_no_show_sweep() {
 function picc_registration_workflows_alter(array &$workflows) {
   if (isset($workflows['order_default'])) {
     $workflows['order_default']['transitions']['cancel']['from'][] = 'completed';
-  }
-}
-
-/**
- * Implements hook_ENTITY_TYPE_view_alter() for commerce_order_item.
- *
- * Ensures order item titles include participant names when displayed.
- */
-function picc_registration_commerce_order_item_view_alter(array &$build, EntityInterface $entity, EntityViewDisplayInterface $display) {
-  // Only process activity_registration order items
-  if ($entity->bundle() !== 'activity_registration') {
-    return;
-  }
-
-  // Check if participant name is already in title
-  $current_title = $entity->getTitle();
-  if (strpos($current_title, ' - ') !== FALSE) {
-    // Title already has participant name
-    return;
-  }
-
-  // Get participant profile
-  $participant_id = $entity->get('field_participant')->target_id;
-  if (!$participant_id) {
-    return;
-  }
-
-  $profile = \Drupal\profile\Entity\Profile::load($participant_id);
-  if (!$profile) {
-    return;
-  }
-
-  // Build name
-  $name_field = $profile->get('field_name')->first();
-  $name = $name_field ? trim(($name_field->given ?? '') . ' ' . ($name_field->family ?? '')) : 'Participant';
-
-  // Update title for display
-  $variation_title = $entity->getPurchasedEntity()->getTitle();
-  $new_title = $variation_title . ' - ' . $name;
-
-  // Override the title in the render array
-  if (isset($build['title'])) {
-    $build['title']['#markup'] = $new_title;
   }
 }
 
@@ -1218,4 +1174,58 @@ function picc_registration_commerce_order_update(EntityInterface $order): void {
   if ($original && $original->getState()->getId() !== $order->getState()->getId()) {
     _picc_registration_clear_session_cards($order->getItems());
   }
+}
+
+/**
+ * Implements hook_auto_entitylabel_label_alter().
+ *
+ * Builds activity session titles in the session's own language, so French
+ * sessions read "du 28 juin au 20 août 2027", and the English ones "June 28
+ * to August 20, 2027". auto_entitylabel uses 1 pattern for every
+ * translation, which gave French month-first dates.
+ */
+function picc_registration_auto_entitylabel_label_alter(&$label, $entity): void {
+  if ($entity->getEntityTypeId() !== 'commerce_product_variation' || $entity->bundle() !== 'activity') {
+    return;
+  }
+  $title = _picc_registration_session_title($entity);
+  if ($title !== NULL) {
+    $label = $title;
+  }
+}
+
+/**
+ * The title of an activity session: program, description and dates.
+ *
+ * @return string|null
+ *   The title, or NULL when the session has no program or no dates.
+ */
+function _picc_registration_session_title($variation): ?string {
+  $langcode = $variation->language()->getId();
+  $product = $variation->getProduct();
+  $range = $variation->get('field_date_range');
+  if (!$product || $range->isEmpty() || !$range->value || !$range->end_value) {
+    return NULL;
+  }
+  if ($product->hasTranslation($langcode)) {
+    $product = $product->getTranslation($langcode);
+  }
+  $formatter = \Drupal::service('date.formatter');
+  $day = fn(string $date, string $format) => $formatter->format(strtotime($date . ' 12:00:00 UTC'), 'custom', $format, 'UTC', $langcode);
+  $start = $range->value;
+  $end = $range->end_value;
+  $same_year = substr($start, 0, 4) === substr($end, 0, 4);
+  if ($start === $end) {
+    // A 1-day session.
+    $dates = $langcode === 'fr' ? 'le ' . $day($start, 'j F Y') : $day($start, 'F j, Y');
+  }
+  elseif ($langcode === 'fr') {
+    $dates = 'du ' . $day($start, $same_year ? 'j F' : 'j F Y') . ' au ' . $day($end, 'j F Y');
+  }
+  else {
+    // Sessions that run into the next year need both years.
+    $dates = $day($start, $same_year ? 'F j' : 'F j, Y') . ' to ' . $day($end, 'F j, Y');
+  }
+  $name = trim($product->label() . ' ' . trim((string) $variation->get('field_desc')->value));
+  return $name . ', ' . $dates;
 }

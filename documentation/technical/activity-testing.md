@@ -146,7 +146,7 @@ Hard to test manually. The mutex lock (`picc_registration_stock_<variation_id>`)
 ## Automated tests
 
 - `html/modules/custom/picc_registration/tests/src/Unit/PiccRegistrationStockTest.php`
-- Kernel: `html/modules/custom/picc_registration/tests/src/Kernel/SessionAvailabilityTest.php` (places left, carts held, the check before the form opens) and `RegistrationOpensTest.php`
+- Kernel: `html/modules/custom/picc_registration/tests/src/Kernel/SessionAvailabilityTest.php` (places left, carts held, the check before the form opens) and `RegistrationOpensTest.php`, and `SessionTitleTest.php` (session titles in English and French)
 - `html/modules/custom/picc_discount/tests/src/Unit/FamilyDiscountTest.php`
 - `html/modules/custom/picc_discount/tests/src/Unit/EnsurePromotionTest.php`
 
@@ -183,7 +183,7 @@ Check watchdog for errors: `drush watchdog:show --count=10 --severity=3 --type=p
 The handler sets the title post-save in `createCommerceOrder()`. If it's missing, check:
 - The order item has `field_participant` set.
 - The profile has `field_name` with given/family values.
-- `picc_registration_commerce_order_item_view_alter()` appends the name when the order item is displayed, so a missing name on screen points to the profile, not the stored title.
+- Nothing adds the name when the item is displayed, so a missing name on screen means the stored title is missing it.
 
 ### Family discount not applied
 

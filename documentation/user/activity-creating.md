@@ -31,13 +31,14 @@ Activities are **products**. Each dated offering of an activity is a **variation
 1. Go to the product's Variations tab, for example `/en/product/{id}/variations`.
 2. Click **Add variation** and choose **Activity**.
 3. Fill in:
-   - **Title**: usually the session name, such as "Week 1" or "Spring session".
    - **Price**: the amount per participant. Use $0 for free activities.
    - **Dates**: the start and end of the session (required).
-   - **Description**: a short line shown in the sessions list.
+   - **Description**: a short line shown in the sessions list, such as "U12". It also goes into the session's name.
    - **Capacity**: the number of spots. If the field isn't there on the first save, save, then edit the session to set it.
    - **Minimum age** and **Maximum age**.
    - **Age calculation date** (optional): if set, ages are worked out on this date instead of today.
+
+There's no title to type. The site names the session from the program title, the description and the dates, for example "Summer sprint U12, June 28 to August 20, 2027". The French name is "Sprint d'été U12, du 28 juin au 20 août 2027". A session that runs into the next year shows both years, and a 1-day session shows just its date. The name is updated each time you save the session, so after you change the program title, save each session again to update its name.
    - **Sale** (optional): a sale campaign. See [Running a sale](sales.md).
    - **Add discounts**: the family discount for the 1st, 2nd, 3rd, 4th, and 5th and each additional participant, as whole percentages from 0 to 100. All 5 are required, so enter 0 where there's no discount.
    - **Published**: on to show the session.

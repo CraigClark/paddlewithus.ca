@@ -18,6 +18,7 @@ These must be installed:
 - `webform`
 - `better_exposed_filters` and `views_selective_filters` (the Program and Session filters on the roster and attendance history)
 - `datetime_range` (session dates)
+- `auto_entitylabel` (session titles)
 - `profile` (participant profiles)
 - `symfony_mailer` (HTML email)
 - `field_group` (product form sections), `range` (age range), `views_data_export` (roster CSV), `metatag` (program page descriptions), `field_permissions`
