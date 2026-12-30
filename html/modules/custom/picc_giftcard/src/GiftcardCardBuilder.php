@@ -2,6 +2,7 @@
 
 namespace Drupal\picc_giftcard;
 
+use CommerceGuys\Intl\Formatter\CurrencyFormatterInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Drupal\commerce_giftcard\Entity\GiftcardInterface;
@@ -42,6 +43,7 @@ class GiftcardCardBuilder {
     protected readonly LanguageManagerInterface $languageManager,
     protected readonly PrivateKey $privateKey,
     protected readonly Token $token,
+    protected readonly CurrencyFormatterInterface $currencyFormatter,
   ) {}
 
   /**
@@ -68,19 +70,21 @@ class GiftcardCardBuilder {
   /**
    * Formats an amount for a language: "$250" in English, "250 $" in French.
    *
-   * Cents are shown when there are any, or always with $always_cents.
+   * Uses Commerce's currency formatter with the language as its locale, so
+   * one request can print both languages on the card. Cents are shown when
+   * there are any, or always with $always_cents.
    */
   public function formatAmount(?Price $price, string $langcode, bool $always_cents = FALSE): string {
     if (!$price) {
       return '';
     }
-    $number = (float) $price->getNumber();
-    $has_cents = $always_cents || abs($number - round($number)) > 0.001;
-    if ($langcode === 'fr') {
-      $formatted = number_format($number, $has_cents ? 2 : 0, ',', "\u{00A0}");
-      return $formatted . "\u{00A0}$";
-    }
-    return '$' . number_format($number, $has_cents ? 2 : 0, '.', ',');
+    $number = (string) round((float) $price->getNumber(), 2);
+    $digits = $always_cents || fmod((float) $number, 1.0) != 0.0 ? 2 : 0;
+    return $this->currencyFormatter->format($number, $price->getCurrencyCode(), [
+      'locale' => $langcode === 'fr' ? 'fr' : 'en',
+      'minimum_fraction_digits' => $digits,
+      'maximum_fraction_digits' => $digits,
+    ]);
   }
 
   /**

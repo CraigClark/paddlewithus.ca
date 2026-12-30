@@ -33,6 +33,31 @@ class GiftcardCardTest extends GiftcardKernelTestBase {
   }
 
   /**
+   * Amounts use Commerce's formatter, in both languages in one request.
+   */
+  public function testFormatAmount(): void {
+    // The site's Canadian dollar has the "$" symbol (CurrencyConfigTest).
+    $this->container->get('entity_type.manager')->getStorage('commerce_currency')->load('CAD')->setSymbol('$')->save();
+    $builder = $this->container->get('picc_giftcard.card_builder');
+
+    $this->assertSame('$250', $builder->formatAmount(new Price('250.00', 'CAD'), 'en'));
+    $this->assertSame("250\u{00A0}$", $builder->formatAmount(new Price('250', 'CAD'), 'fr'));
+    $this->assertSame('$1,250.50', $builder->formatAmount(new Price('1250.5', 'CAD'), 'en'));
+    $this->assertSame("1\u{202F}250,50\u{00A0}$", $builder->formatAmount(new Price('1250.5', 'CAD'), 'fr'));
+    // Totals and balances always show cents.
+    $this->assertSame('$250.00', $builder->formatAmount(new Price('250', 'CAD'), 'en', TRUE));
+    $this->assertSame("250,00\u{00A0}$", $builder->formatAmount(new Price('250', 'CAD'), 'fr', TRUE));
+    // Any other language gets the English format, and no price prints nothing.
+    $this->assertSame('$250', $builder->formatAmount(new Price('250', 'CAD'), 'und'));
+    $this->assertSame('', $builder->formatAmount(NULL, 'en'));
+
+    // The card shows both.
+    $values = $builder->getCardValues($this->createGiftcard('250'));
+    $this->assertSame('$250', $values['amount_en']);
+    $this->assertSame("250\u{00A0}$", $values['amount_fr']);
+  }
+
+  /**
    * The PDF builds in both languages, with or without a graphic.
    */
   public function testPdf(): void {
