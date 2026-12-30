@@ -577,19 +577,18 @@ display:
           plugin_id: commerce_entity_bundle
           value:
             activity_registration: activity_registration
-        langcode:
-          id: langcode
+        default_langcode:
+          id: default_langcode
           table: commerce_product_variation_field_data
-          field: langcode
+          field: default_langcode
           relationship: commerce_product_variation
           group_type: group
           admin_label: ''
           entity_type: commerce_product_variation
-          entity_field: langcode
-          plugin_id: language
-          operator: in
-          value:
-            '***LANGUAGE_language_interface***': '***LANGUAGE_language_interface***'
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
           group: 1
           exposed: false
           expose:
@@ -606,7 +605,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-            reduce: false
           is_grouped: false
           group_info:
             label: ''
@@ -883,6 +881,7 @@ display:
           empty: false
           content: '<div class="registration-result-count"><span class="text-xl font-semibold">@total</span> participants</div>'
           tokenize: false
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
         metatag_display_extender:
@@ -891,7 +890,6 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
         - user.roles
@@ -2549,6 +2547,7 @@ display:
         fields: false
         filters: true
         filter_groups: true
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
         metatag_display_extender:
@@ -2568,7 +2567,6 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - request_format
         - url
@@ -2600,6 +2598,7 @@ display:
     display_plugin: page
     position: 1
     display_options:
+      rendering_language: '***LANGUAGE_language_interface***'
       display_extenders:
         ui_styles: {  }
         metatag_display_extender:
@@ -2619,7 +2618,6 @@ display:
     cache_metadata:
       max-age: -1
       contexts:
-        - 'languages:language_content'
         - 'languages:language_interface'
         - url
         - user.roles
