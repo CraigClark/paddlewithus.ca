@@ -26,14 +26,10 @@
   padding: 1.25rem;
 }
 
-@media (min-width: 1024px) {
-  .picc-product__aside {
-    position: sticky;
-    top: 1rem;
-    max-height: calc(100vh - 2rem);
-    overflow-y: auto;
-  }
-}
+/* The aside grows with its sessions and scrolls with the page. It isn't
+   sticky with its own scrollbar: parents scrolled the page and missed the
+   sessions below the fold of the aside. A sticky aside taller than the
+   screen would hide its last sessions, so it isn't sticky at all. */
 
 .picc-product__aside-title {
   margin: 0;
