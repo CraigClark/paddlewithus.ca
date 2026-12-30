@@ -39,7 +39,7 @@ The website sends these by itself. Nobody writes or sends them in Brevo.
 | Program welcome email | Each family with a child in the session, 1 email naming each child. Replies go to the contact email. | The set number of days before each session starts (7 by default), if the program's welcome email is on. Families who register later get it within a few hours, until the session starts. In French when the family's account is French and the French text is filled in. See [Emailing families](notices.md). |
 | Message to families | Each family with a child in the sessions or days a notice sender picks, 1 email naming each child. Replies go to the contact email. | When a notice sender sends one from **Notices > Write a message**. It goes out slowly, about 40 an hour. Messages are kept 2 years. See [Emailing families](notices.md). |
 | Notice test email | The notice sender only, with made-up names | When they tick **Send only a test to me** on a message, or select **Save and send me a test** on a welcome email. Nothing goes to families. |
-| Account emails: welcome (including accounts staff create), account activated, password reset, and the link to confirm cancelling an account | The account holder | When those things happen. The site doesn't send an email when an account is blocked or cancelled. |
+| Account emails: welcome (including accounts staff create), account activated, password reset, and the link to confirm cancelling an account | The account holder | When those things happen. The site doesn't send an email when an account is blocked or cancelled. The wording is set at **Configuration > People > Account settings**. |
 
 Completed program registration forms are kept on the website for 7 years, then deleted automatically.
 
