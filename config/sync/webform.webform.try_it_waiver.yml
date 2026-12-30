@@ -24,20 +24,24 @@ elements: |-
       '#type': textfield
       '#title': 'Full name'
       '#required': true
+      '#autocomplete': name
     birth_date:
       '#type': date
       '#title': 'Date of birth'
       '#required': true
       '#date_date_max': '-18 years'
       '#date_date_max_error': 'The person signing must be 18 or older. Ask a parent or guardian to sign for anyone under 18.'
+      '#autocomplete': bday
     email:
       '#type': email
       '#title': Email
       '#required': true
+      '#autocomplete': email
     phone:
       '#type': tel
-      '#title': Phone
-      '#required': true
+      '#title': 'Phone (optional)'
+      '#required': false
+      '#autocomplete': tel
     signer_paddling:
       '#type': checkbox
       '#title': "I'm paddling too"
@@ -92,7 +96,7 @@ elements: |-
     '#title': 'Waiver and codes of conduct'
     waiver_agreement_authority:
       '#type': checkbox
-      '#title': '<span class="picc-unconfirmed">I''m at least 18. I agree to this waiver for myself and for the children listed above, and I''m their parent or legal guardian.</span>'
+      '#title': 'I confirm that I am at least 18 years of age and have the legal authority to agree to this waiver on behalf of myself and the children listed above.'
       '#required': true
     waiver_agreement:
       '#type': checkbox
@@ -109,8 +113,8 @@ elements: |-
   waiver_version:
     '#type': value
     '#title': 'Waiver version'
-    '#description': "Update this when the waiver, concussion code, code of conduct or this form's agreement wording changes, so each submission records which version was agreed to."
-    '#value': 'Family form v3 (December 24, 2026): valid until December 31 of the year signed; waiver node 130, concussion code node 123, code of conduct node 122, versions in force December 2026'
+    '#description': "Update this when the waiver, concussion code, code of conduct or this form's agreement wording changes, so each submission records which version was agreed to. Families see this value in their copy, so keep it short. Record what each version covers in documentation/user/try-it-waivers.md. v4: waiver node 130, concussion code node 123, code of conduct node 122, versions in force December 2026. The person signing's phone is optional. Agreement wording matches the program registration form."
+    '#value': 'Family form v4 (December 30, 2026)'
   actions:
     '#type': webform_actions
     '#title': 'Submit button(s)'
