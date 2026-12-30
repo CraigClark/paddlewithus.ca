@@ -50,7 +50,8 @@ The registration check uses the variation ages, so they're the source of truth. 
 
 - Order item type: `activity_registration`
 - `generateTitle: false` on the variation type. The title comes from auto_entitylabel instead (`auto_entitylabel.settings.commerce_product_variation.activity.yml`, status 1, so the title field is hidden on the form).
-- `picc_registration_auto_entitylabel_label_alter()` replaces the pattern's result with `_picc_registration_session_title()`: program title (in the variation's language), `field_desc`, then the dates. English: "Summer sprint U12, June 28 to August 20, 2027". French: "Sprint d'été U12, du 28 juin au 20 août 2027". A session that runs into the next year names both years ("September 7, 2026 to August 20, 2027", "du 7 septembre 2026 au 20 août 2027"). A 1-day session gives just the date ("June 28, 2027", "le 28 juin 2027"). Dates are formatted at noon UTC so the day never shifts. The token pattern (`... [start_date:custom:F j] to [end_date:custom:F j, Y]`) is only the fallback, when the date range is incomplete.
+- `picc_registration_auto_entitylabel_label_alter()` replaces the pattern's result with `_picc_registration_session_title()`: program title (in the variation's language), `field_desc`, then the dates. English: "Summer sprint U12, June 28 to August 20, 2027". French: "Sprint d'été U12, du 28 juin au 20 août 2027". A session that runs into the next year names both years ("September 7, 2026 to August 20, 2027", "du 7 septembre 2026 au 20 août 2027"). A 1-day session gives just the date ("June 28, 2027", "le 28 juin 2027"). French writes the first of the month as "1er" ("du 1er mars au 24 avril 2027", "le 1er juin 2027"). Dates are formatted at noon UTC so the day never shifts. The token pattern (`... [start_date:custom:F j] to [end_date:custom:F j, Y]`) is only the fallback, when the date range is incomplete.
+- auto_entitylabel only rebuilds the language being saved. `picc_registration_commerce_product_variation_presave()` rebuilds the title of every translation, so 1 save in either language updates both.
 - A title changes only when its session is saved. Changing the program title doesn't rename existing sessions.
 
 **Fields on the activity variation**:
@@ -326,6 +327,7 @@ The `[commerce_order:order_items_formatted]` token is custom, defined in `picc_r
 - **`picc_registration_preprocess_views_view_fields()`**: passes `variation_bundle`, `registration_status`, `spots_remaining` and `spots_held` to session rows, and `program_summary` to program cards.
 - **`picc_registration_views_pre_render()`**: adds the `commerce_product_variation_list` cache tag to the `programs` view.
 - **`picc_registration_auto_entitylabel_label_alter()`**: builds activity session titles with `_picc_registration_session_title()`. See [Variation type](#variation-type-activity).
+- **`picc_registration_commerce_product_variation_presave()`**: rebuilds the title of every translation of an activity session, and forces swim test slots to $0 CAD.
 - **`picc_registration_commerce_order_item_insert()` / `_delete()`, `picc_registration_commerce_order_update()`**: clear the session card cache when a registration enters or leaves a cart, or its order changes state (`_picc_registration_clear_session_cards()`).
 - **`picc_registration_cron()`**: among other jobs, calls `_picc_registration_clear_opened_products()` (state key `picc_registration.opened_products`).
 

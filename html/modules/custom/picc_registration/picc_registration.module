@@ -363,8 +363,22 @@ function picc_registration_commerce_product_presave(EntityInterface $product) {
  * Forces swim_test_slot variations to $0 CAD. The price field is hidden
  * from the admin form so this guarantees every swim test slot has a
  * valid price in the database.
+ *
+ * Rebuilds the title of every translation of an activity session.
+ * auto_entitylabel only rebuilds the language being saved, so editing a
+ * session in English would leave its French title out of date.
  */
 function picc_registration_commerce_product_variation_presave(EntityInterface $variation) {
+  if ($variation->bundle() === 'activity') {
+    foreach (array_keys($variation->getTranslationLanguages()) as $langcode) {
+      $translation = $variation->getTranslation($langcode);
+      $title = _picc_registration_session_title($translation);
+      if ($title !== NULL && $translation->getTitle() !== $title) {
+        $translation->setTitle($title);
+      }
+    }
+    return;
+  }
   if ($variation->bundle() !== 'swim_test_slot') {
     return;
   }
@@ -1201,6 +1215,9 @@ function picc_registration_auto_entitylabel_label_alter(&$label, $entity): void 
  *   The title, or NULL when the session has no program or no dates.
  */
 function _picc_registration_session_title($variation): ?string {
+  if (!$variation->hasField('field_date_range') || !$variation->hasField('field_desc')) {
+    return NULL;
+  }
   $langcode = $variation->language()->getId();
   $product = $variation->getProduct();
   $range = $variation->get('field_date_range');
@@ -1212,15 +1229,17 @@ function _picc_registration_session_title($variation): ?string {
   }
   $formatter = \Drupal::service('date.formatter');
   $day = fn(string $date, string $format) => $formatter->format(strtotime($date . ' 12:00:00 UTC'), 'custom', $format, 'UTC', $langcode);
+  // French writes the first of the month as "1er".
+  $fr_day = fn(string $date, string $format) => preg_replace('/^1 /', '1er ', $day($date, $format));
   $start = $range->value;
   $end = $range->end_value;
   $same_year = substr($start, 0, 4) === substr($end, 0, 4);
   if ($start === $end) {
     // A 1-day session.
-    $dates = $langcode === 'fr' ? 'le ' . $day($start, 'j F Y') : $day($start, 'F j, Y');
+    $dates = $langcode === 'fr' ? 'le ' . $fr_day($start, 'j F Y') : $day($start, 'F j, Y');
   }
   elseif ($langcode === 'fr') {
-    $dates = 'du ' . $day($start, $same_year ? 'j F' : 'j F Y') . ' au ' . $day($end, 'j F Y');
+    $dates = 'du ' . $fr_day($start, $same_year ? 'j F' : 'j F Y') . ' au ' . $fr_day($end, 'j F Y');
   }
   else {
     // Sessions that run into the next year need both years.

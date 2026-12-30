@@ -56,10 +56,39 @@ class SessionTitleTest extends CommerceKernelTestBase {
 
     // The site gets month names from its French translations.
     $locale = $this->container->get('locale.storage');
-    foreach (['June' => 'juin', 'August' => 'août', 'September' => 'septembre'] as $en => $fr) {
+    foreach (['June' => 'juin', 'August' => 'août', 'September' => 'septembre', 'July' => 'juillet'] as $en => $fr) {
       $source = $locale->createString(['source' => $en, 'context' => 'Long month name'])->save();
       $locale->createTranslation(['lid' => $source->lid, 'language' => 'fr', 'translation' => $fr])->save();
     }
+  }
+
+  /**
+   * Saving a session in 1 language rebuilds the title in every language.
+   */
+  public function testSaveRebuildsEveryLanguage(): void {
+    $variation = ProductVariation::create([
+      'type' => 'activity',
+      'sku' => 'sprint-u14',
+      'title' => 'x',
+      'price' => new Price('1845', 'CAD'),
+      'field_desc' => 'U14',
+      'field_date_range' => ['value' => '2027-06-28', 'end_value' => '2027-08-20'],
+    ]);
+    $variation->save();
+    $product = Product::create(['type' => 'activity', 'title' => 'Summer sprint', 'stores' => [$this->store], 'variations' => [$variation]]);
+    $product->save();
+    $product->addTranslation('fr', ['title' => 'Sprint d’été'])->save();
+    $variation = $this->reloadEntity($variation);
+    $variation->addTranslation('fr', ['title' => 'x', 'field_desc' => 'U14'])->save();
+
+    // Change the dates on the English side and save only that.
+    $variation = $this->reloadEntity($variation);
+    $variation->set('field_date_range', ['value' => '2027-07-05', 'end_value' => '2027-08-20']);
+    $variation->save();
+
+    $variation = $this->reloadEntity($variation);
+    $this->assertSame('Summer sprint U14, July 5 to August 20, 2027', $variation->getTitle());
+    $this->assertSame('Sprint d’été U14, du 5 juillet au 20 août 2027', $variation->getTranslation('fr')->getTitle());
   }
 
   /**
@@ -95,6 +124,13 @@ class SessionTitleTest extends CommerceKernelTestBase {
     $french->set('field_date_range', ['value' => '2027-06-28', 'end_value' => '2027-06-28']);
     $this->assertSame('Summer sprint U12, June 28, 2027', _picc_registration_session_title($variation));
     $this->assertSame('Sprint d’été U12, le 28 juin 2027', _picc_registration_session_title($french));
+    // French writes the first of the month as "1er".
+    $french->set('field_date_range', ['value' => '2027-06-01', 'end_value' => '2027-08-01']);
+    $this->assertSame('Sprint d’été U12, du 1er juin au 1er août 2027', _picc_registration_session_title($french));
+    $french->set('field_date_range', ['value' => '2027-06-01', 'end_value' => '2027-06-01']);
+    $this->assertSame('Sprint d’été U12, le 1er juin 2027', _picc_registration_session_title($french));
+    $french->set('field_date_range', ['value' => '2027-06-10', 'end_value' => '2027-06-11']);
+    $this->assertSame('Sprint d’été U12, du 10 juin au 11 juin 2027', _picc_registration_session_title($french));
     $variation->set('field_date_range', ['value' => '2027-06-28', 'end_value' => '2027-08-20']);
 
     // No description: no stray space before the comma.
