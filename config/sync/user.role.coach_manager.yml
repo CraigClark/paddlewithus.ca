@@ -7,6 +7,7 @@ dependencies:
   module:
     - block_content
     - field_permissions
+    - picc_notices
     - rabbit_hole
     - role_delegation
     - system
@@ -24,4 +25,5 @@ permissions:
   - 'assign coach role'
   - 'edit any evening_program_status block content'
   - 'rabbit hole bypass user'
+  - 'send program notices'
   - 'view the administration theme'
