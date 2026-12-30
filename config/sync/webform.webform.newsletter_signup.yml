@@ -19,10 +19,12 @@ elements: |-
     '#type': email
     '#title': Email
     '#required': true
+    '#autocomplete': email
   first_name:
     '#type': textfield
     '#title': 'First name'
     '#required': true
+    '#autocomplete': given-name
   preferred_language:
     '#type': radios
     '#title': 'Language preference'
