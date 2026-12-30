@@ -92,6 +92,19 @@ class SessionTitleTest extends CommerceKernelTestBase {
   }
 
   /**
+   * Date ranges for session titles and program cards, per language.
+   */
+  public function testDateRange(): void {
+    $this->assertSame('June 28 to August 20, 2027', _picc_registration_date_range('2027-06-28', '2027-08-20', 'en'));
+    $this->assertSame('du 28 juin au 20 août 2027', _picc_registration_date_range('2027-06-28', '2027-08-20', 'fr'));
+    $this->assertSame('November 2, 2026 to April 24, 2027', _picc_registration_date_range('2026-11-02', '2027-04-24', 'en'));
+    $this->assertSame('June 21 to 25, 2027', _picc_registration_date_range('2027-06-21', '2027-06-25', 'en'));
+    $this->assertSame('du 1er au 4 juin 2027', _picc_registration_date_range('2027-06-01', '2027-06-04', 'fr'));
+    $this->assertSame('le 1er juin 2027', _picc_registration_date_range('2027-06-01', '2027-06-01', 'fr'));
+    $this->assertSame('June 28, 2027', _picc_registration_date_range('2027-06-28', '2027-06-28', 'en'));
+  }
+
+  /**
    * Titles name the program, the description and the dates, per language.
    */
   public function testTitles(): void {
@@ -130,12 +143,20 @@ class SessionTitleTest extends CommerceKernelTestBase {
     $french->set('field_date_range', ['value' => '2027-06-01', 'end_value' => '2027-06-01']);
     $this->assertSame('Sprint d’été U12, le 1er juin 2027', _picc_registration_session_title($french));
     $french->set('field_date_range', ['value' => '2027-06-10', 'end_value' => '2027-06-11']);
-    $this->assertSame('Sprint d’été U12, du 10 juin au 11 juin 2027', _picc_registration_session_title($french));
+    $this->assertSame('Sprint d’été U12, du 10 au 11 juin 2027', _picc_registration_session_title($french));
+    // A session inside 1 month names the month once.
+    $french->set('field_date_range', ['value' => '2027-06-01', 'end_value' => '2027-06-04']);
+    $this->assertSame('Sprint d’été U12, du 1er au 4 juin 2027', _picc_registration_session_title($french));
+    $variation->set('field_date_range', ['value' => '2027-06-21', 'end_value' => '2027-06-25']);
+    $this->assertSame('Summer sprint U12, June 21 to 25, 2027', _picc_registration_session_title($variation));
     $variation->set('field_date_range', ['value' => '2027-06-28', 'end_value' => '2027-08-20']);
 
     // No description: no stray space before the comma.
     $variation->set('field_desc', NULL);
     $this->assertSame('Summer sprint, June 28 to August 20, 2027', _picc_registration_session_title($variation));
+
+    // An English-only session can be named in French on a French page.
+    $this->assertSame('Sprint d’été, du 28 juin au 20 août 2027', _picc_registration_session_title($variation, 'fr'));
 
     // No dates: leave the title to the pattern.
     $variation->set('field_date_range', NULL);

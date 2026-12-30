@@ -1211,14 +1211,22 @@ function picc_registration_auto_entitylabel_label_alter(&$label, $entity): void 
 /**
  * The title of an activity session: program, description and dates.
  *
+ * @param \Drupal\commerce_product\Entity\ProductVariationInterface $variation
+ *   The session.
+ * @param string|null $langcode
+ *   The language to write the title in. Defaults to the session's own.
+ *
  * @return string|null
  *   The title, or NULL when the session has no program or no dates.
  */
-function _picc_registration_session_title($variation): ?string {
+function _picc_registration_session_title($variation, ?string $langcode = NULL): ?string {
   if (!$variation->hasField('field_date_range') || !$variation->hasField('field_desc')) {
     return NULL;
   }
-  $langcode = $variation->language()->getId();
+  // A session with no French version can still be named in French on a
+  // French page: the program title and dates are translated, the
+  // description stays in English.
+  $langcode ??= $variation->language()->getId();
   $product = $variation->getProduct();
   $range = $variation->get('field_date_range');
   if (!$product || $range->isEmpty() || !$range->value || !$range->end_value) {
@@ -1227,16 +1235,49 @@ function _picc_registration_session_title($variation): ?string {
   if ($product->hasTranslation($langcode)) {
     $product = $product->getTranslation($langcode);
   }
+  $dates = _picc_registration_date_range($range->value, $range->end_value, $langcode);
+  $name = trim($product->label() . ' ' . trim((string) $variation->get('field_desc')->value));
+  return $name . ', ' . $dates;
+}
+
+/**
+ * Writes a date range in English or French.
+ *
+ * - English: "June 21 to 25, 2027", "June 28 to July 2, 2027",
+ *   "November 2, 2026 to April 24, 2027", "July 5, 2027" for 1 day.
+ * - French: "du 21 au 25 juin 2027", "du 28 juin au 2 juillet 2027",
+ *   "du 2 novembre 2026 au 24 avril 2027", "le 5 juillet 2027" for 1 day.
+ *   The first of the month is "1er".
+ *
+ * Session titles and the program cards use it.
+ *
+ * @param string $start
+ *   The first day, Y-m-d.
+ * @param string $end
+ *   The last day, Y-m-d.
+ * @param string $langcode
+ *   en or fr. Month names come from the site's translations.
+ *
+ * @return string
+ *   The range.
+ */
+function _picc_registration_date_range(string $start, string $end, string $langcode): string {
   $formatter = \Drupal::service('date.formatter');
   $day = fn(string $date, string $format) => $formatter->format(strtotime($date . ' 12:00:00 UTC'), 'custom', $format, 'UTC', $langcode);
   // French writes the first of the month as "1er".
   $fr_day = fn(string $date, string $format) => preg_replace('/^1 /', '1er ', $day($date, $format));
-  $start = $range->value;
-  $end = $range->end_value;
   $same_year = substr($start, 0, 4) === substr($end, 0, 4);
+  $same_month = substr($start, 0, 7) === substr($end, 0, 7);
   if ($start === $end) {
-    // A 1-day session.
+    // 1 day.
     $dates = $langcode === 'fr' ? 'le ' . $fr_day($start, 'j F Y') : $day($start, 'F j, Y');
+  }
+  elseif ($same_month) {
+    // "June 21 to 25, 2027" and "du 21 au 25 juin 2027".
+    $first = $day($start, 'j');
+    $dates = $langcode === 'fr'
+      ? 'du ' . ($first === '1' ? '1er' : $first) . ' au ' . $day($end, 'j F Y')
+      : $day($start, 'F j') . ' to ' . $day($end, 'j, Y');
   }
   elseif ($langcode === 'fr') {
     $dates = 'du ' . $fr_day($start, $same_year ? 'j F' : 'j F Y') . ' au ' . $fr_day($end, 'j F Y');
@@ -1245,6 +1286,5 @@ function _picc_registration_session_title($variation): ?string {
     // Sessions that run into the next year need both years.
     $dates = $day($start, $same_year ? 'F j' : 'F j, Y') . ' to ' . $day($end, 'F j, Y');
   }
-  $name = trim($product->label() . ' ' . trim((string) $variation->get('field_desc')->value));
-  return $name . ', ' . $dates;
+  return $dates;
 }
