@@ -1,0 +1,41 @@
+<?php
+
+/**
+ * @file
+ * Records every entity write, for ContentDeployTest.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+
+/**
+ * Returns the writes recorded so far, or clears them.
+ */
+function picc_ext_deploy_test_writes(bool $reset = FALSE): array {
+  $writes = &drupal_static(__FUNCTION__, []);
+  if ($reset) {
+    $writes = [];
+  }
+  return $writes;
+}
+
+/**
+ * Records 1 write.
+ */
+function _picc_ext_deploy_test_record(string $op, EntityInterface $entity): void {
+  $writes = &drupal_static('picc_ext_deploy_test_writes', []);
+  $writes[] = $op . ' ' . $entity->getEntityTypeId();
+}
+
+/**
+ * Implements hook_entity_presave().
+ */
+function picc_ext_deploy_test_entity_presave(EntityInterface $entity): void {
+  _picc_ext_deploy_test_record('save', $entity);
+}
+
+/**
+ * Implements hook_entity_predelete().
+ */
+function picc_ext_deploy_test_entity_predelete(EntityInterface $entity): void {
+  _picc_ext_deploy_test_record('delete', $entity);
+}

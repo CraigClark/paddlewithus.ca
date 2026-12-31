@@ -7,6 +7,9 @@ scripts/drupal/
 content/
 .htaccess
 
+# Content deploy exports (refresh H16): unpublished pages, never commit.
+/deploy-exports/
+
 # Private files (ignore everything under it)
 files-private/**
 

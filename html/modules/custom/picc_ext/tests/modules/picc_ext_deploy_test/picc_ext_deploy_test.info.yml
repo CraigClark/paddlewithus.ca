@@ -1,0 +1,5 @@
+name: PICC content deploy test
+type: module
+description: Records every entity write, for the content import tests.
+package: Testing
+core_version_requirement: ^10 || ^11

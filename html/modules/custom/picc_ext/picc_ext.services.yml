@@ -29,3 +29,12 @@ services:
   picc_ext.markup_migrator:
     class: Drupal\picc_ext\Markup\MarkupMigrator
     arguments: ["@entity_type.manager", "@entity_field.manager"]
+  picc_ext.content_codec:
+    class: Drupal\picc_ext\ContentDeploy\FieldCodec
+    arguments: ["@entity_type.manager"]
+  picc_ext.content_exporter:
+    class: Drupal\picc_ext\ContentDeploy\ContentExporter
+    arguments: ["@entity_type.manager", "@picc_ext.content_codec", "@file_system", "%app.root%"]
+  picc_ext.content_importer:
+    class: Drupal\picc_ext\ContentDeploy\ContentImporter
+    arguments: ["@entity_type.manager", "@picc_ext.content_codec", "@database", "@state", "@datetime.time", "@account_switcher", "@?trash.manager"]
