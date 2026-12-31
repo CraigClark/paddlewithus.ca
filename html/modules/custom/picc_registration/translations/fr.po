@@ -292,7 +292,7 @@ msgid "Almost full"
 msgstr "Presque complet"
 
 msgid "Session full"
-msgstr "Séance complète"
+msgstr "Session complète"
 
 # Participant status icons (medical / coach notes)
 msgid "Medical concerns"
@@ -625,3 +625,530 @@ msgstr "L'adresse où les gens écrivent au club, définie dans les paramètres 
 
 msgid "Questions? Contact"
 msgstr "Des questions? Contactez"
+
+# 2027 refresh: theme (program cards, program pages, home page, menus)
+msgid "1 session"
+msgid_plural "@count sessions"
+msgstr[0] "1 session"
+msgstr[1] "@count sessions"
+
+msgid "Please <a href=\":contact\">contact us</a> for more information."
+msgstr "Pour en savoir plus, <a href=\":contact\">écrivez-nous</a>."
+
+msgid "Please contact us for more information."
+msgstr "Pour en savoir plus, écrivez-nous."
+
+msgctxt "Program page"
+msgid "Sessions"
+msgstr "Sessions"
+
+msgctxt "Coaching language"
+msgid "English and French"
+msgstr "En anglais et en français"
+
+msgctxt "Coaching language"
+msgid "French"
+msgstr "En français"
+
+msgctxt "Coaching language"
+msgid "English"
+msgstr "En anglais"
+
+msgctxt "Coaching language"
+msgid "Mostly English"
+msgstr "Surtout en anglais"
+
+msgid "@start to @end"
+msgstr "@start au @end"
+
+msgid "Ages @from and up"
+msgstr "@from ans et plus"
+
+msgid "Ages @from to @to"
+msgstr "@from à @to ans"
+
+msgid "All ages"
+msgstr "Tous les âges"
+
+msgid "Open menu"
+msgstr "Ouvrir le menu"
+
+msgid "Close menu"
+msgstr "Fermer le menu"
+
+msgid "On this page"
+msgstr "Sur cette page"
+
+msgid "795 Tweddle Road<br>Orléans, ON K4A 3P4"
+msgstr "795, chemin Tweddle<br>Orléans (Ontario) K4A 3P4"
+
+msgid "What's happening at the club"
+msgstr "Quoi de neuf au club"
+
+msgid "Find a camp or program"
+msgstr "Trouver un camp ou un programme"
+
+msgid "From @price"
+msgstr "À partir de @price"
+
+msgid "Full for now"
+msgstr "Complet pour l’instant"
+
+msgid "Some places are in carts that haven't been checked out yet. Check back tomorrow."
+msgstr "Certaines places sont dans des paniers qui ne sont pas encore payés. Revenez demain."
+
+msgid "Family discount for this session: @discounts"
+msgstr "Rabais familial pour cette session : @discounts"
+
+msgid "No family discount for this session."
+msgstr "Aucun rabais familial pour cette session."
+
+msgid "The sale price replaces the family discount."
+msgstr "Le prix réduit remplace le rabais familial."
+
+msgid "Log in to pick a session and register."
+msgstr "Connectez-vous pour choisir une session et vous inscrire."
+
+msgid "Log in to register"
+msgstr "Connectez-vous pour vous inscrire"
+
+msgid "New here?"
+msgstr "Première visite?"
+
+msgid "No sessions are open right now"
+msgstr "Aucune session n’est ouverte pour le moment"
+
+msgid "No sessions open right now."
+msgstr "Aucune session ouverte pour le moment."
+
+msgid "Registration opens @date"
+msgstr "Ouverture des inscriptions le @date"
+
+msgid "Opens @date"
+msgstr "Ouverture le @date"
+
+msgid "You can pick a session and register starting @date."
+msgstr "Vous pourrez choisir une session et vous inscrire à partir du @date."
+
+msgid "Get an email when registration opens"
+msgstr "Recevez un courriel à l’ouverture des inscriptions"
+
+msgid "Get an email when new sessions are posted."
+msgstr "Recevez un courriel quand de nouvelles sessions sont publiées."
+
+msgid "Swim test times"
+msgstr "Heures des tests de natation"
+
+msgid "We'll post swim test times after camp registration opens."
+msgstr "Nous publierons les heures des tests de natation après l’ouverture des inscriptions aux camps."
+
+msgid "Get an email when they're posted."
+msgstr "Recevez un courriel quand elles seront publiées."
+
+msgid "See program details"
+msgstr "Voir les détails du programme"
+
+msgid "See sessions and prices"
+msgstr "Voir les sessions et les prix"
+
+msgid "See sessions and register"
+msgstr "Voir les sessions et s’inscrire"
+
+msgid "See when registration opens"
+msgstr "Voir la date d’ouverture des inscriptions"
+
+msgid "Primary contact: authorized for pickup"
+msgstr "Contact 1 : autorisé pour la cueillette"
+
+msgid "Secondary contact: authorized for pickup"
+msgstr "Contact 2 : autorisé pour la cueillette"
+
+msgid "Third contact: authorized for pickup"
+msgstr "Contact 3 : autorisé pour la cueillette"
+
+# 2027 refresh: heading links, banner checks and the editor (picc_ext)
+msgid "Give each Heading 2 an id from its text"
+msgstr "Donner à chaque titre 2 un identifiant tiré de son texte"
+
+msgid "Each Heading 2 gets an id from its text, so you can link to it with # and the heading, for example #our-camps."
+msgstr "Chaque titre 2 reçoit un identifiant tiré de son texte. Vous pouvez donc faire un lien vers lui avec # et le titre, par exemple #nos-camps."
+
+msgid "To link to a heading on this page, type # and the heading in lowercase with hyphens, without accents or punctuation, for example #our-camps for \"Our camps\". Use the heading in this page's language. If someone renames or removes the heading, the page won't save until this link matches."
+msgstr "Pour faire un lien vers un titre de cette page, tapez # et le titre en minuscules avec des traits d’union, sans accents ni ponctuation, par exemple #nos-camps pour « Nos camps ». Utilisez le titre dans la langue de cette page. Si quelqu’un renomme ou supprime le titre, la page ne s’enregistrera pas tant que ce lien ne correspondra pas."
+
+msgctxt "Validation"
+msgid "Banner button heading link"
+msgstr "Lien d’un bouton de bannière vers un titre"
+
+msgid "The \"@button\" links to %link, but no Heading 2 on this page has that link now. If you renamed or removed that heading, change the button link to match."
+msgstr "Le bouton « @button » mène à %link, mais aucun titre 2 de cette page n’a ce lien maintenant. Si vous avez renommé ou supprimé ce titre, changez le lien du bouton pour qu’il corresponde."
+
+msgid "Banner needs an image"
+msgstr "La bannière a besoin d’une image"
+
+msgid "Add a primary image to show a banner, or turn off \"Show a banner at the top of the page\"."
+msgstr "Ajoutez une image principale pour afficher une bannière, ou désactivez « Afficher une bannière en haut de la page »."
+
+msgid "Start typing a page or program name, then pick it from the list."
+msgstr "Commencez à taper le nom d’une page ou d’un programme, puis choisissez-le dans la liste."
+
+msgid "Start typing a page or program name, then pick it from the list. Now links to: %title."
+msgstr "Commencez à taper le nom d’une page ou d’un programme, puis choisissez-le dans la liste. Lien actuel : %title."
+
+msgid "Insert"
+msgstr "Insérer"
+
+msgid "Insert cards or block"
+msgstr "Insérer des cartes ou un bloc"
+
+msgid "Pick which programs to show as cards. To change them later, select the cards and click this button again."
+msgstr "Choisissez les programmes à afficher en cartes. Pour les changer plus tard, sélectionnez les cartes et cliquez de nouveau sur ce bouton."
+
+msgid "Program cards"
+msgstr "Cartes de programmes"
+
+msgid "All programs, grouped by type"
+msgstr "Tous les programmes, regroupés par type"
+
+msgid "Summer camps"
+msgstr "Camps d’été"
+
+msgid "Programs for adults"
+msgstr "Programmes pour adultes"
+
+msgid "Sprint programs (not adult sprint)"
+msgstr "Programmes de sprint (sauf le sprint adulte)"
+
+msgid "Programs with a sale price"
+msgstr "Programmes à prix réduit"
+
+# 2027 refresh: account messages (picc_ext)
+msgid "We'll send your password link and registration emails here."
+msgstr "Nous enverrons ici le lien pour votre mot de passe et vos courriels d’inscription."
+
+msgid "Check your email for a link to set your password. Then come back to finish registering."
+msgstr "Un lien pour créer votre mot de passe vous a été envoyé par courriel. Revenez ensuite pour terminer votre inscription."
+
+msgid "Your password is set. You can now finish registering."
+msgstr "Votre mot de passe est créé. Vous pouvez maintenant terminer votre inscription."
+
+msgid "Your account is ready. You can now explore programs and register yourself or others."
+msgstr "Votre compte est prêt. Vous pouvez maintenant explorer les programmes et vous inscrire ou inscrire d’autres personnes."
+
+# 2027 refresh: registration forms and cart messages (picc_registration)
+msgid "You’re registering for @program"
+msgstr "Inscription à @program"
+
+msgid "You’re booking a swim test"
+msgstr "Réservation d’un test de natation"
+
+msgid "<strong>Session:</strong> @session"
+msgstr "<strong>Session :</strong> @session"
+
+msgid "<strong>Price:</strong> @price per person"
+msgstr "<strong>Prix :</strong> @price par personne"
+
+msgid "Choose a different session"
+msgstr "Choisir une autre session"
+
+msgid "Back to @program"
+msgstr "Retour à @program"
+
+msgid "We couldn’t find that session. Go back to the program page and choose a session."
+msgstr "Nous n’avons pas trouvé cette session. Retournez à la page du programme et choisissez une session."
+
+msgid "This session is full. Go back and choose another session."
+msgstr "Cette session est complète. Revenez en arrière et choisissez une autre session."
+
+msgid "This swim test time is full. Go back and choose another time."
+msgstr "Cette heure de test de natation est complète. Revenez en arrière et choisissez une autre heure."
+
+msgid "Added to your cart. Your registration isn’t confirmed until you check out. Check out within 24 hours to keep your spot."
+msgstr "Ajouté à votre panier. Votre inscription n’est confirmée qu’une fois le paiement fait. Payez dans les 24 heures pour garder votre place."
+
+msgid "Your cart holds the last place in this session. <a href=\":cart\">Check out</a> to keep it."
+msgstr "Votre panier contient la dernière place de cette session. <a href=\":cart\">Passez la commande</a> pour la garder."
+
+msgid "Registration for this program opens on @date."
+msgstr "Les inscriptions à ce programme ouvrent le @date."
+
+msgid "Swim test booking opens on @date."
+msgstr "Les réservations de tests de natation ouvrent le @date."
+
+msgid "Added @count participant(s) to your cart."
+msgstr "@count participant(s) ajouté(s) à votre panier."
+
+msgid "All selected participants are already in your cart."
+msgstr "Tous les participants choisis sont déjà dans votre panier."
+
+msgid "Already in cart: @names"
+msgstr "Déjà dans le panier : @names"
+
+msgid "Sorry, only @available spot(s) remain for this session. You selected @requested participants."
+msgstr "Désolé, il ne reste que @available place(s) dans cette session. Vous avez sélectionné @requested participants."
+
+msgid "Sorry, this session is at capacity. Please try a different session."
+msgstr "Désolé, cette session est complète. Veuillez choisir une autre session."
+
+msgid "This session has already ended on @date. Please select a different session."
+msgstr "Cette session a pris fin le @date. Veuillez choisir une autre session."
+
+msgid "This session has already ended. Please select a different session."
+msgstr "Cette session est terminée. Veuillez choisir une autre session."
+
+msgid "The following participants already meet swim requirements and were skipped: @names"
+msgstr "Ces participants satisfont déjà aux exigences de natation et n’ont pas été ajoutés : @names"
+
+msgid "The following participants were already registered for this session (skipped): @names"
+msgstr "Ces participants étaient déjà inscrits à cette session (non ajoutés) : @names"
+
+msgid "Order items (formatted with participants)"
+msgstr "Articles de la commande (avec les participants)"
+
+msgid "Lists order items with participant names, one per line."
+msgstr "Liste les articles de la commande avec le nom des participants, un par ligne."
+
+msgid "Display order (empty last)"
+msgstr "Ordre d’affichage (vides à la fin)"
+
+msgid "The program display order. Programs with no number sort last."
+msgstr "L’ordre d’affichage des programmes. Les programmes sans numéro viennent à la fin."
+
+msgid "Weight (empty last)"
+msgstr "Poids (vides à la fin)"
+
+msgid "The term weight. Rows with no term sort last."
+msgstr "Le poids du terme. Les rangées sans terme viennent à la fin."
+
+# Site notices (picc_notices): staff screens and welcome emails
+msgid "Welcome email"
+msgstr "Courriel de bienvenue"
+
+msgid "Welcome email: @program"
+msgstr "Courriel de bienvenue : @program"
+
+msgid "Each program can send families a welcome email before their session starts. It goes out the set number of days before. Anyone who registers later gets it within a few hours, until the session starts. A family gets it once per session."
+msgstr "Chaque programme peut envoyer aux familles un courriel de bienvenue avant le début de leur session. Il part le nombre de jours choisi avant le début. Les personnes qui s’inscrivent plus tard le reçoivent en quelques heures, jusqu’au début de la session. Une famille le reçoit une fois par session."
+
+msgid "Now: @days days before. Families who register now get it within a few hours."
+msgstr "Actuellement : @days jours avant. Les familles qui s’inscrivent maintenant le reçoivent en quelques heures."
+
+msgid "@days days before, around @date"
+msgstr "@days jours avant, vers le @date"
+
+msgid "Next session starts"
+msgstr "Début de la prochaine session"
+
+msgid "Goes out"
+msgstr "Envoi"
+
+msgid "No program has a session coming up."
+msgstr "Aucun programme n’a de session à venir."
+
+msgid "Place, schedule and what to bring come from the program page, so you don't have to type them twice."
+msgstr "Le lieu, l’horaire et ce qu’il faut apporter viennent de la page du programme. Vous n’avez donc pas à les taper deux fois."
+
+msgid "Placeholders you can use"
+msgstr "Codes à insérer"
+
+msgid "Edit the English text"
+msgstr "Modifier le texte anglais"
+
+msgid "Edit the French text"
+msgstr "Modifier le texte français"
+
+msgid "You are editing the English text."
+msgstr "Vous modifiez le texte anglais."
+
+msgid "You are editing the French text. Families who chose French get it. If it's empty, they get the English."
+msgstr "Vous modifiez le texte français. Les familles qui ont choisi le français le reçoivent. S’il est vide, elles reçoivent l’anglais."
+
+msgid "Save and send me a test"
+msgstr "Enregistrer et m’envoyer un test"
+
+msgid "Saved. The welcome email for @program is on."
+msgstr "Enregistré. Le courriel de bienvenue de @program est activé."
+
+msgid "Saved. The welcome email for @program is off, so nothing goes to families."
+msgstr "Enregistré. Le courriel de bienvenue de @program est désactivé. Rien ne part aux familles."
+
+msgid "This is a test. It goes only to you, @mail, with made-up names. Nothing goes to families."
+msgstr "Ceci est un test. Il va seulement à vous, @mail, avec des noms inventés. Rien ne va aux familles."
+
+msgid "Test sent"
+msgstr "Test envoyé"
+
+msgid "Test to the writer only"
+msgstr "Test à l’auteur seulement"
+
+msgid "Messages go to the families in the sessions you pick. They go out slowly, about 40 an hour, so they never block registration emails. For anything urgent or same-day (a cancellation, heat or smoke), use the emergency list in Brevo instead."
+msgstr "Les messages vont aux familles des sessions que vous choisissez. Ils partent lentement, environ 40 par heure, pour ne jamais bloquer les courriels d’inscription. Pour une urgence ou un message le jour même (une annulation, la chaleur ou la fumée), utilisez plutôt la liste d’urgence dans Brevo."
+
+msgid "Never add a promotion, such as \"Register for camp\" or \"Buy a gift card\". These messages also go to families who unsubscribed from the newsletter."
+msgstr "N’ajoutez jamais de promotion, comme « Inscrivez-vous au camp » ou « Achetez une carte-cadeau ». Ces messages vont aussi aux familles désabonnées de l’infolettre."
+
+msgid "Sessions on @date"
+msgstr "Sessions du @date"
+
+msgid "Sessions from @from to @to"
+msgstr "Sessions du @from au @to"
+
+msgid "Enter the first day."
+msgstr "Entrez le premier jour."
+
+msgid "No sessions match. Pick other sessions or days."
+msgstr "Aucune session ne correspond. Choisissez d’autres sessions ou d’autres jours."
+
+msgid "No families"
+msgstr "Aucune famille"
+
+msgid "That's more than an hour. If families need this today, use the emergency list in Brevo instead."
+msgstr "C’est plus d’une heure. Si les familles en ont besoin aujourd’hui, utilisez plutôt la liste d’urgence dans Brevo."
+
+msgid "Sending is paused right now. Your message will wait until it starts again."
+msgstr "L’envoi est suspendu pour le moment. Votre message attendra la reprise."
+
+msgid "No messages yet."
+msgstr "Aucun message pour l’instant."
+
+msgid "Back to messages"
+msgstr "Retour aux messages"
+
+msgid "(no subject)"
+msgstr "(sans objet)"
+
+msgid "Written by @name on @date"
+msgstr "Rédigé par @name le @date"
+
+msgid "Status: @status"
+msgstr "État : @status"
+
+msgid "Sent to"
+msgstr "Envoyé à"
+
+msgid "Sent to: @who"
+msgstr "Envoyé à : @who"
+
+msgid "waiting"
+msgstr "en attente"
+
+msgid "sending"
+msgstr "envoi en cours"
+
+msgid "stopped"
+msgstr "arrêté"
+
+msgid "failed"
+msgstr "échec"
+
+msgid "skipped (no longer registered)"
+msgstr "ignoré (n’est plus inscrit)"
+
+msgid "Stop the message"
+msgstr "Arrêter le message"
+
+msgid "Stop \"@subject\"?"
+msgstr "Arrêter « @subject »?"
+
+msgid "@waiting emails haven't gone out yet. They won't be sent. The @sent that already went out can't be taken back."
+msgstr "@waiting courriels ne sont pas encore partis. Ils ne seront pas envoyés. Les @sent courriels déjà partis ne peuvent pas être repris."
+
+msgid "Stop the emails that haven't gone out"
+msgstr "Arrêter les courriels qui ne sont pas partis"
+
+msgid "Pause notices"
+msgstr "Suspendre les avis"
+
+msgid "Nothing goes out until you untick this. Use it on registration day, so receipts and waivers have the whole hourly limit. Waiting emails stay in the queue."
+msgstr "Rien ne part tant que cette case est cochée. Utilisez-la le jour des inscriptions, pour laisser toute la limite horaire aux reçus et aux décharges. Les courriels en attente restent dans la file."
+
+msgid "Most emails the whole site sends in an hour"
+msgstr "Nombre maximal de courriels envoyés par le site en une heure"
+
+msgid "Notices wait when the site has sent this many emails of any kind in the last hour. The host drops mail over 100 an hour without telling anyone, so keep this well under 100."
+msgstr "Les avis attendent quand le site a envoyé ce nombre de courriels, de tout type, dans la dernière heure. L’hébergeur rejette sans avertir les courriels au-delà de 100 par heure. Gardez donc ce nombre bien en dessous de 100."
+
+msgid "Most notices in an hour"
+msgstr "Nombre maximal d’avis en une heure"
+
+msgid "Most notices each time the sender runs"
+msgstr "Nombre maximal d’avis à chaque envoi"
+
+msgid "The sender runs every 15 minutes, so 10 spreads 40 an hour evenly."
+msgstr "L’envoi se fait toutes les 15 minutes. Avec 10, on répartit donc 40 avis par heure de façon égale."
+
+msgid "Days before the start, for a new welcome email"
+msgstr "Jours avant le début, pour un nouveau courriel de bienvenue"
+
+msgid "Days to keep messages and send records"
+msgstr "Jours de conservation des messages et des registres d’envoi"
+
+msgid "In the last hour the site sent @all emails, @notice of them notices. @pending notices are waiting."
+msgstr "Dans la dernière heure, le site a envoyé @all courriels, dont @notice avis. @pending avis sont en attente."
+
+msgid "Sending is paused. @count emails are waiting."
+msgstr "L’envoi est suspendu. @count courriels sont en attente."
+
+msgid "No emails are waiting."
+msgstr "Aucun courriel en attente."
+
+msgid "@count emails are waiting. They should all be out in about @time."
+msgstr "@count courriels sont en attente. Ils devraient tous être partis dans environ @time."
+
+msgid "The last of them should go out in about @time."
+msgstr "Le dernier devrait partir dans environ @time."
+
+# Mailing list webform handler (picc_brevo): staff settings
+msgid "Newsletter"
+msgstr "Infolettre"
+
+msgid "Lists"
+msgstr "Listes"
+
+msgid "Email element"
+msgstr "Élément de l’adresse courriel"
+
+msgid "First name element"
+msgstr "Élément du prénom"
+
+msgid "Last name element"
+msgstr "Élément du nom de famille"
+
+msgid "Language element"
+msgstr "Élément de la langue"
+
+msgid "Values must be en or fr. With no element, the language the form was filled in is used."
+msgstr "Les valeurs doivent être en ou fr. Sans élément, on utilise la langue dans laquelle le formulaire a été rempli."
+
+msgid "Consent element"
+msgstr "Élément du consentement"
+
+msgid "A checkbox. The person goes to Brevo only if it is ticked. Its label is saved in Brevo as proof of consent."
+msgstr "Une case à cocher. La personne va dans Brevo seulement si la case est cochée. Son libellé est enregistré dans Brevo comme preuve de consentement."
+
+msgid "Consent source"
+msgstr "Source du consentement"
+
+msgid "Saved in Brevo, such as newsletter_form or volunteer_form."
+msgstr "Enregistrée dans Brevo, par exemple newsletter_form ou volunteer_form."
+
+msgid "Interests element"
+msgstr "Élément des intérêts"
+
+msgid "Interests always added"
+msgstr "Intérêts toujours ajoutés"
+
+msgid "Comma-separated, such as volunteering."
+msgstr "Séparés par des virgules, par exemple volunteering."
+
+msgid "Delete the submission once Brevo has it"
+msgstr "Supprimer la soumission une fois que Brevo l’a reçue"
+
+msgid "Deletes the submission once Brevo has it."
+msgstr "Supprime la soumission une fois que Brevo l’a reçue."
+
+msgid "Keeps the submission."
+msgstr "Garde la soumission."
+
+msgid "Source: @source. Lists: @lists. @delete"
+msgstr "Source : @source. Listes : @lists. @delete"

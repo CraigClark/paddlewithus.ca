@@ -333,3 +333,66 @@ function picc_registration_update_10028() {
   _picc_registration_import_translations();
   return 'Re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-import module translations: adds the 2027 refresh strings.
+ */
+function picc_registration_update_10029() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}
+
+/**
+ * Hand-made French rows the 2027 refresh resets, with the value they had.
+ *
+ * Someone changed these in the locale UI (customized), so fr.po can't
+ * overwrite them. Each is reset only while it still has this exact value.
+ */
+function _picc_registration_stale_customized(): array {
+  return [
+    'Status' => 'État',
+    'Register for this session' => 'S’inscrire à cette séance',
+    'Log in or create account to register' => 'Ouvrez une session ou créez un compte pour vous inscrire',
+    'Gift cards' => 'Gift cards',
+    'Gift card' => 'Gift card',
+  ];
+}
+
+/**
+ * Marks customized French rows as not customized, if unchanged.
+ *
+ * @param array $expected
+ *   The English source => the French it must still have.
+ *
+ * @return string[]
+ *   The sources reset.
+ */
+function _picc_registration_reset_customized(array $expected): array {
+  if (!\Drupal::moduleHandler()->moduleExists('locale')) {
+    return [];
+  }
+  $storage = \Drupal::service('locale.storage');
+  $reset = [];
+  foreach ($expected as $source => $value) {
+    foreach ($storage->getTranslations(['language' => 'fr', 'source' => $source, 'context' => '', 'customized' => LOCALE_CUSTOMIZED]) as $translation) {
+      if ($translation->translation === $value) {
+        $translation->setCustomized(FALSE)->save();
+        $reset[] = $source;
+      }
+      else {
+        // A different hand fix: keep it.
+        \Drupal::logger('picc_registration')->notice('Kept the hand-made French for "@source": it has changed since the refresh.', ['@source' => $source]);
+      }
+    }
+  }
+  return $reset;
+}
+
+/**
+ * Lets fr.po replace 5 old hand-made French rows, then re-imports.
+ */
+function picc_registration_update_10030() {
+  $reset = _picc_registration_reset_customized(_picc_registration_stale_customized());
+  _picc_registration_import_translations();
+  return 'Reset ' . count($reset) . ' hand-made French rows and re-imported translations from picc_registration/translations/*.po.';
+}

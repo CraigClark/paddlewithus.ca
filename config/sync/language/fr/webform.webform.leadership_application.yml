@@ -1,0 +1,28 @@
+title: 'Demande au programme de leadership'
+description: 'Demande pour le programme de leadership des jeunes de 14 à 16 ans.'
+elements: |
+  intro:
+    '#text': '<p>Les jeunes de 14 à 16 ans peuvent demander à faire du bénévolat comme leaders. Parlez-nous un peu de vous et dites-nous pourquoi vous aimeriez vous joindre au programme.</p>'
+  name:
+    '#title': 'Votre nom'
+  email:
+    '#title': 'Votre courriel'
+  phone:
+    '#title': 'Numéro de téléphone (facultatif)'
+  parent_email:
+    '#title': 'Courriel d’un parent ou tuteur (facultatif)'
+    '#description': 'Nous mettrons volontiers un parent en copie de nos courriels.'
+  about:
+    '#title': 'Pourquoi aimeriez-vous vous joindre au programme de leadership?'
+  volunteer_hours:
+    '#title': 'Si ma demande est acceptée, je m’engage à faire au moins 15 heures de bénévolat.'
+    '#required_error': 'Veuillez confirmer que vous pouvez vous engager à faire 15 heures de bénévolat.'
+  actions:
+    '#submit__label': 'Envoyer ma demande'
+settings:
+  confirmation_message: '<p>Merci de votre demande. Nous l’avons bien reçue et nous vous contacterons.</p>'
+handlers:
+  email_confirmation:
+    settings:
+      subject: 'Nous avons reçu votre demande au programme de leadership'
+      body: '<p>Merci d’avoir fait une demande au programme de leadership du Club de Canoë-Kayak de l’Île Petrie. Nous l’avons bien reçue et nous vous contacterons.</p>'

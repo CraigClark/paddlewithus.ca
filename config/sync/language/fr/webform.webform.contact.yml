@@ -6,11 +6,22 @@ handlers:
     label: 'Email confirmation'
     settings:
       from_name: _default
-      subject: '[webform_submission:values:subject:raw]'
-      body: '[webform_submission:values:message:value]'
+      subject: 'Nous avons reçu votre message'
+      body: '<p>Merci d’avoir écrit au Club de Canoë-Kayak de l’Île Petrie. Nous avons bien reçu votre message et nous répondrons à cette adresse.</p>'
   email_notification:
     label: 'Email notification'
     settings:
       from_name: '[webform_submission:values:name:raw]'
       subject: '[webform_submission:values:subject:raw]'
       body: '[webform_submission:values:message:value]'
+elements: |
+  name:
+    '#title': 'Votre nom'
+  email:
+    '#title': 'Votre courriel'
+  subject:
+    '#title': Objet
+  message:
+    '#title': Message
+  actions:
+    '#submit__label': 'Envoyer le message'

@@ -1,0 +1,35 @@
+label: 'Décharges des soirées d’essai'
+description: 'Décharges signées des soirées d’essai, pour les entraîneurs au quai.'
+display:
+  default:
+    display_title: 'Par défaut'
+    display_options:
+      title: 'Décharges des soirées d’essai'
+      fields:
+        created:
+          label: 'Signée le'
+        signer_name:
+          label: 'Signée par'
+        signer_paddling:
+          label: 'Pagaie aussi'
+        kids_summary:
+          label: 'Enfants (âge)'
+        emergency_name:
+          label: 'Contact d’urgence'
+        emergency_phone:
+          label: 'Téléphone d’urgence'
+      exposed_form:
+        options:
+          submit_button: Afficher
+      empty:
+        area_text_custom:
+          content: 'Aucune décharge signée pour ce choix.'
+      filters:
+        signer_name:
+          expose:
+            label: Nom
+  page_1:
+    display_title: Page
+    display_options:
+      menu:
+        title: 'Décharges des soirées d’essai'

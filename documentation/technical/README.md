@@ -31,6 +31,7 @@ For developers who maintain or extend the site.
 
 - [Home page](home-page.md): which blocks and view make up the home page, the order, the styles and how to change each part
 - [Content patterns](content-patterns.md): the `picc-*` HTML that content uses in Full HTML for heroes, cards, bands, FAQs and other layouts, and the review marks to remove before go-live
+- [French translations](translations.md): where interface French lives (fr.po and config translations), adding a string, contexts, wording rules
 - [Content deploy](content-deploy.md): the export and import commands that carry the refresh content to prod by UUID
 - [daisyui_ext README](../../html/themes/custom/daisyui_ext/README.md): building the theme CSS, DaisyUI themes, and the theme's kernel tests
 

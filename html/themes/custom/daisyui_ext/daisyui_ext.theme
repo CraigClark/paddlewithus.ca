@@ -732,6 +732,11 @@ function daisyui_ext_preprocess_page(array &$variables): void {
 }
 
 /**
+ * The UUID of the "Contact us" page (node 162 on the local site).
+ */
+const DAISYUI_EXT_CONTACT_UUID = 'd3ce1d5c-47c5-4530-bab0-ec29f0e8e27f';
+
+/**
  * Implements hook_preprocess_HOOK() for commerce_product.
  *
  * The activity product template switches on logged_in (log-in box or
@@ -755,6 +760,17 @@ function daisyui_ext_preprocess_commerce_product(array &$variables): void {
     $variables['signup_url'] = Url::fromRoute('entity.node.canonical', ['node' => $signup_nid], [
       'query' => $is_camp ? ['interests' => ['camps']] : [],
     ]);
+    // "Contact us", by UUID: it's node 162 locally, but the content deploy
+    // gives it the next id on prod. Its URL has each language's prefix and
+    // alias. Missing, the template says the sentence without a link, until
+    // a node is saved.
+    $contact = \Drupal::service('entity.repository')->loadEntityByUuid('node', DAISYUI_EXT_CONTACT_UUID);
+    if ($contact) {
+      $variables['contact_url'] = $contact->toUrl();
+    }
+    else {
+      $variables['#cache']['tags'][] = 'node_list';
+    }
 
     // How many sessions the full page lists. The view takes the product from
     // the route, as it does where the template prints it. The list tag clears

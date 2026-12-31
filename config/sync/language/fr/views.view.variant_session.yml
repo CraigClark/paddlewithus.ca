@@ -1,10 +1,10 @@
-label: "Séance d'activité"
+label: "Session d'activité"
 description: 'Liste des options disponibles | Durée, places disponibles et prix'
 display:
   default:
     display_title: 'Par défaut'
     display_options:
-      title: Séances
+      title: Sessions
       fields:
         title:
           separator: ', '

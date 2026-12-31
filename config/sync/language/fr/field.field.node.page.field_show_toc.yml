@@ -1,0 +1,5 @@
+label: 'Afficher la liste « Sur cette page »'
+description: 'Liste les titres 2 de la page, avec un lien vers chacun. Elle s’affiche à côté du texte sur les grands écrans et au-dessus sur les téléphones. Renommer un titre change son lien. Vérifiez donc les boutons qui y mènent.'
+settings:
+  on_label: Activé
+  off_label: Désactivé

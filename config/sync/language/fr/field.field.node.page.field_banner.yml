@@ -1,0 +1,5 @@
+label: 'Afficher une bannière en haut de la page'
+description: 'Le titre, une phrase et jusqu’à 2 boutons par-dessus l’image principale.'
+settings:
+  on_label: Activé
+  off_label: Désactivé

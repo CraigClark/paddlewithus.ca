@@ -19,7 +19,7 @@
 3. Run database updates: `drush updb -y`.
    - `picc_registration_update_10001` backfills `field_swim_status = none` on existing participant profiles.
    - `picc_registration_update_10003` forces swim_test_slot variations to $0 CAD.
-   - The other hooks, up to `10028` today, are mostly French translation re-imports. See `picc_registration.install` for the full list.
+   - The other hooks, up to `10030` today, are mostly French translation re-imports. See `picc_registration.install` for the full list.
 
 4. Rebuild cache: `drush cr`.
 
@@ -50,12 +50,7 @@ Run it after:
 
 ## Adding new `t()` strings
 
-When a PHP file gets a new translatable string:
-
-1. Add `msgid` / `msgstr` to `html/modules/custom/picc_registration/translations/fr.po`.
-2. Bump the update hook: add `picc_registration_update_1000N()` (next unused number) calling `_picc_registration_import_translations()`.
-3. Run `drush updb -y` locally, commit the change.
-4. On deploy, `drush updb -y` re-imports the .po.
+Follow [French translations](translations.md). On deploy, `drush updb -y` re-imports the .po.
 
 ## Creating the first swim test product
 

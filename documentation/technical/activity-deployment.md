@@ -100,11 +100,7 @@ The handlers and module use `$this->t()` and `t()` for visible text. French tran
 - `html/modules/custom/picc_registration/translations/fr.po`: custom module strings
 - `config/sync/language/fr/`: config translations (webforms, views, emails)
 
-After adding new `t()` calls:
-
-1. Add them to `fr.po`.
-2. Bump the update hook (see `picc_registration.install`).
-3. Run `drush updb -y`.
+To add a string, follow [French translations](translations.md).
 
 For config translations (webform labels, email subjects and bodies), edit the `fr` yml file and run `drush cim`.
 

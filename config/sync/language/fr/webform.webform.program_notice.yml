@@ -1,0 +1,45 @@
+title: 'Message aux familles'
+description: 'Les personnes qui envoient des avis s’en servent pour écrire aux familles des sessions choisies. L’envoi, la limite horaire et l’historique sont dans le module picc_notices. Les soumissions sont l’historique des messages et sont supprimées après 2 ans.'
+elements: |
+  casl:
+    '#markup': '<div class="alert alert-warning">Ce message va à chaque famille des sessions que vous choisissez, même aux familles désabonnées de l’infolettre. Limitez-vous à l’information sur le programme. N’ajoutez jamais de promotion, comme « Inscrivez-vous au camp » ou « Achetez une carte-cadeau ». Pour une urgence ou un message le jour même, comme une annulation, la chaleur ou la fumée, utilisez la liste d’urgence dans Brevo. Les messages envoyés d’ici partent lentement, environ 40 par heure.</div>'
+  audience:
+    '#title': 'Qui le reçoit'
+    '#options':
+      sessions: 'Les familles des sessions que je choisis'
+      dates: 'Les familles de toutes les sessions qui ont lieu certains jours'
+  sessions:
+    '#title': Sessions
+    '#description': 'Les sessions terminées depuis plus de 30 jours ne sont pas dans la liste.'
+  date_from:
+    '#title': Du
+  date_to:
+    '#title': Au
+    '#description': 'Laissez vide pour une seule journée. Toutes les sessions de pagaie qui ont lieu un de ces jours sont incluses, ainsi que les tests de natation de ces jours.'
+  english:
+    '#title': Anglais
+    subject_en:
+      '#title': Objet
+    body_en:
+      '#title': Message
+  french:
+    '#title': 'Français (facultatif)'
+    '#description': 'Les familles qui ont choisi le français dans leur compte reçoivent ce texte. Si vous le laissez vide, elles reçoivent l’anglais.'
+    subject_fr:
+      '#title': Objet
+    body_fr:
+      '#title': Message
+  placeholders:
+    '#title': 'Codes à insérer'
+    placeholder_list:
+      '#markup': '<ul><li>{children} : le prénom des enfants de la famille dans ces sessions</li><li>{program}, {session} : le nom du programme et de la session</li><li>{start_date}, {end_date} : le premier et le dernier jour de la session</li><li>{location}, {schedule}, {what_to_bring} : tirés de la page du programme</li><li>{contact_email} : le courriel de contact du club</li></ul><p>Le programme, la session, les dates et le lieu viennent de la première session de la famille dans ce message.</p>'
+  test_only:
+    '#title': 'M’envoyer seulement un test. Rien ne va aux familles.'
+  actions:
+    '#submit__label': Envoyer
+    '#preview_next__label': 'Voir qui le reçoit'
+    '#preview_prev__label': 'Retour au message'
+settings:
+  preview_label: 'Voir qui le reçoit'
+  preview_title: 'Vérifiez votre message'
+  preview_message: 'Vérifiez les familles et le texte. Rien n’est encore parti.'

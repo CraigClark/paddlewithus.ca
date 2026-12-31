@@ -137,7 +137,7 @@ To protect the audit trail, users without `delete gift cards` also can't update 
 - `src/Plugin/Validation/Constraint/SellableGiftcardTypeConstraint.php` and its validator
 - `templates/picc-giftcard-card.html.twig`
 - `images/logo.png`, `images/holly.png` (converted from SVG with `rsvg-convert`, since dompdf's SVG support is weak)
-- French strings: `picc_registration/translations/fr.po` (section "Gift cards"), imported by the `picc_registration` translation update hooks (`_picc_registration_import_translations()`, latest `picc_registration_update_10028()`)
+- French strings: `picc_registration/translations/fr.po` (section "Gift cards"), imported by the `picc_registration` translation update hooks (`_picc_registration_import_translations()`, latest `picc_registration_update_10030()`, see [French translations](translations.md))
 
 ## Gotchas
 

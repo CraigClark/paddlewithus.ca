@@ -1,0 +1,24 @@
+title: 'Commentaires sur le site Web'
+description: 'Signaler un problème avec le site Web. Va à l’adresse de soutien du club.'
+elements: |
+  intro:
+    '#text': '<p>Vous avez trouvé une erreur sur le site Web, ou quelque chose qui ne fonctionne pas? Dites-nous ce qui s’est passé et sur quelle page.</p>'
+  name:
+    '#title': 'Votre nom'
+  email:
+    '#title': 'Votre courriel'
+  subject:
+    '#title': Objet
+  page_url:
+    '#title': 'Adresse de la page (si vous la connaissez)'
+  message:
+    '#title': 'Que s’est-il passé?'
+  actions:
+    '#submit__label': 'Envoyer mes commentaires'
+settings:
+  confirmation_message: '<p>Merci. Nous avons bien reçu vos commentaires.</p>'
+handlers:
+  email_confirmation:
+    settings:
+      subject: 'Nous avons reçu vos commentaires sur le site Web'
+      body: '<p>Merci d’avoir signalé au Club de Canoë-Kayak de l’Île Petrie un problème avec notre site Web. Nous avons bien reçu votre message.</p>'

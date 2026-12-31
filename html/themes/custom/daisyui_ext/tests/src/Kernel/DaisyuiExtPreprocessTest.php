@@ -14,6 +14,8 @@ use Drupal\Core\Template\Attribute;
 use Drupal\Core\Url;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\node\Entity\Node;
+use Drupal\node\Entity\NodeType;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -56,7 +58,7 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['system', 'user', 'views', 'twig_tweak'];
+  protected static $modules = ['system', 'user', 'views', 'twig_tweak', 'node'];
 
   /**
    * {@inheritdoc}
@@ -64,6 +66,10 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
     require_once $this->root . '/themes/custom/daisyui_ext/daisyui_ext.theme';
+    $this->installEntitySchema('user');
+    $this->installEntitySchema('node');
+    $this->installSchema('node', ['node_access']);
+    NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
   }
 
   /**
@@ -162,9 +168,14 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
   }
 
   /**
-   * The sign-up link goes to node 156, with Camps ticked only for camps.
+   * The sign-up link goes to node 156, with Camps ticked only for camps, and
+   * the contact link to "Contact us", found by UUID.
    */
   public function testPreprocessCommerceProductSignupUrl(): void {
+    // "Contact us" is found by UUID, whatever its id on this site.
+    $contact = Node::create(['nid' => 5, 'type' => 'page', 'title' => 'Contact us', 'uuid' => DAISYUI_EXT_CONTACT_UUID]);
+    $contact->save();
+
     // Summer camp activity: Camps is ticked.
     $variables = ['elements' => ['#commerce_product' => $this->mockProduct('activity', 107), '#view_mode' => 'full']];
     daisyui_ext_preprocess_commerce_product($variables);
@@ -173,6 +184,8 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
     $this->assertSame('entity.node.canonical', $url->getRouteName());
     $this->assertSame(['node' => 156], $url->getRouteParameters());
     $this->assertSame(['interests' => ['camps']], $url->getOption('query'));
+    $this->assertEquals(['node' => 5], $variables['contact_url']->getRouteParameters());
+    $this->assertNotContains('node_list', $variables['#cache']['tags']);
     // No variant_session view in this test: no sessions. The page clears
     // when sessions are added.
     $this->assertSame(0, $variables['session_count']);
@@ -198,6 +211,13 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
     $this->assertSame([], $url->getOption('query'));
     // Not the full page (no view mode given): the view doesn't run.
     $this->assertArrayNotHasKey('session_count', $variables);
+
+    // No "Contact us" on this site yet: no link, until a node is saved.
+    $contact->delete();
+    $variables = ['elements' => ['#commerce_product' => $this->mockProduct('activity', 108)]];
+    daisyui_ext_preprocess_commerce_product($variables);
+    $this->assertArrayNotHasKey('contact_url', $variables);
+    $this->assertContains('node_list', $variables['#cache']['tags']);
 
     // Not an activity: no link variable, the cache context is still added.
     $variables = ['elements' => ['#commerce_product' => $this->mockProduct('default', 107)]];
@@ -355,6 +375,7 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
       'product' => [],
       'logged_in' => FALSE,
       'signup_url' => Url::fromUri('base:stay-loop', ['query' => ['interests' => ['camps']]]),
+      'contact_url' => Url::fromUri('base:contact-us'),
     ];
 
     $html = $template->render($base + ['registration_opens' => 'January 11, 2027']);
@@ -378,6 +399,11 @@ class DaisyuiExtPreprocessTest extends KernelTestBase {
     $this->assertMatchesRegularExpression('#<a href="[^"]*stay-loop\?interests[^"]*">Get an email when new sessions are posted\.</a>#', $html);
     $this->assertStringContainsString('<a href="/contact-us">contact us</a>', $html);
     $this->assertStringNotContainsString('Full or finished', $html);
+
+    // No "Contact us" page: the sentence, with no link.
+    $html = $template->render(['contact_url' => NULL] + $base + ['registration_opens' => NULL]);
+    $this->assertStringContainsString('<p>Please contact us for more information.</p>', $html);
+    $this->assertStringNotContainsString('href=""', $html);
   }
 
   /**

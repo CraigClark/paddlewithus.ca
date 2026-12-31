@@ -73,11 +73,11 @@
            register button goes (registration_opens in
            daisyui_ext_preprocess_views_view_fields()). #}
         {% if activity_registration > 0 %}
-          <h3 class="picc-product__aside-subtitle">{{ 'Sessions'|t }}</h3>
+          <h3 class="picc-product__aside-subtitle">{{ 'Sessions'|t({}, {'context': 'Program page'}) }}</h3>
           {{ drupal_view('variant_session', 'block_session') }}
         {% endif %}
       {% elseif activity_registration > 0 %}
-        <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Sessions'|t }}</h2>
+        <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'Sessions'|t({}, {'context': 'Program page'}) }}</h2>
 
         {% if not logged_in %}
           <div class="picc-signin">
@@ -92,7 +92,11 @@
         <div class="picc-product__closed">
           <h2 id="picc-sessions-heading" class="picc-product__aside-title">{{ 'No sessions are open right now'|t }}</h2>
           <p><a href="{{ signup_href }}">{{ 'Get an email when new sessions are posted.'|t }}</a></p>
-          <p>{% trans %}Please <a href="/contact-us">contact us</a> for more information.{% endtrans %}</p>
+          {% if contact_url %}
+            <p>{{ 'Please <a href=":contact">contact us</a> for more information.'|t({':contact': contact_url.toString()}) }}</p>
+          {% else %}
+            <p>{{ 'Please contact us for more information.'|t }}</p>
+          {% endif %}
         </div>
       {% endif %}
 

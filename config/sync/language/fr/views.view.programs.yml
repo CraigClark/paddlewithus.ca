@@ -28,6 +28,15 @@ display:
           bef:
             general:
               secondary_label: 'Options avancées'
+            filter:
+              field_audience_value_selective:
+                advanced:
+                  rewrite:
+                    filter_rewrite_values: '- Any -|Tous'
+              field_acivity_type_target_id_selective:
+                advanced:
+                  rewrite:
+                    filter_rewrite_values: '- Any -|Tous'
       empty:
         area:
           content:
@@ -40,9 +49,50 @@ display:
         field_acivity_type_target_id_selective:
           expose:
             label: 'Type de programme'
+        field_age_range:
+          expose:
+            label: 'Âge du pagayeur'
   block_card:
     display_title: 'BL: activités'
   page_1:
     display_options:
       menu:
         title: Programmes
+  block_adults:
+    display_title: 'BL: cartes des programmes pour adultes'
+    display_options:
+      display_description: 'Cartes des programmes pour adultes, pour la page des programmes pour adultes.'
+      exposed_form:
+        options:
+          submit_button: Appliquer
+          reset_button_label: Réinitialiser
+          exposed_sorts_label: 'Trier par'
+          sort_asc_label: Croissant
+          sort_desc_label: Décroissant
+  block_camps:
+    display_title: 'BL: cartes des camps d’été'
+    display_options:
+      display_description: 'Cartes des camps d’été, pour la page des camps d’été.'
+      exposed_form:
+        options:
+          submit_button: Appliquer
+          reset_button_label: Réinitialiser
+          exposed_sorts_label: 'Trier par'
+          sort_asc_label: Croissant
+          sort_desc_label: Décroissant
+  block_sprint:
+    display_title: 'BL: cartes des programmes de sprint'
+    display_options:
+      display_description: 'Cartes des programmes de sprint (sauf le sprint adulte), pour la page de l’équipe de sprint.'
+      exposed_form:
+        options:
+          submit_button: Appliquer
+          reset_button_label: Réinitialiser
+          exposed_sorts_label: 'Trier par'
+          sort_asc_label: Croissant
+          sort_desc_label: Décroissant
+  block_sale:
+    display_title: 'BL: en solde'
+    display_options:
+      title: 'En solde maintenant'
+      display_description: 'Montre seulement les programmes qui ont une session en solde. Placez-le dans une histoire pour annoncer le solde.'

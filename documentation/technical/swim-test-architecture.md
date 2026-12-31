@@ -175,14 +175,10 @@ The parent's email, `swim_test_receipt`, has the subject "Your swim test is book
 
 Two layers:
 
-- **t() strings in PHP** — `html/modules/custom/picc_registration/translations/fr.po`. Imported by `_picc_registration_import_translations()` on install and by incremented `picc_registration_update_1000N()` functions when strings change.
-- **Config strings (view labels, filter labels, allowed-value labels, menu titles, etc.)** — `config/sync/language/fr/*.yml` overlays. These are part of config sync; `drush cim` applies them.
+- **t() strings in PHP**: `html/modules/custom/picc_registration/translations/fr.po`. Imported by `_picc_registration_import_translations()` on install and by a new `picc_registration_update_100NN()` each time strings change.
+- **Config strings (view labels, filter labels, allowed-value labels, menu titles, etc.)**: `config/sync/language/fr/*.yml` overlays. These are part of config sync; `drush cim` applies them.
 
-To add new translations:
-1. Add `msgid` / `msgstr` pairs to `fr.po` for any new t() string.
-2. For new config strings, edit the relevant `language/fr/<config-id>.yml` overlay (e.g. `views.view.swim_test_roster.yml`).
-3. Add a new `picc_registration_update_1000N()` function calling `_picc_registration_import_translations()`.
-4. `drush cim -y && drush updb -y`.
+To add a translation, follow [French translations](translations.md).
 
 ## Key files
 

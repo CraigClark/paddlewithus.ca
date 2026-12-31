@@ -32,13 +32,14 @@
 
 {% set image = view.style_plugin.getField(i, 'field_primary_image') %}
 {% set badge = view.style_plugin.getField(i, 'picc_sale_badge') %}
-{# Short coaching language labels for the card tag. #}
+{# Short coaching language labels for the card tag. The context keeps them
+   apart from the language switcher's EN and FR. #}
 {% set lang_key = product.field_coach_lang.value %}
 {% set lang = {
-  'bilingual': 'English and French'|t,
-  'fr': 'French'|t,
-  'en': 'English'|t,
-  'en_primary_bi': 'Mostly English'|t,
+  'bilingual': 'English and French'|t({}, {'context': 'Coaching language'}),
+  'fr': 'French'|t({}, {'context': 'Coaching language'}),
+  'en': 'English'|t({}, {'context': 'Coaching language'}),
+  'en_primary_bi': 'Mostly English'|t({}, {'context': 'Coaching language'}),
 }[lang_key]|default('') %}
 {% set summary = view.style_plugin.getField(i, 'body') %}
 
