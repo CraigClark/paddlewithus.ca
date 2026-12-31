@@ -6,13 +6,13 @@ The content session keeps the manifest (the list of entities and fields to carry
 
 ## What's done so far
 
-Review sets 1 and 2 of 3 are built:
+All 3 review sets are built:
 
 1. Nodes, blocks and products, with translations, the conflict check, the owner and the type guard. Done.
 2. Media, files and focal point crops. Done.
-3. Menu links, path aliases and redirects. Not done. The `path` field is skipped for now.
+3. Menu links, path aliases and redirects. Built, in review.
 
-Don't run the import with `--apply` on any site until set 3 is in. Saving a page without its `path` lets pathauto make a new alias, and redirect can then add redirects from the old one.
+Don't run the import with `--apply` on any site until set 3 is committed and a dry run on dev is clean.
 
 ## Manifest
 
@@ -22,7 +22,10 @@ The manifest is YAML:
   - `node`, `block_content` and `commerce_product`: the label and status in every translation, plus the bundle's fields.
   - `node_status_only`: the label and status of each translation, and no fields.
   - `media`: the media that changed locally. Every other media the content uses is added on its own, so it doesn't have to be listed. Media have revisions, so every carried media gets the conflict check, the added ones too. A media nobody listed whose alt text or name was edited on prod after the copy stops the run, like any conflict.
-  - `menu_link_content` and `redirect`: skipped until set 3.
+  - `menu_link_content`: menu links, with the fields in `fields.menu_link_content`, for example `[title, link, parent, weight, enabled, menu_name]`.
+  - `redirect`: redirects. They have no field list: the export always carries the source, query, language, status code, enabled and target.
+  - `replaced_aliases`: old aliases that prod still has and the local site doesn't, for example a French alias content changed. Each entry has the alias's `uuid`, the local `path` (`/node/137`), the `alias` and the `langcode`. The import deletes them on prod, so they don't shadow a redirect from the old alias.
+- `path` in a bundle's field list carries its aliases (below). Pathauto must be off for every entity that carries `path`: untick "Generate automatic URL alias" and save, in every translation.
 - `fields` needs a list for each media bundle the content uses, for example `media.image: [name, field_media_image]` and `media.remote_video: [name, field_media_oembed_video]`. The export stops on a media bundle with no list.
 - `created_by_script: true` on an entry: a script made it on the target, so the import skips its conflict check (products 36 to 38).
 
@@ -41,6 +44,10 @@ For each entity in the manifest it writes:
 - a record for each file those media use: UUID, uri, name, type, size and sha256. Only `public://` files.
 - a record for each crop on those files (the focal point): UUID, type, file UUID, x, y, width, height and its revision history
 - a report line with the file count and total size, for example "34 files, 57.92 MB."
+- aliases, for each entity with `path` in its field list: every live alias of its path in each language, oldest first, as `{uuid, alias}`. The newest is the one the page shows. A language-neutral alias stops the export. The record also gets `pathauto`, the entity's pathauto state.
+- redirects: UUID, source path and query, language, status code, enabled, and the target as a link
+- replaced aliases: each entry with the UUID of the entity its path belongs to locally
+- a menu link's parent, when it's another content link (`menu_link_content:UUID`), is added to the references
 - `required`: every entity the content points at that isn't in the export: body links and embeds with `data-entity-uuid`, block embeds (`block_content:UUID` in the body), reference fields, and `entity:` links and `internal:/node/N`, `/product/N`, `/media/N` and `/block/N` links
 
 References are written as UUIDs (`FieldCodec`). A link like `entity:node/159` becomes `entity:node/{id}` plus the target's UUID. A webform reference stays a machine name.
@@ -55,7 +62,10 @@ drush picc-ext:content-import --file=/path/content.json --owner=NAME --apply
 ```
 
 Without `--apply` it only lists what it would do. Give `--owner` on the dry run too: it says whether the account exists, even when something is refused, so you find a typo early. It plans everything first, and it saves nothing when any of these is true:
-- the export names a type it never writes (anything but file, crop, media, node, block_content and commerce_product)
+- the export names a type it never writes (anything but file, crop, media, node, block_content, commerce_product, menu_link_content and redirect)
+- a new remote video (media `remote_video` that isn't on the target). Its oEmbed thumbnail would be fetched inside the transaction, and a rollback wouldn't remove the file. Add it on the target by hand first. Existing ones are fine.
+- an entity's `pathauto` isn't 0 ("pathauto makes its alias locally")
+- an alias problem, a redirect problem or a menu link problem (below)
 - a product isn't on the target ("Run the product scripts first"). It never creates a product.
 - an entity is in the target's Trash
 - a referenced UUID is neither in the export nor on the target. One in the target's Trash counts as missing.
@@ -76,7 +86,49 @@ Values are compared first, so an unchanged entity is skipped, and a second run s
 
 With `--apply` it first writes each new file's bytes to its uri (never over an existing file) and checks the sha256 again. Bytes already at the uri with the right sha256, left by a run that stopped part way, are reused. Then it saves everything in 1 database transaction, in the order files, crops, media, then the rest. If anything fails before the commit, it deletes exactly the files this run wrote, never reused ones. New files are permanent and belong to `--owner`. A new crop is set on its file's id on the target, and new media belong to `--owner`. Links to entities created in the same run are set in a 2nd pass, in the same transaction and on the same revision. Each entity gets 1 new revision with the log "Refresh content deploy", and the revision user is `--owner`. New pages and new translations belong to `--owner`. Blocks have no owner, so a new block gets the account only as its revision user. Updates keep their owner. The owner's name is never written to the report, the log or the export.
 
-It never saves, deletes or changes anything outside its allow-list. It never writes: orders, order items, variations, stock, profiles and users. Saving a product makes Commerce load its variations, but nothing saves them.
+It never saves, deletes or changes anything outside its allow-list. It never writes: orders, order items, variations, stock, profiles and users. Saving a product makes Commerce load its variations, but nothing saves them. The only deletes are:
+- the replaced aliases the export lists. Trash is on for aliases on prod, so these go to the Trash. A person can restore them for 30 days, until the Trash purges them.
+- redirects the redirect module deletes when the run adds or changes an alias: it removes any redirect from the new alias, in that language, for good. The dry run lists each one ("Delete redirect /x (fr) -> … : the new alias replaces it").
+
+### Aliases
+
+Aliases are written as path_alias entities by UUID, never through the entity's `path` field. Setting the path field would rewrite whichever alias row the page shows, which on prod can be the old row. Every entity that carries `path` is saved with pathauto off, so pathauto never makes its own alias. A new entity always gets pathauto off. An existing one gets it turned off when its state on the target isn't 0 ("turn pathauto off"). If that's the only change, the save makes no new revision.
+
+For each language, the import pairs each alias on the target with one in the export, by UUID and then by text:
+- a pair with the same text is unchanged
+- a pair with other text is updated ("update alias /old to /new (fr)")
+- an export alias with no pair is created with the export's UUID
+- a replaced alias is deleted ("delete alias /regates-2026 (fr) for /node/137, replaced by /regates-et-resultats")
+- a product the scripts made on the target (`created_by_script`) has 1 alias the export doesn't know. That row takes the export's alias ("update alias UUID from /x to /y (script-made product)").
+
+It refuses:
+- an alias on the target that isn't in the export or `replaced_aliases`. Old aliases that still work on both sides are kept.
+- 2 or more unknown aliases on a script-made product, in 1 language
+- a language-neutral alias on the path
+- a run where the newest alias on the target wouldn't be the export's newest, since that's the one the page shows
+- an alias that another path already has in that language
+- an alias UUID that's in the target's Trash, or that's another alias on the target
+- a replaced alias whose UUID is on the target with other text. A replaced alias that's already gone is fine.
+
+Each alias change also goes through the redirect module (auto redirect is on): a changed alias makes a redirect from the old one, unless an enabled one is already there (in that language or language-neutral), and a new alias deletes redirects from itself. The dry run lists both. The report ends "N alias writes." and, with `--apply`, "Saved N entities and M alias writes."
+
+### Redirects
+
+A redirect is found by UUID and updated when its source, query, language, status code, enabled or target differs. Not found by UUID, it's looked up by its source and language:
+- same target and status code: "already here as UUID", nothing to do
+- another target or status code: refused, reconcile by hand
+- the same as a redirect the run's alias changes make: "the alias change makes it", nothing to do
+- a redirect the alias change makes, to another target or with another status code: refused, reconcile by hand
+
+A redirect whose source is still a live alias on the target is refused, since it would never fire. List the alias in `replaced_aliases`. Just before each new redirect is saved, the import checks again by source and language, and a clash fails the run (rollback).
+
+### Menu links
+
+Menu links get the usual conflict check, log and revision user (they have no owner). Parents are saved before children. A link's `menu_name` must be a menu on the target, and a static parent (not a content link) must be a menu link on the target. A content parent must be in the export or on the target, like any reference.
+
+### Order
+
+Files, crops, media, nodes, blocks, products, then menu links and redirects. Each entity's alias writes follow its save. The replaced aliases of entities the export doesn't carry are deleted before the first menu link or redirect.
 
 ## Tests
 
@@ -94,5 +146,16 @@ Kernel `ContentDeployMediaTest` (set 2):
 - rollback: a failure in the transaction leaves no file entity, no bytes, no crop and no media. Bytes left by an earlier run are reused, and kept when a run fails.
 - file refusals: other bytes under the same UUID, a uri that belongs to another file, other bytes at the uri, corrupt or missing bytes in the export folder, and a uri that isn't `public://` or has `..`
 - crops: a crop that changed on the target (the same revision id with another time) is a conflict. A crop still at the copied revision is updated. A 2nd focal point on the same file is refused.
+- a new remote video is refused
+
+Kernel `ContentDeployAliasTest` (set 3), with Trash on for aliases as on the site:
+- the node 137 shape: the old French alias is prod's only row, and a redirect from the new alias goes elsewhere. The dry run lists the alias delete, the alias create, the predicted redirect delete and the new redirect. Without `replaced_aliases` the old row is refused. `--apply` writes only aliases and redirects, hard-deletes only the predicted redirect, the old alias goes to the Trash and no longer resolves, the redirect fires from it, and a rerun says "Nothing to change."
+- the product 8 shape: the old alias is newer than the one that stays. It's deleted and the kept row (same id and UUID) is what the page shows.
+- 2 aliases on both sides is no change, and the older still resolves. A newer alias only on the target is refused.
+- a new page gets only the export's alias, with its UUID, and pathauto stays off though a pattern matches. A record with pathauto on is refused.
+- a script-made product: its 1 alias takes the export's, pathauto is turned off, and the old alias gets a redirect. 2 unknown aliases are refused.
+- a link to a page created in the same run: the 2nd-pass save keeps the alias writes
+- redirects: an update by UUID, "already here" by source, a clash refused, and a redirect from a live alias refused
+- menu links: a parent and child saved in order with the link remapped, and an unknown menu or static parent refused
 
 Kernel `ContentDeployTrashTest`: a page in the target's Trash is refused, not created again. It's its own class because with Trash on, the deletes in `ContentDeployTest` would only be soft deletes.

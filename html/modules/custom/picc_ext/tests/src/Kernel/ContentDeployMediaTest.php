@@ -345,6 +345,24 @@ class ContentDeployMediaTest extends KernelTestBase {
   }
 
   /**
+   * A new remote video is refused: its oEmbed thumbnail would be fetched
+   * inside the transaction, and a rollback wouldn't remove the file.
+   */
+  public function testNewRemoteVideoRefused(): void {
+    $export = $this->export();
+    $this->deleteOnProd();
+    foreach ($export['entities'] as &$record) {
+      if ($record['type'] === 'media') {
+        $record['bundle'] = 'remote_video';
+        $name = "media {$record['uuid']} (" . $record['translations'][$record['langcode']]['label'] . ')';
+      }
+    }
+    unset($record);
+    $this->assertContains("REFUSED: $name: the import doesn't create remote videos. Add it on this site by hand first.", $this->import($export));
+    $this->assertSame(0, $this->entityCount('media'));
+  }
+
+  /**
    * A crop changed on prod is a conflict, a 2nd crop on 1 file is refused.
    */
   public function testCrops(): void {

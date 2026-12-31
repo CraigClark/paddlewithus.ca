@@ -42,4 +42,17 @@ function picc_ext_deploy_test_entity_presave(EntityInterface $entity): void {
  */
 function picc_ext_deploy_test_entity_predelete(EntityInterface $entity): void {
   _picc_ext_deploy_test_record('delete', $entity);
+  $deleted = &drupal_static('picc_ext_deploy_test_deleted', []);
+  $deleted[$entity->getEntityTypeId()][] = $entity->uuid();
+}
+
+/**
+ * Returns the UUIDs deleted so far, by type, or clears them.
+ */
+function picc_ext_deploy_test_deleted(bool $reset = FALSE): array {
+  $deleted = &drupal_static(__FUNCTION__, []);
+  if ($reset) {
+    $deleted = [];
+  }
+  return $deleted;
 }

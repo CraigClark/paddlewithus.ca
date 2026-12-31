@@ -3,16 +3,21 @@
 namespace Drupal\picc_ext\ContentDeploy;
 
 use Drupal\Component\Utility\Unicode;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\RevisionLogInterface;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
+use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
+use Drupal\Core\Menu\MenuLinkManagerInterface;
 use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Session\AccountSwitcherInterface;
 use Drupal\Core\State\StateInterface;
+use Drupal\pathauto\PathautoState;
+use Drupal\redirect\Entity\Redirect;
 
 /**
  * Brings an export from ContentExporter into this site.
@@ -46,13 +51,34 @@ use Drupal\Core\State\StateInterface;
  * the same sha256 (a run that stopped part way) are reused, never deleted.
  * A crop is found by UUID, with the same conflict check as other types. A new
  * crop is refused if its file already has a crop of that type here.
+ *
+ * Aliases (set 3) are written as path_alias entities, by UUID, never through
+ * the path field: the field edits whichever alias is newest here, and on a
+ * site with an old alias left over that's the wrong row. Each entity with
+ * aliases is saved with pathauto off (so pathauto never makes its own), then
+ * its replaced aliases are deleted (a soft delete with Trash), then aliases
+ * are updated, then created with the export's UUID. Refused: an alias here
+ * that isn't in the export or replaced_aliases, an alias another path uses,
+ * and an order where the newest alias here wouldn't be the export's newest.
+ * Those writes make the redirect module delete redirects from each new alias
+ * and add one from each changed alias's old text. The plan predicts and
+ * lists both.
+ *
+ * Menu links save parents first. Redirects are found by UUID, then by their
+ * hash (source and language), and are refused when their source would still
+ * be a live alias here.
  */
 class ContentImporter {
 
   /**
    * The entity types this import may write.
    */
-  const ALLOWED = ['file', 'crop', 'media', 'node', 'block_content', 'commerce_product'];
+  const ALLOWED = ['file', 'crop', 'media', 'node', 'block_content', 'commerce_product', 'menu_link_content', 'redirect'];
+
+  /**
+   * Types it writes only as part of another record: aliases.
+   */
+  const ALSO_WRITES = ['path_alias'];
 
   /**
    * Types it may also look up as reference targets, never write.
@@ -82,6 +108,9 @@ class ContentImporter {
     protected readonly TimeInterface $time,
     protected readonly AccountSwitcherInterface $accountSwitcher,
     protected readonly FileSystemInterface $fileSystem,
+    protected readonly KeyValueFactoryInterface $keyValue,
+    protected readonly MenuLinkManagerInterface $menuLinks,
+    protected readonly ConfigFactoryInterface $configFactory,
     protected readonly ?object $trashManager = NULL,
   ) {}
 
@@ -118,15 +147,19 @@ class ContentImporter {
       return array_merge($lines, array_map(fn($line) => 'REFUSED: ' . $line, $plan['refusals']), ['Nothing saved.']);
     }
     $changes = array_filter($plan['records'], fn($item) => $item['action'] !== 'unchanged');
-    if (!$changes) {
+    $alias_writes = array_sum(array_map(fn($group) => count($group['ops']), $plan['aliases']));
+    if (!$changes && !$alias_writes) {
       return array_merge($lines, ['Nothing to change.']);
     }
     $new_files = array_filter($changes, fn($item) => $item['record']['type'] === 'file');
     if ($new_files) {
       $lines[] = sprintf('%d files to write, %s.', count($new_files), ByteSizeMarkup::create(array_sum(array_map(fn($item) => $item['record']['size'], $new_files))));
     }
+    if ($alias_writes) {
+      $lines[] = $alias_writes . ' alias writes.';
+    }
     if (!$apply) {
-      return array_merge($lines, [count($changes) . ' entities to create or update. Nothing saved: run again with --apply.']);
+      return array_merge($lines, [count(array_filter($changes, fn($item) => $item['action'] !== 'aliases')) . ' entities to create or update. Nothing saved: run again with --apply.']);
     }
     if (!$this->state->get('system.maintenance_mode')) {
       return array_merge($lines, ['REFUSED: put the site in maintenance mode and take a database snapshot first.', 'Nothing saved.']);
@@ -152,12 +185,29 @@ class ContentImporter {
     $transaction = $this->database->startTransaction();
     try {
       $deferred = [];
+      $orphans = TRUE;
       foreach ($changes as $item) {
-        $deferred[] = [$item, match ($item['record']['type']) {
-          'file' => $this->saveFile($item, $uid),
-          'crop' => $this->saveCrop($item, $uid),
+        $type = $item['record']['type'];
+        // Replaced aliases of entities the export doesn't carry: before
+        // menu links and redirects.
+        if ($orphans && in_array($type, ['menu_link_content', 'redirect'], TRUE)) {
+          $this->writeAliases('', $plan['aliases']['']['ops'] ?? []);
+          $orphans = FALSE;
+        }
+        $deferred[] = [$item, match (TRUE) {
+          $type === 'file' => $this->saveFile($item, $uid),
+          $type === 'crop' => $this->saveCrop($item, $uid),
+          $type === 'redirect' => $this->saveRedirect($item),
+          $item['action'] === 'aliases' => [],
           default => $this->save($item, $uid),
         }];
+        $key = "$type:{$item['record']['uuid']}";
+        if (isset($plan['aliases'][$key])) {
+          $this->writeAliases($key, $plan['aliases'][$key]['ops']);
+        }
+      }
+      if ($orphans) {
+        $this->writeAliases('', $plan['aliases']['']['ops'] ?? []);
       }
       // Links and references to entities this run created.
       foreach ($deferred as [$item, $pending]) {
@@ -172,7 +222,7 @@ class ContentImporter {
       return array_merge($lines, ['FAILED, rolled back: ' . $e->getMessage(), 'Nothing saved.']);
     }
     $transaction->commitOrRelease();
-    $lines[] = 'Saved ' . count($changes) . ' entities.';
+    $lines[] = 'Saved ' . count(array_filter($changes, fn($item) => $item['action'] !== 'aliases')) . ' entities' . ($alias_writes ? " and $alias_writes alias writes" : '') . '.';
     return $lines;
   }
 
@@ -180,23 +230,51 @@ class ContentImporter {
    * Works out what each record needs, and every reason to stop.
    */
   protected function plan(array $export, ?int $uid, ?string $folder = NULL): array {
-    $plan = ['records' => [], 'lines' => [], 'refusals' => []];
+    $plan = [
+      'records' => [],
+      'lines' => [],
+      'refusals' => [],
+      // Alias writes by "type:uuid" (or '' for replaced aliases of entities
+      // the export doesn't carry), and what they do to redirects.
+      'aliases' => [],
+      'alias_removed' => [],
+      'alias_added' => [],
+      'auto_redirects' => [],
+      'redirect_deletes' => [],
+    ];
     $in_export = [];
     $files = [];
+    $parents = [];
     foreach ($export['entities'] ?? [] as $record) {
       $in_export[$record['type'] . ':' . $record['uuid']] = TRUE;
       if ($record['type'] === 'file') {
         $files[$record['uuid']] = $record;
       }
+      if ($record['type'] === 'menu_link_content' && preg_match('/^menu_link_content:(.+)$/', (string) ($record['translations'][$record['langcode']]['fields']['parent'][0]['value'] ?? ''), $match)) {
+        $parents[$record['uuid']] = $match[1];
+      }
     }
-    // Files, then crops, then media, then what uses them.
+    $replaced = [];
+    foreach ($export['replaced_aliases'] ?? [] as $entry) {
+      $replaced[implode(':', $entry['entity'])][] = $entry;
+    }
+    // Files, then crops, then media, then what uses them. Menu links: parents
+    // before children.
     $records = $export['entities'] ?? [];
     $order = array_flip(static::ALLOWED);
-    usort($records, fn($a, $b) => ($order[$a['type']] ?? -1) <=> ($order[$b['type']] ?? -1));
+    $depth = function (string $uuid) use ($parents): int {
+      $depth = 0;
+      while (isset($parents[$uuid]) && $depth < 10) {
+        $uuid = $parents[$uuid];
+        $depth++;
+      }
+      return $depth;
+    };
+    usort($records, fn($a, $b) => [$order[$a['type']] ?? -1, $a['type'] === 'menu_link_content' ? $depth($a['uuid']) : 0] <=> [$order[$b['type']] ?? -1, $b['type'] === 'menu_link_content' ? $depth($b['uuid']) : 0]);
 
     foreach ($records as $record) {
       $type = $record['type'];
-      $name = "$type {$record['uuid']} (" . ($record['translations'][$record['langcode'] ?? '']['label'] ?? $record['filename'] ?? $record['bundle'] ?? '') . ')';
+      $name = "$type {$record['uuid']} (" . ($record['translations'][$record['langcode'] ?? '']['label'] ?? $record['filename'] ?? (isset($record['source']) ? '/' . $record['source'] : NULL) ?? $record['bundle'] ?? '') . ')';
       if (!in_array($type, static::ALLOWED, TRUE)) {
         $plan['refusals'][] = "$name: this import never writes $type.";
         continue;
@@ -209,6 +287,14 @@ class ContentImporter {
         $this->planCrop($record, $name, $files, $plan);
         continue;
       }
+      if ($type === 'redirect') {
+        $this->planRedirect($record, $name, $plan);
+        continue;
+      }
+      if ($type === 'menu_link_content' && ($problem = $this->menuProblem($record))) {
+        $plan['refusals'][] = "$name: $problem";
+        continue;
+      }
       $target = $this->find($type, $record['uuid']);
       if ($target === FALSE) {
         $plan['refusals'][] = "$name is in this site's Trash. Restore or purge it by hand first.";
@@ -218,11 +304,25 @@ class ContentImporter {
         $plan['refusals'][] = "$name isn't on this site. Run the product scripts first.";
         continue;
       }
+      if (!$target && $type === 'media' && $record['bundle'] === 'remote_video') {
+        // Its oEmbed thumbnail would be fetched inside the transaction, and
+        // a rollback wouldn't remove the file.
+        $plan['refusals'][] = "$name: the import doesn't create remote videos. Add it on this site by hand first.";
+        continue;
+      }
+      if (($record['pathauto'] ?? 0) !== 0) {
+        $plan['refusals'][] = "$name: pathauto makes its alias locally. Untick \"Generate automatic URL alias\" locally, save, and export again.";
+        continue;
+      }
+      $key = "$type:{$record['uuid']}";
+      $this->planAliases($record, $target ?: NULL, $name, $replaced[$key] ?? [], $plan);
+      unset($replaced[$key]);
+      $pathauto = $this->pathautoOn($record, $target ?: NULL);
       if (!$target) {
         if ($uid !== NULL) {
           array_push($plan['refusals'], ...$this->violations($record, NULL, $uid, $name));
         }
-        $plan['records'][] = ['action' => 'create', 'record' => $record, 'target' => NULL];
+        $plan['records'][] = ['action' => 'create', 'record' => $record, 'target' => NULL, 'pathauto' => $pathauto];
         $plan['lines'][] = "$name: create, in " . implode(', ', array_keys($record['translations'])) . '.';
         continue;
       }
@@ -234,7 +334,13 @@ class ContentImporter {
         continue;
       }
       if (!$diffs) {
-        $plan['records'][] = ['action' => 'unchanged', 'record' => $record, 'target' => $target];
+        if ($pathauto) {
+          $plan['records'][] = ['action' => 'update', 'record' => $record, 'target' => $target, 'pathauto' => TRUE, 'pathauto_only' => TRUE];
+          $plan['lines'][] = "$name: turn pathauto off.";
+        }
+        else {
+          $plan['records'][] = ['action' => isset($plan['aliases'][$key]) ? 'aliases' : 'unchanged', 'record' => $record, 'target' => $target];
+        }
         continue;
       }
       if ($conflict = $this->conflict($record, $target)) {
@@ -244,9 +350,20 @@ class ContentImporter {
       if ($uid !== NULL) {
         array_push($plan['refusals'], ...$this->violations($record, $target, $uid, $name));
       }
-      $plan['records'][] = ['action' => 'update', 'record' => $record, 'target' => $target];
+      $plan['records'][] = ['action' => 'update', 'record' => $record, 'target' => $target, 'pathauto' => $pathauto];
       foreach ($diffs as $field => $diff) {
         $plan['lines'][] = "$name: update $field" . ($type === 'commerce_product' ? ": $diff" : '.');
+      }
+      if ($pathauto) {
+        $plan['lines'][] = "$name: turn pathauto off.";
+      }
+    }
+    // Replaced aliases of entities the export doesn't carry.
+    foreach ($replaced as $key => $entries) {
+      [$type, $uuid] = explode(':', $key, 2);
+      $target = in_array($type, static::ALLOWED, TRUE) ? $this->find($type, $uuid) : NULL;
+      if ($target) {
+        $this->planReplaced($entries, $target, "$type $uuid", '', $plan);
       }
     }
 
@@ -313,8 +430,12 @@ class ContentImporter {
    */
   protected function save(array $item, int $uid): array {
     $record = $item['record'];
-    [$entity, $pending] = $this->build($record, $item['target'], $uid);
-    if ($entity->getEntityType()->isRevisionable()) {
+    [$entity, $pending] = $this->build($record, $item['target'], $uid, !empty($item['pathauto']));
+    if (!empty($item['pathauto_only']) && $entity->getEntityType()->isRevisionable()) {
+      // Only pathauto's state changes: no new revision.
+      $entity->setNewRevision(FALSE);
+    }
+    elseif ($entity->getEntityType()->isRevisionable()) {
       $entity->setNewRevision(TRUE);
       if ($entity instanceof RevisionLogInterface) {
         $entity->setRevisionLogMessage(static::LOG);
@@ -331,7 +452,7 @@ class ContentImporter {
    * Returns the record's entity with its values set, not saved, and the
    * fields that wait for the 2nd pass.
    */
-  protected function build(array $record, ?ContentEntityInterface $entity, int $uid): array {
+  protected function build(array $record, ?ContentEntityInterface $entity, int $uid, bool $pathauto = FALSE): array {
     $storage = $this->storage($record['type']);
     $keys = $storage->getEntityType()->getKeys();
     if (!$entity) {
@@ -348,6 +469,10 @@ class ContentImporter {
       $translation->set($keys['label'], $values['label']);
       if (array_key_exists('status', $values) && !empty($keys['published'])) {
         $translation->set($keys['published'], $values['status']);
+      }
+      if ($pathauto) {
+        // Never through the alias: see writeAliases().
+        $translation->get('path')->pathauto = 0;
       }
       foreach ($values['fields'] as $field_name => $encoded) {
         try {
@@ -551,7 +676,7 @@ class ContentImporter {
    * point at entities this run creates are checked when they're saved.
    */
   protected function violations(array $record, ?ContentEntityInterface $target, int $uid, string $name): array {
-    [$entity, $pending] = $this->build($record, $target ? clone $target : NULL, $uid);
+    [$entity, $pending] = $this->build($record, $target ? clone $target : NULL, $uid, $this->pathautoOn($record, $target));
     $keys = $entity->getEntityType()->getKeys();
     $problems = [];
     $this->accountSwitcher->switchTo($this->entityTypeManager->getStorage('user')->load($uid));
@@ -646,7 +771,7 @@ class ContentImporter {
    *   For any other entity type.
    */
   protected function storage(string $type) {
-    if (!in_array($type, array_merge(static::ALLOWED, static::LOOKUP), TRUE)) {
+    if (!in_array($type, array_merge(static::ALLOWED, static::ALSO_WRITES, static::LOOKUP), TRUE)) {
       throw new \LogicException("The content import never touches $type.");
     }
     return $this->entityTypeManager->getStorage($type);
@@ -662,6 +787,424 @@ class ContentImporter {
     $found = $this->entityTypeManager->getStorage('user')->loadByProperties(['name' => $name]);
     $user = reset($found);
     return $user ? (int) $user->id() : NULL;
+  }
+
+  /**
+   * Whether the save must turn pathauto off: always for a new entity (or
+   * pathauto would make its own alias on insert), and when this site has
+   * no state, or another one, for it.
+   */
+  protected function pathautoOn(array $record, ?ContentEntityInterface $target): bool {
+    if (!array_key_exists('pathauto', $record) || !class_exists(PathautoState::class)) {
+      return FALSE;
+    }
+    if (!$target) {
+      return TRUE;
+    }
+    $state = $this->keyValue->get('pathauto_state.' . $target->getEntityTypeId())->get(PathautoState::getPathautoStateKey($target->id()));
+    return $state === NULL || (int) $state !== PathautoState::SKIP;
+  }
+
+  /**
+   * Plans the alias writes of 1 entity, per language.
+   */
+  protected function planAliases(array $record, ?ContentEntityInterface $target, string $name, array $replaced, array &$plan): void {
+    $key = "{$record['type']}:{$record['uuid']}";
+    $path = $target ? '/' . $target->toUrl()->getInternalPath() : NULL;
+    $ops = [];
+    foreach ($record['translations'] as $langcode => $values) {
+      if (!array_key_exists('aliases', $values)) {
+        continue;
+      }
+      $export = array_values($values['aliases']);
+      $newest = $export ? end($export)['alias'] : NULL;
+      $here = $path ? $this->aliasesHere($path, $langcode) : [];
+      if ($path && $this->aliasesHere($path, 'und')) {
+        $plan['refusals'][] = "$name: $path has a language-neutral alias here. Give it a language by hand first.";
+        continue;
+      }
+      [$here, $deletes] = $this->replacedOps(array_filter($replaced, fn($entry) => $entry['langcode'] === $langcode), $here, $path, $name, $newest, $plan);
+
+      // Pair each alias here with an export alias: by UUID, then by text.
+      $index = array_flip(array_column($export, 'uuid'));
+      $pairs = [];
+      $free = [];
+      foreach ($here as $id => $alias) {
+        if (isset($index[$alias->uuid()])) {
+          $pairs[$id] = $index[$alias->uuid()];
+        }
+        else {
+          $free[$id] = $alias;
+        }
+      }
+      $open = array_values(array_diff(array_keys($export), $pairs));
+      foreach ($free as $id => $alias) {
+        foreach ($open as $j => $i) {
+          if ($export[$i]['alias'] === $alias->getAlias()) {
+            $pairs[$id] = $i;
+            unset($free[$id], $open[$j]);
+            break;
+          }
+        }
+      }
+      $open = array_values($open);
+      // A product the scripts made here: its 1 alias takes the export's.
+      $script = NULL;
+      if ($free && $open && !empty($record['created_by_script']) && $record['type'] === 'commerce_product') {
+        if (count($free) > 1) {
+          $plan['refusals'][] = "$name: " . count($free) . " aliases here in $langcode aren't in the export (" . implode(', ', array_map(fn($alias) => $alias->getAlias(), $free)) . '). Remove the extra ones by hand, or list them in replaced_aliases.';
+          continue;
+        }
+        $script = key($free);
+        $pairs[$script] = array_pop($open);
+        $free = [];
+      }
+      if ($free) {
+        foreach ($free as $alias) {
+          $plan['refusals'][] = $export
+            ? "$name: the alias " . $alias->getAlias() . " ($langcode) here isn't in the export. List it in replaced_aliases, or remove it by hand."
+            : "$name: the alias " . $alias->getAlias() . " ($langcode) is here, and the export has no $langcode alias. Add the alias locally, or list it in replaced_aliases.";
+        }
+        continue;
+      }
+      // The newest alias here after the run must be the export's newest.
+      ksort($pairs);
+      $final = array_merge(array_values($pairs), $open);
+      if ($export && end($final) !== count($export) - 1) {
+        $plan['refusals'][] = "$name: the newest $langcode alias here would be " . $export[end($final)]['alias'] . ", not $newest. Reconcile by hand.";
+        continue;
+      }
+
+      $writes = [];
+      foreach ($pairs as $id => $i) {
+        $alias = $here[$id];
+        $to = $export[$i]['alias'];
+        if ($alias->getAlias() === $to) {
+          continue;
+        }
+        if ($taken = $this->aliasTaken($to, $langcode, $path, $plan)) {
+          $plan['refusals'][] = "$name: $to ($langcode) is already the alias of $taken here.";
+          continue 2;
+        }
+        $writes[] = ['op' => 'update', 'id' => $id, 'from' => $alias->getAlias(), 'alias' => $to, 'langcode' => $langcode];
+        $plan['lines'][] = $id === $script
+          ? "$name: update alias " . $alias->uuid() . ' from ' . $alias->getAlias() . " to $to (script-made product)."
+          : "$name: update alias " . $alias->getAlias() . " to $to ($langcode).";
+      }
+      foreach ($open as $i) {
+        $uuid = $export[$i]['uuid'];
+        $to = $export[$i]['alias'];
+        $other = $this->find('path_alias', $uuid);
+        if ($other === FALSE) {
+          $plan['refusals'][] = "$name: the alias $to ($langcode) is in this site's Trash as $uuid. Restore or purge it by hand first.";
+          continue 2;
+        }
+        if ($other) {
+          $plan['refusals'][] = "$name: the alias UUID $uuid is " . $other->getAlias() . ' for ' . $other->getPath() . ' here. Reconcile by hand.';
+          continue 2;
+        }
+        if ($taken = $this->aliasTaken($to, $langcode, $path, $plan)) {
+          $plan['refusals'][] = "$name: $to ($langcode) is already the alias of $taken here.";
+          continue 2;
+        }
+        $writes[] = ['op' => 'create', 'uuid' => $uuid, 'alias' => $to, 'langcode' => $langcode];
+        $plan['lines'][] = "$name: create alias $to ($langcode).";
+      }
+      foreach ($writes as $write) {
+        $this->predictRedirects($write, $path, $plan);
+      }
+      array_push($ops, ...$deletes, ...$writes);
+    }
+    if ($ops) {
+      $plan['aliases'][$key] = ['entity' => [$record['type'], $record['uuid']], 'ops' => $ops];
+    }
+  }
+
+  /**
+   * Plans the replaced aliases of an entity the export doesn't carry.
+   */
+  protected function planReplaced(array $entries, ContentEntityInterface $target, string $name, string $key, array &$plan): void {
+    $path = '/' . $target->toUrl()->getInternalPath();
+    foreach (array_unique(array_column($entries, 'langcode')) as $langcode) {
+      [, $deletes] = $this->replacedOps(array_filter($entries, fn($entry) => $entry['langcode'] === $langcode), $this->aliasesHere($path, $langcode), $path, $name, NULL, $plan);
+      foreach ($deletes as $delete) {
+        $plan['aliases'][$key]['ops'][] = $delete;
+      }
+    }
+  }
+
+  /**
+   * Returns the aliases here that aren't replaced, and the deletes.
+   *
+   * A replaced alias matches by UUID, or by its exact alias on the path in
+   * its language. A listed UUID with another alias here is refused, so the
+   * import never deletes the wrong row. One that's already gone is fine.
+   */
+  protected function replacedOps(array $entries, array $here, ?string $path, string $name, ?string $newest, array &$plan): array {
+    $deletes = [];
+    foreach ($here as $id => $alias) {
+      foreach ($entries as $entry) {
+        if ($alias->uuid() === $entry['uuid'] && $alias->getAlias() !== $entry['alias']) {
+          $plan['refusals'][] = "$name: the replaced alias {$entry['uuid']} is " . $alias->getAlias() . " here, not {$entry['alias']}. Reconcile by hand.";
+          unset($here[$id]);
+          continue 2;
+        }
+        if ($alias->uuid() === $entry['uuid'] || $alias->getAlias() === $entry['alias']) {
+          $deletes[] = ['op' => 'delete', 'id' => $id, 'alias' => $alias->getAlias(), 'langcode' => $entry['langcode'], 'path' => $path];
+          $plan['alias_removed'][$id] = TRUE;
+          $plan['lines'][] = "$name: delete alias " . $alias->getAlias() . " ({$entry['langcode']}) for $path" . ($newest ? ", replaced by $newest." : '.');
+          unset($here[$id]);
+          continue 2;
+        }
+      }
+    }
+    return [$here, $deletes];
+  }
+
+  /**
+   * Lists what the redirect module does when an alias is written.
+   *
+   * Like redirect_path_alias_insert() and _update(): every redirect from the
+   * new alias in its language is deleted, and a changed alias gets a
+   * redirect from its old text, unless 1 matches it already.
+   */
+  protected function predictRedirects(array $write, ?string $path, array &$plan): void {
+    $langcode = $write['langcode'];
+    $plan['alias_added'][$langcode][mb_strtolower($write['alias'])] = $path ?? 'the new entity';
+    if (!$this->entityTypeManager->hasDefinition('redirect')) {
+      return;
+    }
+    $settings = $this->configFactory->get('redirect.settings');
+    if ($write['op'] === 'update' && !$settings->get('auto_redirect')) {
+      return;
+    }
+    $storage = $this->storage('redirect');
+    $ids = $storage->getQuery()->accessCheck(FALSE)->condition('redirect_source.path', ltrim($write['alias'], '/'))->condition('language', $langcode)->execute();
+    foreach ($storage->loadMultiple($ids) as $redirect) {
+      $plan['redirect_deletes'][$redirect->id()] = $redirect->uuid();
+      $plan['lines'][] = 'Delete redirect ' . $write['alias'] . " ($langcode) -> " . $redirect->get('redirect_redirect')->uri . ' (' . $redirect->uuid() . '): the new alias replaces it.';
+    }
+    if ($write['op'] === 'update') {
+      $from = $write['from'];
+      $hashes = [Redirect::generateHash($from, [], $langcode), Redirect::generateHash($from, [], 'und')];
+      if (!$storage->getQuery()->accessCheck(FALSE)->condition('hash', $hashes, 'IN')->condition('enabled', 1)->execute()) {
+        $plan['auto_redirects'][Redirect::generateHash($from, [], $langcode)] = ['path' => $path, 'status_code' => (int) $settings->get('default_status_code')];
+        $plan['lines'][] = "Add redirect $from ($langcode) -> $path: the redirect module makes it for the old alias.";
+      }
+    }
+  }
+
+  /**
+   * Returns the live aliases of a path in 1 language here, oldest first.
+   *
+   * An entity query, so aliases in the Trash are left out.
+   */
+  protected function aliasesHere(string $path, string $langcode): array {
+    $storage = $this->storage('path_alias');
+    $ids = $storage->getQuery()->accessCheck(FALSE)->condition('path', $path)->condition('langcode', $langcode)->sort('id')->execute();
+    return $storage->loadMultiple($ids);
+  }
+
+  /**
+   * Returns the path that already has an alias in a language, or NULL.
+   */
+  protected function aliasTaken(string $alias, string $langcode, ?string $path, array $plan): ?string {
+    $storage = $this->storage('path_alias');
+    $ids = $storage->getQuery()->accessCheck(FALSE)->condition('alias', $alias)->condition('langcode', [$langcode, 'und'], 'IN')->execute();
+    foreach ($storage->loadMultiple($ids) as $id => $other) {
+      if (empty($plan['alias_removed'][$id]) && $other->getPath() !== $path) {
+        return $other->getPath();
+      }
+    }
+    $planned = $plan['alias_added'][$langcode][mb_strtolower($alias)] ?? NULL;
+    return $planned !== NULL && $planned !== $path ? $planned : NULL;
+  }
+
+  /**
+   * Returns the path a source is still the live alias of after the run.
+   */
+  protected function liveAlias(string $alias, string $langcode, array $plan): ?string {
+    $query = $this->storage('path_alias')->getQuery()->accessCheck(FALSE)->condition('alias', $alias);
+    if ($langcode !== 'und') {
+      $query->condition('langcode', [$langcode, 'und'], 'IN');
+    }
+    foreach ($this->storage('path_alias')->loadMultiple($query->execute()) as $id => $row) {
+      if (empty($plan['alias_removed'][$id])) {
+        return $row->getPath();
+      }
+    }
+    foreach ($plan['alias_added'] as $added_langcode => $aliases) {
+      if (($langcode === 'und' || $added_langcode === $langcode) && isset($aliases[mb_strtolower($alias)])) {
+        return $aliases[mb_strtolower($alias)];
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Writes 1 entity's aliases: deletes, then updates, then creates.
+   */
+  protected function writeAliases(string $key, array $ops): void {
+    if (!$ops) {
+      return;
+    }
+    $storage = $this->storage('path_alias');
+    $path = NULL;
+    if ($key !== '') {
+      [$type, $uuid] = explode(':', $key, 2);
+      $entity = $this->storage($type)->load($this->resolver(TRUE)($type, $uuid));
+      $path = '/' . $entity->toUrl()->getInternalPath();
+    }
+    $rank = ['delete' => 0, 'update' => 1, 'create' => 2];
+    usort($ops, fn($a, $b) => $rank[$a['op']] <=> $rank[$b['op']]);
+    foreach ($ops as $op) {
+      if ($op['op'] === 'delete') {
+        // A soft delete when Trash is on for aliases.
+        $storage->load($op['id'])->delete();
+      }
+      elseif ($op['op'] === 'update') {
+        $storage->load($op['id'])->setAlias($op['alias'])->save();
+      }
+      else {
+        $storage->create(['uuid' => $op['uuid'], 'path' => $path, 'alias' => $op['alias'], 'langcode' => $op['langcode']])->save();
+      }
+    }
+  }
+
+  /**
+   * Returns why a menu link can't be saved here, or NULL.
+   */
+  protected function menuProblem(array $record): ?string {
+    $fields = $record['translations'][$record['langcode']]['fields'] ?? [];
+    $menu = $fields['menu_name'][0]['value'] ?? NULL;
+    if ($menu !== NULL && !$this->entityTypeManager->getStorage('menu')->load($menu)) {
+      return "the menu $menu isn't on this site.";
+    }
+    $parent = (string) ($fields['parent'][0]['value'] ?? '');
+    // A content link parent is checked with the other references.
+    if ($parent !== '' && !str_starts_with($parent, 'menu_link_content:') && !$this->menuLinks->hasDefinition($parent)) {
+      return "its parent $parent isn't a menu link on this site.";
+    }
+    return NULL;
+  }
+
+  /**
+   * Plans 1 redirect: by UUID, then by its source and language.
+   */
+  protected function planRedirect(array $record, string $name, array &$plan): void {
+    if (!$this->entityTypeManager->hasDefinition('redirect')) {
+      $plan['refusals'][] = "$name: the redirect module isn't on.";
+      return;
+    }
+    $source = '/' . $record['source'];
+    $where = "$source ({$record['language']})";
+    if ($live = $this->liveAlias($source, $record['language'], $plan)) {
+      $plan['refusals'][] = "$name: $source is still an alias of $live here, so the redirect would never fire. List the alias in replaced_aliases.";
+      return;
+    }
+    $target = $this->find('redirect', $record['uuid']);
+    if ($target) {
+      $diffs = [];
+      $current = $this->redirectValues($target);
+      foreach (['source', 'query', 'language', 'status_code', 'enabled', 'redirect'] as $field) {
+        if ($current[$field] !== $record[$field]) {
+          $diffs[] = $field;
+        }
+      }
+      if (!$diffs) {
+        $plan['records'][] = ['action' => 'unchanged', 'record' => $record, 'target' => $target];
+        return;
+      }
+      $plan['records'][] = ['action' => 'update', 'record' => $record, 'target' => $target];
+      $plan['lines'][] = "$name: update " . implode(', ', $diffs) . '.';
+      return;
+    }
+    $hash = Redirect::generateHash($record['source'], $record['query'], $record['language']);
+    $found = $this->storage('redirect')->loadByProperties(['hash' => $hash]);
+    if ($existing = reset($found)) {
+      if ($this->sameTarget($record, $existing)) {
+        $plan['records'][] = ['action' => 'unchanged', 'record' => $record, 'target' => NULL];
+        $plan['lines'][] = "$name: already here as " . $existing->uuid() . '.';
+      }
+      else {
+        $plan['refusals'][] = "$name: a redirect from $where is already here (" . $existing->uuid() . '), to ' . $existing->get('redirect_redirect')->uri . '. Reconcile by hand.';
+      }
+      return;
+    }
+    if ($auto = $plan['auto_redirects'][$hash] ?? NULL) {
+      if ($this->resolvedUri($record) === 'internal:' . $auto['path'] && $record['status_code'] === $auto['status_code']) {
+        $plan['records'][] = ['action' => 'unchanged', 'record' => $record, 'target' => NULL];
+        $plan['lines'][] = "$name: the alias change makes it.";
+      }
+      else {
+        $plan['refusals'][] = "$name: the alias change makes a redirect from $where to {$auto['path']}, and this one is different. Reconcile by hand.";
+      }
+      return;
+    }
+    $plan['records'][] = ['action' => 'create', 'record' => $record, 'target' => NULL];
+    $plan['lines'][] = "$name: create, $where.";
+  }
+
+  /**
+   * Returns a redirect's values in the export's form.
+   */
+  protected function redirectValues(ContentEntityInterface $redirect): array {
+    $source = $redirect->get('redirect_source')->first();
+    return [
+      'source' => (string) $source->path,
+      'query' => $source->query ?: [],
+      'language' => $redirect->language()->getId(),
+      'status_code' => (int) $redirect->get('status_code')->value,
+      'enabled' => (bool) $redirect->get('enabled')->value,
+      'redirect' => $this->codec->encode($redirect->get('redirect_redirect')),
+    ];
+  }
+
+  /**
+   * Whether a redirect here goes where the record does, with its status.
+   */
+  protected function sameTarget(array $record, ContentEntityInterface $redirect): bool {
+    $current = $this->redirectValues($redirect);
+    return $current['redirect'] === $record['redirect'] && $current['status_code'] === $record['status_code'];
+  }
+
+  /**
+   * Returns the record's target uri with ids here, or NULL.
+   */
+  protected function resolvedUri(array $record): ?string {
+    try {
+      return $this->codec->decode($record['redirect'], $this->resolver(FALSE))[0]['uri'] ?? NULL;
+    }
+    catch (\RuntimeException) {
+      return NULL;
+    }
+  }
+
+  /**
+   * Saves 1 redirect, checking its source again first.
+   */
+  protected function saveRedirect(array $item): array {
+    $record = $item['record'];
+    $storage = $this->storage('redirect');
+    $redirect = $item['target'] ?: $storage->create(['uuid' => $record['uuid']]);
+    if ($redirect->isNew()) {
+      // The alias writes ran just before: 1 may have made this redirect.
+      $found = $storage->loadByProperties(['hash' => Redirect::generateHash($record['source'], $record['query'], $record['language'])]);
+      if ($existing = reset($found)) {
+        if ($this->sameTarget($record, $existing) || $this->resolvedUri($record) === $existing->get('redirect_redirect')->uri) {
+          return [];
+        }
+        throw new \RuntimeException("A redirect from /{$record['source']} ({$record['language']}) appeared during the run, to another page.");
+      }
+    }
+    $redirect->setSource($record['source'], $record['query']);
+    $redirect->setLanguage($record['language']);
+    $redirect->set('redirect_redirect', $this->codec->decode($record['redirect'], $this->resolver(TRUE)));
+    $redirect->setStatusCode($record['status_code']);
+    $redirect->set('enabled', $record['enabled']);
+    $redirect->save();
+    $this->ids["redirect:{$record['uuid']}"] = $redirect->id();
+    return [];
   }
 
   /**

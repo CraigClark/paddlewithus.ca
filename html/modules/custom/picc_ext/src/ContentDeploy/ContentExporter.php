@@ -31,6 +31,13 @@ use Symfony\Component\Process\Process;
  * for its bundle. Each file those media use gets a record (uri, name, type,
  * sha256) and its bytes, and each crop on the file (the focal point) gets a
  * record of its own.
+ *
+ * Aliases (set 3): a carried entity with "path" in its field list carries
+ * every live alias of its path, per language, oldest first (uuid and alias),
+ * and its local pathauto state. Menu links carry their fields like other
+ * types. Redirects carry their source, language, status and target. The
+ * manifest's replaced_aliases (old aliases the import deletes) are carried
+ * with their entity's UUID in place of the local path.
  */
 class ContentExporter {
 
@@ -43,22 +50,18 @@ class ContentExporter {
     'block_content' => 'block_content',
     'commerce_product' => 'commerce_product',
     'media' => 'media',
+    'menu_link_content' => 'menu_link_content',
   ];
 
   /**
-   * Manifest sections the next review set adds (menus, redirects).
+   * Local paths that replaced aliases may name, by entity type.
    */
-  const LATER = ['menu_link_content', 'redirect'];
+  const ALIAS_PATHS = ['node' => 'node', 'product' => 'commerce_product'];
 
   /**
    * The only file scheme the export carries.
    */
   const SCHEME = 'public://';
-
-  /**
-   * Fields the next review sets add, or that are never carried.
-   */
-  const SKIPPED_FIELDS = ['path' => 'set 3 (aliases)'];
 
   public function __construct(
     protected readonly EntityTypeManagerInterface $entityTypeManager,
@@ -79,12 +82,20 @@ class ContentExporter {
   public function build(string $manifest_yaml): array {
     $manifest = Yaml::decode($manifest_yaml);
     $fields = $manifest['fields'] ?? [];
-    $export = ['version' => 1, 'entities' => [], 'required' => [], 'report' => []];
+    $export = ['version' => 1, 'entities' => [], 'required' => [], 'replaced_aliases' => [], 'report' => []];
     $references = [];
 
     foreach ($manifest['entities'] ?? [] as $section => $entries) {
-      if (in_array($section, static::LATER, TRUE)) {
-        $export['report'][] = sprintf('%s: %d entries left for a later review set.', $section, count($entries ?? []));
+      if ($section === 'redirect') {
+        foreach ($entries ?? [] as $entry) {
+          $export['entities'][] = $this->redirect($this->loadByUuid('redirect', $entry['uuid']), $references);
+        }
+        continue;
+      }
+      if ($section === 'replaced_aliases') {
+        foreach ($entries ?? [] as $entry) {
+          $export['replaced_aliases'][] = $this->replacedAlias($entry);
+        }
         continue;
       }
       if (!isset(static::SECTIONS[$section])) {
@@ -94,7 +105,8 @@ class ContentExporter {
       foreach ($entries ?? [] as $entry) {
         $entity = $this->loadByUuid($entity_type_id, $entry['uuid']);
         $status_only = $section === 'node_status_only';
-        $allowed = $status_only ? [] : ($fields[$entity_type_id . '.' . $entity->bundle()] ?? NULL);
+        // Types with 1 bundle (menu links) may use the type alone.
+        $allowed = $status_only ? [] : ($fields[$entity_type_id . '.' . $entity->bundle()] ?? $fields[$entity_type_id] ?? NULL);
         if ($allowed === NULL) {
           throw new \RuntimeException("The manifest has no field list for $entity_type_id." . $entity->bundle() . '.');
         }
@@ -267,6 +279,9 @@ class ContentExporter {
       'history' => $this->history($entity),
       'translations' => [],
     ];
+    if (in_array('path', $allowed, TRUE) && ($state = $this->pathautoState($entity)) !== NULL) {
+      $record['pathauto'] = $state;
+    }
     foreach (array_keys($entity->getTranslationLanguages()) as $langcode) {
       $translation = $entity->getTranslation($langcode);
       $values = ['label' => (string) $translation->label(), 'fields' => []];
@@ -274,7 +289,8 @@ class ContentExporter {
         $values['status'] = (bool) $translation->get($keys['published'])->value;
       }
       foreach ($allowed as $field_name) {
-        if (isset(static::SKIPPED_FIELDS[$field_name])) {
+        if ($field_name === 'path') {
+          $values['aliases'] = $this->aliases($translation, $langcode);
           continue;
         }
         if (!$translation->hasField($field_name)) {
@@ -292,6 +308,10 @@ class ContentExporter {
           continue;
         }
         $values['fields'][$field_name] = $this->codec->encode($items, $references);
+        // A menu link's parent names a content link by UUID.
+        if ($field_name === 'parent' && $type === 'menu_link_content' && preg_match('/^menu_link_content:([0-9a-f-]{36})$/', (string) $items->value, $match)) {
+          $references['menu_link_content:' . $match[1]] = ['menu_link_content', $match[1]];
+        }
         foreach ($items as $item) {
           foreach (['value', 'summary'] as $property) {
             if (is_string($item->$property ?? NULL)) {
@@ -303,6 +323,74 @@ class ContentExporter {
       $record['translations'][$langcode] = $values;
     }
     return $record;
+  }
+
+  /**
+   * Returns the live aliases of a translation's path, oldest first.
+   *
+   * @throws \RuntimeException
+   *   When the path has a language-neutral alias: the import only writes
+   *   aliases per language.
+   */
+  protected function aliases(ContentEntityInterface $translation, string $langcode): array {
+    $path = '/' . $translation->toUrl()->getInternalPath();
+    $storage = $this->entityTypeManager->getStorage('path_alias');
+    $ids = $storage->getQuery()->accessCheck(FALSE)->condition('path', $path)->condition('langcode', [$langcode, 'und'], 'IN')->sort('id')->execute();
+    $aliases = [];
+    foreach ($storage->loadMultiple($ids) as $alias) {
+      if ($alias->language()->getId() === 'und') {
+        throw new \RuntimeException("$path has a language-neutral alias (" . $alias->getAlias() . '). Give it a language first.');
+      }
+      $aliases[] = ['uuid' => $alias->uuid(), 'alias' => $alias->getAlias()];
+    }
+    return $aliases;
+  }
+
+  /**
+   * Returns the entity's pathauto state, or NULL without pathauto.
+   */
+  protected function pathautoState(ContentEntityInterface $entity): ?int {
+    if (!$entity->hasField('path') || !$entity->get('path')->getItemDefinition()->getPropertyDefinition('pathauto')) {
+      return NULL;
+    }
+    return (int) $entity->get('path')->pathauto;
+  }
+
+  /**
+   * Returns 1 redirect's record.
+   */
+  protected function redirect(ContentEntityInterface $redirect, array &$references): array {
+    $source = $redirect->get('redirect_source')->first();
+    return [
+      'type' => 'redirect',
+      'uuid' => $redirect->uuid(),
+      'source' => (string) $source->path,
+      'query' => $source->query ?: [],
+      'language' => $redirect->language()->getId(),
+      'status_code' => (int) $redirect->get('status_code')->value,
+      'enabled' => (bool) $redirect->get('enabled')->value,
+      'redirect' => $this->codec->encode($redirect->get('redirect_redirect'), $references),
+    ];
+  }
+
+  /**
+   * Returns 1 replaced alias, with its entity's UUID for the local path.
+   */
+  protected function replacedAlias(array $entry): array {
+    if (!preg_match('#^/(node|product)/(\d+)$#', (string) ($entry['path'] ?? ''), $match) || !isset($entry['uuid'], $entry['alias'], $entry['langcode'])) {
+      throw new \RuntimeException('A replaced alias needs uuid, path (/node/N or /product/N), alias and langcode.');
+    }
+    $type = static::ALIAS_PATHS[$match[1]];
+    $entity = $this->entityTypeManager->getStorage($type)->load($match[2]);
+    if (!$entity) {
+      throw new \RuntimeException("The replaced alias {$entry['alias']} is for {$entry['path']}, which isn't on this site.");
+    }
+    return [
+      'uuid' => $entry['uuid'],
+      'entity' => [$type, $entity->uuid()],
+      'alias' => $entry['alias'],
+      'langcode' => $entry['langcode'],
+    ];
   }
 
   /**
