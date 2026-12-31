@@ -1,6 +1,6 @@
 services:
   picc_ext.commands:
     class: Drupal\picc_ext\Drush\Commands\PiccExtCommands
-    arguments: ['@picc_ext.banner_migrator', '@picc_ext.home_banner_migrator']
+    arguments: ['@picc_ext.banner_migrator', '@picc_ext.home_banner_migrator', '@picc_ext.markup_migrator']
     tags:
       - { name: drush.command }

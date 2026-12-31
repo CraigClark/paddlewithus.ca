@@ -1,0 +1,23 @@
+uuid: 185ab22e-e154-43c2-a996-e1431adfbbff
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_show_toc
+    - node.type.page
+id: node.page.field_show_toc
+field_name: field_show_toc
+entity_type: node
+bundle: page
+label: "Show 'On this page' list"
+description: "Lists the page's Heading 2s, with a link to each. It shows beside the text on wide screens and above it on phones. Renaming a heading changes its link, so check any button that points to it."
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

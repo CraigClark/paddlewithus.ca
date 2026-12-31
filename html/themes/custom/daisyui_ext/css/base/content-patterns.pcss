@@ -653,6 +653,13 @@
   max-width: var(--readable-width);
 }
 
+/* A jump to a heading (#our-camps, the "On this page" list) lands a
+ * little below the top, and below the admin toolbar when signed in, on
+ * every screen size. */
+.picc-site :is(h2[id], section[id]) {
+  scroll-margin-top: calc(1rem + var(--drupal-displace-offset-top, 0px));
+}
+
 /* ------------------------------------------------------------------
  * Table of contents for long pages
  * ------------------------------------------------------------------ */
@@ -712,7 +719,6 @@
   padding-bottom: 1.75rem;
   margin-bottom: 1.75rem;
   border-bottom: 1px solid var(--color-stone-200);
-  scroll-margin-top: 1rem;
 }
 
 .picc-toc-content > section > h2:first-child {

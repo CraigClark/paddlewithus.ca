@@ -26,3 +26,6 @@ services:
   picc_ext.home_banner_migrator:
     class: Drupal\picc_ext\HomeBannerMigrator
     arguments: ["@entity_type.manager", "@entity.repository", "@language_manager", "@picc_ext.banner_migrator", "@config.factory"]
+  picc_ext.markup_migrator:
+    class: Drupal\picc_ext\Markup\MarkupMigrator
+    arguments: ["@entity_type.manager", "@entity_field.manager"]

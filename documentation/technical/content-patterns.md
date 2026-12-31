@@ -22,7 +22,7 @@ Both are built into `dist/css/app.css`. After you change a `.pcss` file, run `np
   - the `responsive_image_*` modes, such as `responsive_image_landscape` for an image with a caption
 - **Buttons:** `<a class="btn btn-primary" href="...">` (green), `btn btn-secondary` (amber, only for Register), `btn btn-outline` (outlined). Button text says what happens ("Book a swim test"), not "Learn more". In the editor, select a link and pick **Button** or **Button (outline)** from the Style list next to the Link button. That adds `btn btn-primary` or `btn btn-outline btn-primary`, with no Source needed. 2 buttons in 1 paragraph sit side by side with a gap (theme CSS), so a `picc-actions` wrapper isn't needed for new buttons. Existing `picc-actions` paragraphs still work. Both styles are green, so they're for light backgrounds. On a dark background, set the class in Source instead (see below).
 - **Headings:** the hero holds the page's only H1. Sections start with H2. Cards and FAQ groups use H3. Don't skip levels.
-- **Page title:** a page with "Show a banner at the top of the page" on shows the banner (see Banner page title). Otherwise, when a node's body contains a `picc-hero`, the theme hides the regular page title so there's only 1 H1 (`daisyui_ext_preprocess_page_title()` in `daisyui_ext.theme`). That check goes once the hero migration has run on prod. Other pages keep the regular title.
+- **Page title:** a page with "Show a banner at the top of the page" on shows the banner (see Banner page title). Otherwise, when a node's body contains a `picc-hero`, the theme hides the regular page title so there's only 1 H1 (`daisyui_ext_preprocess_page_title()` in `daisyui_ext.theme`). That check goes once a dry run of the hero migration on prod lists nothing to move (see Banner page title). Other pages keep the regular title.
 - **No empty boxes.** A callout, band, strip or "what changed" box must contain at least 1 `<p>` or other element. The theme hides a box with no elements inside, so text typed straight into the box with no `<p>` won't show.
 - **Paths:** use the real page aliases in links. The paths below are examples.
 - **French:** same markup, translated text. Keep the classes and `id`s the same in both languages.
@@ -31,12 +31,12 @@ Both are built into `dist/css/app.css`. After you change a `.pcss` file, run `np
 
 ### Banner page title (fields)
 
-A Basic page can show its title on a full-width photo, with text and up to 2 buttons, from fields on the form. Use this for new pages, not the hero HTML below. The 7 pages with a hand-built hero (locally 131, 137, 159, 164, 167, 169, 170, moved December 30, 2026) move to it with `drush picc-ext:banner-migrate` (picc_ext `BannerMigrator`). It finds every page whose body has a hero, so it doesn't depend on node IDs, which differ on prod. Without `--apply` it only lists what it would do per node and language: the image (an existing primary image wins over the hero photo), the banner text from `p.picc-lead`, each `a.btn` as a button, whether the H1 matches the title (it never changes the title), and the body size before and after. With `--apply` it removes the hero section from the body, fills the fields, turns the banner on and saves 1 new revision per node with a log message. `--nids=159,169` limits it to those nodes. If a hero holds anything no field takes (another paragraph, a second image, markup inside the lead or a button, a 3rd button), the script lists it and skips that node. Fix the hero by hand, or add `--force` to move it anyway and drop what's listed. A translation without a hero (the French 131 and 137) gets the shared box and image, and its summary shows as the text. Run it once on prod, then the theme's `picc-hero` title check can go.
+A Basic page can show its title on a full-width photo, with text and up to 2 buttons, from fields on the form. Use this for new pages, not the hero HTML below. The 7 pages with a hand-built hero (locally 131, 137, 159, 164, 167, 169, 170, moved December 30, 2026) move to it with `drush picc-ext:banner-migrate` (picc_ext `BannerMigrator`). It finds every page whose body has a hero, so it doesn't depend on node IDs, which differ on prod. Without `--apply` it only lists what it would do per node and language: the image (an existing primary image wins over the hero photo), the banner text from `p.picc-lead`, each `a.btn` as a button, whether the H1 matches the title (it never changes the title), and the body size before and after. With `--apply` it removes the hero section from the body, fills the fields, turns the banner on and saves 1 new revision per node with a log message. `--nids=159,169` limits it to those nodes. If a hero holds anything no field takes (another paragraph, a second image, markup inside the lead or a button, a 3rd button), the script lists it and skips that node. Fix the hero by hand, or add `--force` to move it anyway and drop what's listed. A translation without a hero (the French 131 and 137) gets the shared box and image, and its summary shows as the text. The 7 pages reach prod with the H16 content import. After that import, run `drush picc-ext:banner-migrate` on prod without `--apply`, as a check. It should say "No page has a hero section in its body. Nothing to move." If it lists a page (for example a hero page added or edited on prod after the database copy), check that page, then run it with `--apply` on prod. That's safe because the script finds pages by their hero, not by node ID. Only after a dry run that lists nothing can the theme's `picc-hero` title check go, and the "Older pages" warning in the editor guide (documentation/user/page-banner.md).
 
 - **Show a banner at the top of the page** (`field_banner`): the same in both languages.
 - **Primary image** (`field_page_primary_image`): the banner photo. It's also the share and preview image, so it always shows on the form. It's required when the box is checked. The `PiccBannerImageRequired` constraint in picc_ext checks this on every save (form, drush, migrations), and the error shows on the image field. Set the focal point when you upload. The media library form now has the focal point widget.
 - **Banner text** (`field_banner_text`): 1 or 2 sentences. Leave it empty to use the summary.
-- **Primary button** and **Secondary button** (`field_banner_primary`, `field_banner_secondary`): a link and its text. Under the URL, the form names the page or program a saved button points to. A link to a section (`#camps`) works, but the form doesn't suggest it until sections have names editors can see.
+- **Primary button** and **Secondary button** (`field_banner_primary`, `field_banner_secondary`): a link and its text. Under the URL, the form names the page or program a saved button points to. A button can go to a heading on the same page with its id (`#our-camps`), and the form's help says how. See [Headings and the "On this page" list](#headings-and-the-on-this-page-list).
 
 The text and the buttons only show on the form when the box is checked. Unchecking it keeps what you entered. Text and buttons are translated, the box and the image aren't. None of these fields print in the page body or on cards.
 
@@ -251,33 +251,29 @@ Years on the left, what happened on the right.
 </dl>
 ```
 
-### Table of contents
+### Headings and the "On this page" list
 
-For long pages such as the camp parent guide. The menu sticks to the side on desktop and sits on top on phones. Each section needs an `id` that matches its link. Use short lowercase ids with hyphens, the same in English and French.
+Every Heading 2 in body text gets an id from its text, so a link can point at it. The `picc_heading_ids` filter (picc_ext, `HeadingAnchors`) adds it at render, in full_html and basic_html. Nothing is stored in the body.
 
-```html
-<div class="picc-with-toc">
-  <nav class="picc-toc" aria-label="On this page">
-    <p>On this page</p>
-    <ul>
-      <li><a href="#before-camp">Before camp</a></li>
-      <li><a href="#swim-test">The swim test</a></li>
-    </ul>
-  </nav>
-  <div class="picc-toc-content">
-    <section id="before-camp">
-      <h2>Before camp</h2>
-      <p>...</p>
-    </section>
-    <section id="swim-test">
-      <h2>The swim test</h2>
-      <p>...</p>
-    </section>
-  </div>
-</div>
-```
+- The id is the heading's text in lowercase with hyphens, with accents and punctuation dropped: "Our camps" is `#our-camps`, "Été à l'île" is `#ete-a-l-ile`.
+- Each language has its own headings, so its own ids. A link to a heading on the French page uses the French heading.
+- Renaming a heading changes its id, so a link to it stops working. A banner button can't break that way: the `PiccBannerHeadingLink` constraint (picc_ext, next to `PiccBannerImageRequired`) stops the save when a button's `#link` isn't an id in that translation's body, and names the button. It only checks when the banner is on, and only `#` links. Kernel `BannerHeadingLinkTest` covers it. Links in body text aren't checked. It reads the stored body, so a button can't point to a heading inside an embedded block: that heading only gets its id at render, and the save fails. No page does this today (content block embeds are off).
+- A jump to a heading lands 1rem below the top, and below the admin toolbar when signed in (`scroll-margin-top` with `--drupal-displace-offset-top` on `h2[id]` and `section[id]`, every screen size). Unit `AnchorScrollCssTest` (theme) checks the built CSS.
+- An h2 that already has an id keeps it. An empty heading gets none. The same text twice gets `-2`, `-3`.
+- When a wrapper around the heading already has the same id (the sections on the camp parent guide), the heading gets none, so the page has no duplicate id.
+- An embedded block's text runs the filter on its own, so its Heading 2s get ids too, and the list shows them. Ids are unique within each text, so 2 texts on 1 page could repeat one. None do today (checked on every published page, December 30, 2026).
 
-In French, translate the `aria-label` ("Sur cette page") and the "On this page" line.
+For a long page such as the camp parent guide, tick **Show 'On this page' list** on the page. The theme builds the list from the page's Heading 2s, beside the text on a computer and on top on a phone. A lead paragraph at the top of the body stays above it. The list uses the ids above, so there's nothing to write by hand. Its "On this page" label is a new string, on the French translation list.
+
+Don't build the list by hand with `picc-with-toc` and `nav.picc-toc` any more. `drush picc-ext:migrate-markup --pattern=anchors` removed the old one from the guide (refresh H15 row A). It also pointed in-page links at heading ids: `#camps` became `#our-camps` on the summer camps page, and `#programs` became `#find-your-program` for adults. The wrapper ids (`camps`, `programs` and the others) stay until the sections are unwrapped, so old bookmarks still land.
+
+The migrator was for the local move only (December 30, 2026). Prod gets the converted pages from the H16 content import. After that import, run `drush picc-ext:migrate-markup --pattern=anchors` on prod without `--apply`, as a check. It must say "Nothing to change." If it lists changes, the import didn't bring the converted pages, so stop and check. Don't add `--apply` on prod.
+
+Tests:
+- Unit `HeadingAnchorsTest` (picc_ext): the slug rules (accents, French, empty headings, -2 and -3, stored ids kept, the wrapper skip), a second pass changes nothing, and `headings()` lists only anchored h2s.
+- Unit `HeadingAnchorsConfigTest`: the filter is on in full_html and basic_html, after "Limit allowed HTML" and before the corrector and embeds. The box is a boolean, not translatable, on the page form and hidden on every display.
+- Unit `AnchorsConverterTest`: real bodies from the camp parent guide and the summer camps page. The list is removed and unwrapped, links map to heading ids, missing targets are listed, and a second run changes nothing.
+- Kernel `HeadingAnchorsTest`: the filter in both kinds of format, the migration (a dry run saves nothing, every translation gets its own heading id, the revision log, a second run changes nothing), and the theme's list (markup, lead above, the body's cache tags, box off).
 
 ### Eyebrow
 

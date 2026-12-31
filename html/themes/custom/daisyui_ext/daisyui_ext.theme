@@ -289,6 +289,49 @@ function daisyui_ext_preprocess_block(array &$variables): void {
 }
 
 /**
+ * Puts the "On this page" list beside a page's body.
+ *
+ * Only when the page's "Show 'On this page' list" box is on and the body has
+ * linkable headings. The list reads the ids from the filtered body (the
+ * picc_heading_ids filter), with the same rules (HeadingAnchors), so every
+ * link has its target. A lead paragraph at the top stays above the list.
+ *
+ * @param array $variables
+ *   The field template variables.
+ */
+function _daisyui_ext_body_toc(array &$variables): void {
+  $node = $variables['element']['#object'] ?? NULL;
+  if (!$node instanceof \Drupal\node\NodeInterface || !$node->hasField('field_show_toc') || empty($node->get('field_show_toc')->value)) {
+    return;
+  }
+  if (in_array($variables['element']['#view_mode'] ?? '', ['card', 'teaser', 'details'], TRUE) || !class_exists('\Drupal\picc_ext\HeadingAnchors') || empty($variables['items'][0]['content'])) {
+    return;
+  }
+  $content = $variables['items'][0]['content'];
+  $html = (string) \Drupal::service('renderer')->render($content);
+  $headings = \Drupal\picc_ext\HeadingAnchors::headings($html, $node->language()->getId());
+  if (!$headings) {
+    $variables['items'][0]['content'] = ['#markup' => \Drupal\Core\Render\Markup::create($html)];
+    return;
+  }
+  $lead = '';
+  if (preg_match('/^\s*<p class="picc-lead">.*?<\/p>/s', $html, $match)) {
+    $lead = $match[0];
+    $html = substr($html, strlen($match[0]));
+  }
+  $variables['items'][0]['content'] = [
+    '#type' => 'inline_template',
+    '#template' => '{{ lead }}<div class="picc-with-toc"><nav class="picc-toc" aria-label="{{ label }}"><p>{{ label }}</p><ul>{% for heading in headings %}<li><a href="#{{ heading.id }}">{{ heading.text }}</a></li>{% endfor %}</ul></nav><div class="picc-toc-content">{{ body }}</div></div>',
+    '#context' => [
+      'lead' => \Drupal\Core\Render\Markup::create($lead),
+      'label' => t('On this page'),
+      'headings' => $headings,
+      'body' => \Drupal\Core\Render\Markup::create($html),
+    ],
+  ];
+}
+
+/**
  * Implements hook_preprocess_field().
  *
  * - Adds prose class to field_coach_lang
@@ -306,6 +349,12 @@ function daisyui_ext_preprocess_field(array &$variables): void {
   if (($element['#entity_type'] ?? NULL) === 'media' && $field_name === 'field_media_image') {
     $variables['label_hidden'] = TRUE;
     $variables['label_display'] = 'hidden';
+    return;
+  }
+
+  // A page with "Show 'On this page' list" gets the list beside its body.
+  if ($field_name === 'body' && ($element['#entity_type'] ?? NULL) === 'node' && ($element['#bundle'] ?? NULL) === 'page') {
+    _daisyui_ext_body_toc($variables);
     return;
   }
 

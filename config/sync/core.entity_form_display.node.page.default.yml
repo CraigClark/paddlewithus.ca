@@ -10,6 +10,7 @@ dependencies:
     - field.field.node.page.field_banner_text
     - field.field.node.page.field_form
     - field.field.node.page.field_page_primary_image
+    - field.field.node.page.field_show_toc
     - field.field.node.page.layout_builder__layout
     - node.type.page
   module:
@@ -134,7 +135,7 @@ content:
             selector: ''
   field_form:
     type: webform_entity_reference_select
-    weight: 15
+    weight: 16
     region: content
     settings:
       default_data: true
@@ -165,6 +166,13 @@ content:
             effect: show
             effect_options: {  }
             selector: ''
+  field_show_toc:
+    type: boolean_checkbox
+    weight: 15
+    region: content
+    settings:
+      display_label: true
+    third_party_settings: {  }
   langcode:
     type: language_select
     weight: 6
@@ -187,7 +195,7 @@ content:
     third_party_settings: {  }
   revision_log:
     type: hide_revision_field_log_widget
-    weight: 17
+    weight: 18
     region: content
     settings:
       rows: 5
@@ -204,13 +212,13 @@ content:
     settings: {  }
     third_party_settings: {  }
   simple_sitemap_index_now:
-    weight: 19
+    weight: 20
     region: content
     settings: {  }
     third_party_settings: {  }
   status:
     type: boolean_checkbox
-    weight: 18
+    weight: 19
     region: content
     settings:
       display_label: true
@@ -246,7 +254,7 @@ content:
       placeholder: ''
     third_party_settings: {  }
   url_redirects:
-    weight: 16
+    weight: 17
     region: content
     settings: {  }
     third_party_settings: {  }

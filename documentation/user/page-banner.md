@@ -22,6 +22,8 @@ Each button needs both a link and its text. A button with only 1 of them doesn't
 
 Keep button text short and say what happens, for example "Book a swim test". Don't write "Learn more".
 
+A button can also go to a heading lower on the same page. Type # and the heading in lowercase with hyphens, without accents or punctuation, for example `#our-camps` for "Our camps". If you rename or remove that heading later, the page won't save until you change the button too. The message names the button, and the button is marked.
+
 ## What people see
 
 - On a computer, the title, text and buttons sit in a narrow block on the left of the photo, about 40% of the width. The right side of the photo stays clear.
@@ -32,7 +34,7 @@ So pick a photo with the people or the main subject on the right, or set the cro
 
 ## French
 
-The checkbox and the image are the same in both languages. The banner text and the buttons are translated. On the French translation, fill in the French banner text and the French button text and links.
+The checkbox and the image are the same in both languages. The banner text and the buttons are translated. On the French translation, fill in the French banner text and the French button text and links. A button that goes to a heading uses the French heading, for example `#nos-camps` for "Nos camps".
 
 ## Turning it off
 

@@ -4,6 +4,7 @@ namespace Drupal\picc_ext\Drush\Commands;
 
 use Drupal\picc_ext\BannerMigrator;
 use Drupal\picc_ext\HomeBannerMigrator;
+use Drupal\picc_ext\Markup\MarkupMigrator;
 use Drush\Attributes as CLI;
 use Drush\Commands\DrushCommands;
 
@@ -15,6 +16,7 @@ class PiccExtCommands extends DrushCommands {
   public function __construct(
     protected readonly BannerMigrator $bannerMigrator,
     protected readonly HomeBannerMigrator $homeBannerMigrator,
+    protected readonly MarkupMigrator $markupMigrator,
   ) {
     parent::__construct();
   }
@@ -48,6 +50,21 @@ class PiccExtCommands extends DrushCommands {
   #[CLI\Usage(name: 'drush picc-ext:home-banner-migrate', description: 'Dry run: list what would move.')]
   public function homeBannerMigrate(array $options = ['apply' => FALSE]): void {
     foreach ($this->homeBannerMigrator->run((bool) $options['apply']) as $line) {
+      $this->io()->writeln($line);
+    }
+  }
+
+  /**
+   * Rewrites stored body markup for 1 refresh H15 pattern.
+   *
+   * Lists what it would change. Nothing is saved without --apply.
+   */
+  #[CLI\Command(name: 'picc-ext:migrate-markup')]
+  #[CLI\Option(name: 'pattern', description: 'The pattern to convert: anchors.')]
+  #[CLI\Option(name: 'apply', description: 'Save the changes. Without it, only list them.')]
+  #[CLI\Usage(name: 'drush picc-ext:migrate-markup --pattern=anchors', description: 'Dry run: list the in-page links and lists that would change.')]
+  public function migrateMarkup(array $options = ['pattern' => self::REQ, 'apply' => FALSE]): void {
+    foreach ($this->markupMigrator->run((string) $options['pattern'], (bool) $options['apply']) as $line) {
       $this->io()->writeln($line);
     }
   }

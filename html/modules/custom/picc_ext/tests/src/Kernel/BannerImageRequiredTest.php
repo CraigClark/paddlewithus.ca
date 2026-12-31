@@ -58,6 +58,14 @@ class BannerImageRequiredTest extends KernelTestBase {
   }
 
   /**
+   * Renders a button's URL help as plain markup.
+   */
+  protected function description(array $element): string {
+    $description = $element['uri']['#description'];
+    return (string) (is_array($description) ? $this->container->get('renderer')->renderInIsolation($description) : $description);
+  }
+
+  /**
    * Returns the violation messages keyed by property path.
    */
   protected function violations(Node $node): array {
@@ -120,7 +128,7 @@ class BannerImageRequiredTest extends KernelTestBase {
     $element = ['uri' => ['#description' => 'Start typing to find content or paste a URL and click on the suggestion below.']];
     $context = ['items' => $page->get('field_banner_primary'), 'delta' => 0];
     picc_ext_field_widget_single_element_linkit_form_alter($element, new FormState(), $context);
-    $this->assertSame('Start typing a page or program name, then pick it from the list. Now links to: <em class="placeholder">Summer camps in Orléans</em>.', (string) $element['uri']['#description']);
+    $this->assertSame('Start typing a page or program name, then pick it from the list. Now links to: <em class="placeholder">Summer camps in Orléans</em>. To link to a heading on this page, type # and the heading in lowercase with hyphens, without accents or punctuation, for example #our-camps for "Our camps". Use the heading in this page\'s language. If someone renames or removes the heading, the page won\'t save until this link matches.', $this->description($element));
     $this->assertSame('before', $element['#description_display']);
 
     // An empty button: only the plain help.
@@ -128,7 +136,7 @@ class BannerImageRequiredTest extends KernelTestBase {
     $page->get('field_banner_primary')->appendItem();
     $element = ['uri' => ['#description' => 'x']];
     picc_ext_field_widget_single_element_linkit_form_alter($element, new FormState(), ['items' => $page->get('field_banner_primary'), 'delta' => 0]);
-    $this->assertSame('Start typing a page or program name, then pick it from the list.', (string) $element['uri']['#description']);
+    $this->assertSame('Start typing a page or program name, then pick it from the list. To link to a heading on this page, type # and the heading in lowercase with hyphens, without accents or punctuation, for example #our-camps for "Our camps". Use the heading in this page\'s language. If someone renames or removes the heading, the page won\'t save until this link matches.', $this->description($element));
 
     // Other link fields keep linkit's text.
     FieldStorageConfig::create(['field_name' => 'field_other_link', 'entity_type' => 'node', 'type' => 'link'])->save();

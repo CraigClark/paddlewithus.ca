@@ -5,6 +5,7 @@ Practical guides for people who run the club day to day.
 ## Pages
 
 - [Adding a banner to a page](page-banner.md): the banner title on a photo, its text and buttons, French, turning it off
+- [Adding an "On this page" list](page-on-this-page.md): a list of the page's headings, with links, for long pages
 
 ## Activity registration
 

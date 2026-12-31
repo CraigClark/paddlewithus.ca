@@ -18,6 +18,7 @@ dependencies:
     - editor
     - entity_embed
     - media
+    - picc_ext
     - token_filter
     - ui_icons_text
 _core:
@@ -125,6 +126,12 @@ filters:
         card_3x2: card_3x2
         card_4x3: card_4x3
       allowed_media_types: {  }
+  picc_heading_ids:
+    id: picc_heading_ids
+    provider: picc_ext
+    status: true
+    weight: 5
+    settings: {  }
   token_filter:
     id: token_filter
     provider: token_filter

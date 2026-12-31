@@ -79,7 +79,16 @@ function picc_ext_field_widget_single_element_linkit_form_alter(array &$element,
   if ($target && $target->access('view')) {
     $description = t('Start typing a page or program name, then pick it from the list. Now links to: %title.', ['%title' => $target->label()]);
   }
-  $element['uri']['#description'] = $description;
+  // In-page links use the heading's id (picc_heading_ids filter). Each
+  // language has its own headings, so its own ids.
+  $heading = t('To link to a heading on this page, type # and the heading in lowercase with hyphens, without accents or punctuation, for example #our-camps for "Our camps". Use the heading in this page\'s language. If someone renames or removes the heading, the page won\'t save until this link matches.');
+  // Twig prints both translated strings as they are, with nothing marked
+  // safe by hand.
+  $element['uri']['#description'] = [
+    '#type' => 'inline_template',
+    '#template' => '{{ description }} {{ heading }}',
+    '#context' => ['description' => $description, 'heading' => $heading],
+  ];
   // The button's own help ("The main thing you want people to do…") goes
   // under its heading, so it doesn't read as being about the URL.
   $element['#description_display'] = 'before';
@@ -88,12 +97,15 @@ function picc_ext_field_widget_single_element_linkit_form_alter(array &$element,
 /**
  * Implements hook_entity_type_alter().
  *
- * A page with a banner page title needs a primary image. See
- * BannerImageRequiredConstraintValidator.
+ * A page with a banner page title needs a primary image, and a banner
+ * button that links to "#heading" needs that heading in the body. See
+ * BannerImageRequiredConstraintValidator and
+ * BannerHeadingLinkConstraintValidator.
  */
 function picc_ext_entity_type_alter(array &$entity_types): void {
   if (isset($entity_types['node'])) {
     $entity_types['node']->addConstraint('PiccBannerImageRequired');
+    $entity_types['node']->addConstraint('PiccBannerHeadingLink');
   }
 }
 
