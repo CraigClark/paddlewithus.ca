@@ -185,15 +185,12 @@ class ContentImporter {
     $transaction = $this->database->startTransaction();
     try {
       $deferred = [];
-      $orphans = TRUE;
+      // Replaced aliases of entities the export doesn't carry, before any
+      // save: the entities below may take their text. Only rows of entities
+      // this run doesn't save.
+      $this->writeAliases('', $plan['aliases']['']['ops'] ?? []);
       foreach ($changes as $item) {
         $type = $item['record']['type'];
-        // Replaced aliases of entities the export doesn't carry: before
-        // menu links and redirects.
-        if ($orphans && in_array($type, ['menu_link_content', 'redirect'], TRUE)) {
-          $this->writeAliases('', $plan['aliases']['']['ops'] ?? []);
-          $orphans = FALSE;
-        }
         $deferred[] = [$item, match (TRUE) {
           $type === 'file' => $this->saveFile($item, $uid),
           $type === 'crop' => $this->saveCrop($item, $uid),
@@ -205,9 +202,6 @@ class ContentImporter {
         if (isset($plan['aliases'][$key])) {
           $this->writeAliases($key, $plan['aliases'][$key]['ops']);
         }
-      }
-      if ($orphans) {
-        $this->writeAliases('', $plan['aliases']['']['ops'] ?? []);
       }
       // Links and references to entities this run created.
       foreach ($deferred as [$item, $pending]) {
@@ -237,7 +231,8 @@ class ContentImporter {
       // Alias writes by "type:uuid" (or '' for replaced aliases of entities
       // the export doesn't carry), and what they do to redirects.
       'aliases' => [],
-      'alias_removed' => [],
+      // Alias rows whose text this run gives up (deleted or updated), by id.
+      'alias_freed' => [],
       'alias_added' => [],
       'auto_redirects' => [],
       'redirect_deletes' => [],
@@ -271,6 +266,20 @@ class ContentImporter {
       return $depth;
     };
     usort($records, fn($a, $b) => [$order[$a['type']] ?? -1, $a['type'] === 'menu_link_content' ? $depth($a['uuid']) : 0] <=> [$order[$b['type']] ?? -1, $b['type'] === 'menu_link_content' ? $depth($b['uuid']) : 0]);
+
+    // Replaced aliases of entities the export doesn't carry, first: their
+    // text is free for the entities below.
+    foreach ($replaced as $key => $entries) {
+      if (isset($in_export[$key])) {
+        continue;
+      }
+      [$type, $uuid] = explode(':', $key, 2);
+      $target = in_array($type, static::ALLOWED, TRUE) ? $this->find($type, $uuid) : NULL;
+      if ($target) {
+        $this->planReplaced($entries, $target, "$type $uuid", '', $plan);
+      }
+      unset($replaced[$key]);
+    }
 
     foreach ($records as $record) {
       $type = $record['type'];
@@ -347,6 +356,9 @@ class ContentImporter {
         $plan['refusals'][] = "$name: $conflict Fields that differ: " . implode(', ', array_keys($diffs)) . '. Reconcile by hand, export again, and rerun.';
         continue;
       }
+      if ($accepted = $this->accepted($record, $target)) {
+        $plan['lines'][] = "$name: $accepted";
+      }
       if ($uid !== NULL) {
         array_push($plan['refusals'], ...$this->violations($record, $target, $uid, $name));
       }
@@ -358,15 +370,6 @@ class ContentImporter {
         $plan['lines'][] = "$name: turn pathauto off.";
       }
     }
-    // Replaced aliases of entities the export doesn't carry.
-    foreach ($replaced as $key => $entries) {
-      [$type, $uuid] = explode(':', $key, 2);
-      $target = in_array($type, static::ALLOWED, TRUE) ? $this->find($type, $uuid) : NULL;
-      if ($target) {
-        $this->planReplaced($entries, $target, "$type $uuid", '', $plan);
-      }
-    }
-
     // Every reference must be in the export or on this site.
     foreach ($export['required'] ?? [] as [$type, $uuid]) {
       if (isset($in_export["$type:$uuid"])) {
@@ -421,8 +424,30 @@ class ContentImporter {
     if (in_array($current, $record['history'], TRUE)) {
       return NULL;
     }
+    $accept = $record['accept_target_revision'] ?? NULL;
+    if ($accept === $current) {
+      return NULL;
+    }
     $last = end($record['history']);
-    return sprintf('changed on this site since the local copy (revision %d of %s here, last local revision %d).', $current[0], $current[1] ? date('Y-m-d H:i', $current[1]) : '?', $last[0] ?? 0);
+    $message = sprintf('changed on this site since the local copy (revision %d of %s here, last local revision %d).', $current[0], $current[1] ? date('Y-m-d H:i', $current[1]) : '?', $last[0] ?? 0);
+    if ($accept) {
+      $message .= sprintf(' The manifest accepts revision %d of %s, not this one.', $accept[0], date('Y-m-d H:i:s', $accept[1]));
+    }
+    return $message;
+  }
+
+  /**
+   * Returns the report line for a target revision the manifest accepts.
+   */
+  protected function accepted(array $record, ContentEntityInterface $target): ?string {
+    $accept = $record['accept_target_revision'] ?? NULL;
+    if (!$accept || $record['created_by_script'] || !$target->getEntityType()->isRevisionable()) {
+      return NULL;
+    }
+    if ($this->codec->revisionStamp($target) === $accept) {
+      return sprintf('the local copy replaces revision %d of %s here, which the manifest accepts.', $accept[0], date('Y-m-d H:i:s', $accept[1]));
+    }
+    return 'accept_target_revision isn\'t needed: this site is at a local revision.';
   }
 
   /**
@@ -887,6 +912,8 @@ class ContentImporter {
           continue 2;
         }
         $writes[] = ['op' => 'update', 'id' => $id, 'from' => $alias->getAlias(), 'alias' => $to, 'langcode' => $langcode];
+        // Its old text is free after the run, for the taken and live checks.
+        $plan['alias_freed'][$id] = TRUE;
         $plan['lines'][] = $id === $script
           ? "$name: update alias " . $alias->uuid() . ' from ' . $alias->getAlias() . " to $to (script-made product)."
           : "$name: update alias " . $alias->getAlias() . " to $to ($langcode).";
@@ -951,7 +978,7 @@ class ContentImporter {
         }
         if ($alias->uuid() === $entry['uuid'] || $alias->getAlias() === $entry['alias']) {
           $deletes[] = ['op' => 'delete', 'id' => $id, 'alias' => $alias->getAlias(), 'langcode' => $entry['langcode'], 'path' => $path];
-          $plan['alias_removed'][$id] = TRUE;
+          $plan['alias_freed'][$id] = TRUE;
           $plan['lines'][] = "$name: delete alias " . $alias->getAlias() . " ({$entry['langcode']}) for $path" . ($newest ? ", replaced by $newest." : '.');
           unset($here[$id]);
           continue 2;
@@ -1012,7 +1039,7 @@ class ContentImporter {
     $storage = $this->storage('path_alias');
     $ids = $storage->getQuery()->accessCheck(FALSE)->condition('alias', $alias)->condition('langcode', [$langcode, 'und'], 'IN')->execute();
     foreach ($storage->loadMultiple($ids) as $id => $other) {
-      if (empty($plan['alias_removed'][$id]) && $other->getPath() !== $path) {
+      if (empty($plan['alias_freed'][$id]) && $other->getPath() !== $path) {
         return $other->getPath();
       }
     }
@@ -1029,7 +1056,7 @@ class ContentImporter {
       $query->condition('langcode', [$langcode, 'und'], 'IN');
     }
     foreach ($this->storage('path_alias')->loadMultiple($query->execute()) as $id => $row) {
-      if (empty($plan['alias_removed'][$id])) {
+      if (empty($plan['alias_freed'][$id])) {
         return $row->getPath();
       }
     }

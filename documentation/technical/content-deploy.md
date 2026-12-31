@@ -28,6 +28,7 @@ The manifest is YAML:
 - `path` in a bundle's field list carries its aliases (below). Pathauto must be off for every entity that carries `path`: untick "Generate automatic URL alias" and save, in every translation.
 - `fields` needs a list for each media bundle the content uses, for example `media.image: [name, field_media_image]` and `media.remote_video: [name, field_media_oembed_video]`. The export stops on a media bundle with no list.
 - `created_by_script: true` on an entry: a script made it on the target, so the import skips its conflict check (products 36 to 38).
+- `accept_target_revision: {rev: 399, time: '2026-12-16T20:14:43-05:00'}` on an entry: the target has a revision made after the copy that a person has checked, and the local copy should replace it. Give the target's current revision id and its time, with the offset. The export stops when rev or time is missing, when the time has no offset, when the type has no revisions, and when the revision is a local one.
 
 ## Export (local)
 
@@ -80,6 +81,8 @@ Without `--apply` it only lists what it would do. Give `--owner` on the dry run 
 
 Conflict check: the target's current revision must be one of the export's history pairs. A revision made only on the target can share an id with a local one, but not its time. On a conflict, the report names the entity, the fields and the 2 revisions: reconcile by hand, export again and rerun. There's no `--force`. Products have no revisions, so the report lists each product field that differs, per language, with the old and new values cut short. Read those before `--apply`. Entities marked `created_by_script` in the manifest skip the check.
 
+With `accept_target_revision`, the target's current revision may also be the one the manifest names, with the same id and time. The dry run says so ("the local copy replaces revision 399 of … here, which the manifest accepts"). The local copy then replaces that revision and any earlier target-only ones. Any other target revision is still a conflict, and the refusal names the revision the manifest accepts. A target that's still at a local revision gets the line "accept_target_revision isn't needed", and the run goes on.
+
 Files: a file is unchanged when the target has its UUID at the same uri with the same bytes. The command passes the export folder (the folder of `--file`) to the import, which reads the bytes from it. The dry run gives the number and total size of the files it would write. Crops get the same conflict check as pages. Their revision time is in `revision_timestamp`, since crop has no `revision_created`.
 
 Values are compared first, so an unchanged entity is skipped, and a second run says "Nothing to change." The stored `href` of a link with `data-entity-uuid` isn't compared. It can hold a local node id, and core's `entity_links` filter (on in Full HTML) rebuilds the href from the UUID when the text is shown, keeping the query and the fragment. Basic HTML's Linkit filter does the same.
@@ -106,9 +109,13 @@ It refuses:
 - 2 or more unknown aliases on a script-made product, in 1 language
 - a language-neutral alias on the path
 - a run where the newest alias on the target wouldn't be the export's newest, since that's the one the page shows
-- an alias that another path already has in that language
+- an alias that another path already has in that language, unless this run deletes that row or updates it to other text
 - an alias UUID that's in the target's Trash, or that's another alias on the target
 - a replaced alias whose UUID is on the target with other text. A replaced alias that's already gone is fine.
+
+A same-site dry run (local against local) refuses a replaced alias that was renamed in place locally, for example the spring sprint's `35c15524…`, which is `/program/sprint-de-printemps-2026` here and `/program/sprint-de-printemps` on prod. That's expected, not a failure. Only a target with prod's rows passes.
+
+An updated alias frees its old text: a redirect from the old text counts as from no live alias, and another path may take the old text in the same run.
 
 Each alias change also goes through the redirect module (auto redirect is on): a changed alias makes a redirect from the old one, unless an enabled one is already there (in that language or language-neutral), and a new alias deletes redirects from itself. The dry run lists both. The report ends "N alias writes." and, with `--apply`, "Saved N entities and M alias writes."
 
@@ -128,13 +135,14 @@ Menu links get the usual conflict check, log and revision user (they have no own
 
 ### Order
 
-Files, crops, media, nodes, blocks, products, then menu links and redirects. Each entity's alias writes follow its save. The replaced aliases of entities the export doesn't carry are deleted before the first menu link or redirect.
+First the replaced aliases of entities the export doesn't carry, so the exported entities can take their text. Then files, crops, media, nodes, blocks, products, menu links and redirects. Each entity's alias writes follow its save. An entity that takes the old text of another exported entity's alias update is still refused when it comes first in the order: reconcile by hand.
 
 ## Tests
 
 Kernel `ContentDeployTest` (picc_ext), with the `picc_ext_deploy_test` module, which records every entity save and delete:
 - round trip in 2 languages: the dry run writes nothing, a body href with another node id isn't a change, `--apply` needs maintenance mode, the banner link is remapped to the target's id by UUID, the French translation is created, the log and revision user, only nodes are saved, and a rerun says "Nothing to change"
 - conflicts: a target revision with a local id but another time, and an edit made only on the target, are refused and nothing is saved. `created_by_script` skips the check.
+- accept a target revision: the named revision is replaced by the local copy, the same id with another time is still a conflict, a later target edit is a conflict again, and a target at a local revision gets "isn't needed". The export reads the time quoted or unquoted, and stops on a time with no offset, a missing rev, and a local revision.
 - owner: new pages and their French translations belong to the owner, a new block is created, the dry run reports the account, and the name isn't in the report, the export or the log. An owner that doesn't exist is refused.
 - products: the field diff, only the product is saved, no row count changes for users, profiles, orders, order items, variations, products, stores or stock (locations, transactions, levels), and a missing product is refused, not created
 - validation: a banner button that links to a missing heading is refused, and the matching heading lets it through
@@ -157,5 +165,7 @@ Kernel `ContentDeployAliasTest` (set 3), with Trash on for aliases as on the sit
 - a link to a page created in the same run: the 2nd-pass save keeps the alias writes
 - redirects: an update by UUID, "already here" by source, a clash refused, and a redirect from a live alias refused
 - menu links: a parent and child saved in order with the link remapped, and an unknown menu or static parent refused
+- the node 122 shape: the alias row is renamed in place locally. The update frees the old text, the export's redirect from it is "the alias change makes it", one to another page is refused, and a rerun says "Nothing to change."
+- the product 18 shape: an entity not in the export holds the alias the exported page needs. Its replaced alias is deleted first, the page takes the alias, and no node is saved. A same-site run refuses the entry, as the row was renamed in place.
 
 Kernel `ContentDeployTrashTest`: a page in the target's Trash is refused, not created again. It's its own class because with Trash on, the deletes in `ContentDeployTest` would only be soft deletes.

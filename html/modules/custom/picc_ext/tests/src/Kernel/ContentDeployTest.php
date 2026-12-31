@@ -280,6 +280,83 @@ class ContentDeployTest extends CommerceKernelTestBase {
   }
 
   /**
+   * The manifest can accept 1 known target revision: the local copy then
+   * replaces it, and any other target revision is still a conflict.
+   */
+  public function testAcceptTargetRevision(): void {
+    $this->editLocally();
+    $export = $this->export();
+    $this->revertToCopy();
+    $this->maintenance();
+    $name = 'node ' . $this->page->uuid() . ' (Camps)';
+
+    // Not needed while the target is at a local revision.
+    $spare = $export;
+    $spare['entities'][0]['accept_target_revision'] = [9999, 3000];
+    $this->assertContains("$name: accept_target_revision isn't needed: this site is at a local revision.", $this->import($spare));
+
+    // The known edit on the target, as on prod.
+    $page = Node::load($this->page->id());
+    $page->setNewRevision(TRUE);
+    $page->setRevisionCreationTime(3000);
+    $page->setTitle('Edited on prod');
+    $page->save();
+    $rev = (int) $page->getRevisionId();
+
+    // Another time on the same revision id is still a conflict.
+    $wrong = $export;
+    $wrong['entities'][0]['accept_target_revision'] = [$rev, 3001];
+    $refusal = current(preg_grep('/^REFUSED/', $this->import($wrong)));
+    $this->assertStringContainsString('changed on this site since the local copy', $refusal);
+    $this->assertStringContainsString(sprintf('The manifest accepts revision %d of %s, not this one.', $rev, date('Y-m-d H:i:s', 3001)), $refusal);
+
+    $export['entities'][0]['accept_target_revision'] = [$rev, 3000];
+    $lines = $this->import($export);
+    $this->assertEmpty(preg_grep('/^REFUSED/', $lines), implode("\n", $lines));
+    $this->assertContains(sprintf('%s: the local copy replaces revision %d of %s here, which the manifest accepts.', $name, $rev, date('Y-m-d H:i:s', 3000)), $lines);
+    $lines = $this->import($export, TRUE);
+    $this->assertSame('Saved 1 entities.', end($lines), implode("\n", $lines));
+    $this->assertSame('Camps', Node::load($this->page->id())->label());
+    $lines = $this->import($export);
+    $this->assertSame('Nothing to change.', end($lines));
+
+    // A later edit on the target is a conflict again.
+    $page = Node::load($this->page->id());
+    $page->setNewRevision(TRUE);
+    $page->setRevisionCreationTime(4000);
+    $page->setTitle('Edited again');
+    $page->save();
+    $this->assertStringContainsString('changed on this site since the local copy', current(preg_grep('/^REFUSED/', $this->import($export))));
+  }
+
+  /**
+   * The manifest's accept_target_revision is checked by the export.
+   */
+  public function testAcceptTargetRevisionManifest(): void {
+    $this->editLocally();
+    $entry = fn(string $accept) => '      accept_target_revision: ' . $accept . "\n";
+    $record = $this->export($entry("{rev: 9999, time: '1970-01-01T00:50:00+00:00'}"))['entities'][0];
+    $this->assertSame([9999, 3000], $record['accept_target_revision']);
+    // Unquoted, the YAML gives a timestamp.
+    $this->assertSame([9999, 3000], $this->export($entry('{rev: 9999, time: 1970-01-01T00:50:00+00:00}'))['entities'][0]['accept_target_revision']);
+
+    $name = 'node ' . $this->page->uuid();
+    $refused = function (string $accept, string $message) use ($entry): void {
+      try {
+        $this->export($entry($accept));
+        $this->fail("No refusal for $accept.");
+      }
+      catch (\RuntimeException $e) {
+        $this->assertSame($message, $e->getMessage());
+      }
+    };
+    $refused("{rev: 9999, time: '1970-01-01 00:50'}", "$name: accept_target_revision time \"1970-01-01 00:50\" isn't an ISO time with its offset, for example 2026-12-16T20:14:43-05:00.");
+    $refused('{time: 3000}', "$name: accept_target_revision needs rev (a revision id) and time, for example {rev: 399, time: '2026-12-16T20:14:43-05:00'}.");
+    [$rev, $time] = $this->container->get('picc_ext.content_codec')->revisionStamp($this->page);
+    $refused("{rev: $rev, time: $time}", "$name: revision $rev is a local revision, so it needs no accept_target_revision.");
+  }
+
+  /**
    * New entities belong to --owner, whose name is never written out.
    */
   public function testCreateAndOwner(): void {

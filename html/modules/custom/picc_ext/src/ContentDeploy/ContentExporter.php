@@ -110,7 +110,11 @@ class ContentExporter {
         if ($allowed === NULL) {
           throw new \RuntimeException("The manifest has no field list for $entity_type_id." . $entity->bundle() . '.');
         }
-        $export['entities'][] = $this->entity($entity, $allowed, $status_only, !empty($entry['created_by_script']), $references, $export['report']);
+        $record = $this->entity($entity, $allowed, $status_only, !empty($entry['created_by_script']), $references, $export['report']);
+        if (isset($entry['accept_target_revision'])) {
+          $record['accept_target_revision'] = $this->acceptedRevision($entry['accept_target_revision'], $record, $entity);
+        }
+        $export['entities'][] = $record;
       }
     }
 
@@ -261,6 +265,40 @@ class ContentExporter {
     $process = new Process(['git', '-C', $repo, 'check-ignore', '-q', $relative . '/content.json']);
     $process->run();
     return $process->getExitCode() === 0;
+  }
+
+  /**
+   * Returns a target revision the manifest accepts, as [revision id, time].
+   *
+   * The manifest gives the target's revision id and its time, for example
+   * {rev: 399, time: '2026-12-16T20:14:43-05:00'}, with the offset. The import
+   * then lets the local copy replace that revision, and only that one.
+   */
+  protected function acceptedRevision(mixed $accept, array $record, ContentEntityInterface $entity): array {
+    $name = $record['type'] . ' ' . $record['uuid'];
+    if (!is_array($accept) || !isset($accept['rev'], $accept['time']) || !is_int($accept['rev']) || $accept['rev'] < 1) {
+      throw new \RuntimeException("$name: accept_target_revision needs rev (a revision id) and time, for example {rev: 399, time: '2026-12-16T20:14:43-05:00'}.");
+    }
+    if ($record['history'] === NULL || !$entity->getEntityType()->isRevisionable()) {
+      throw new \RuntimeException("$name: accept_target_revision is only for types with revisions.");
+    }
+    // An unquoted ISO time comes out of the YAML as a timestamp.
+    $time = $accept['time'];
+    if (is_string($time)) {
+      $parsed = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $time);
+      if (!$parsed) {
+        throw new \RuntimeException("$name: accept_target_revision time \"$time\" isn't an ISO time with its offset, for example 2026-12-16T20:14:43-05:00.");
+      }
+      $time = $parsed->getTimestamp();
+    }
+    if (!is_int($time)) {
+      throw new \RuntimeException("$name: accept_target_revision time isn't an ISO time with its offset.");
+    }
+    $pair = [$accept['rev'], $time];
+    if (in_array($pair, $record['history'], TRUE)) {
+      throw new \RuntimeException("$name: revision {$accept['rev']} is a local revision, so it needs no accept_target_revision.");
+    }
+    return $pair;
   }
 
   /**

@@ -288,6 +288,92 @@ class ContentDeployAliasTest extends CommerceKernelTestBase {
   }
 
   /**
+   * Node 122's shape: the alias row has the same UUID on both sides, renamed
+   * locally. The update frees the old text, so the export's redirect from it
+   * is the one the redirect module makes.
+   */
+  public function testUpdateFreesOldText(): void {
+    $page = $this->path($this->page);
+    $row = $this->alias($page, '/code-of-conduct', 'en');
+    $make = function (string $to): Redirect {
+      $redirect = Redirect::create();
+      $redirect->setSource('code-conduct');
+      $redirect->setRedirect($to);
+      $redirect->setLanguage('en');
+      $redirect->setStatusCode(301);
+      $redirect->save();
+      return $redirect;
+    };
+    $redirect = $make($page);
+    $export = $this->export("  node:\n    - uuid: {$this->page->uuid()}\n  redirect:\n    - uuid: {$redirect->uuid()}\n");
+    $this->assertNothing($export);
+
+    // Prod: the same row with the old text, and no redirect yet.
+    $redirect->delete();
+    $row->setAlias('/code-conduct')->save();
+    // The rename made a redirect from /code-of-conduct, which prod doesn't
+    // have.
+    $redirects = $this->container->get('entity_type.manager')->getStorage('redirect');
+    $redirects->delete($redirects->loadMultiple());
+
+    $lines = $this->import($export);
+    $name = "node {$this->page->uuid()} (Regattas)";
+    $this->assertEmpty(preg_grep('/^REFUSED/', $lines), implode("\n", $lines));
+    $this->assertContains("$name: update alias /code-conduct to /code-of-conduct (en).", $lines);
+    $this->assertContains("Add redirect /code-conduct (en) -> $page: the redirect module makes it for the old alias.", $lines);
+    $this->assertContains("redirect {$redirect->uuid()} (/code-conduct): the alias change makes it.", $lines);
+
+    // To another page, the export's redirect clashes with the one made.
+    $other = $export;
+    foreach ($other['entities'] as &$record) {
+      if ($record['type'] === 'redirect') {
+        $record['redirect'] = ['uri' => 'internal:' . $this->path($this->other)];
+      }
+    }
+    unset($record);
+    $this->assertContains("REFUSED: redirect {$redirect->uuid()} (/code-conduct): the alias change makes a redirect from /code-conduct (en) to $page, and this one is different. Reconcile by hand.", $this->import($other));
+
+    $lines = $this->import($export, TRUE);
+    $this->assertSame('Saved 0 entities and 1 alias writes.', end($lines), implode("\n", $lines));
+    $this->assertSame('/code-of-conduct', PathAlias::load($row->id())->getAlias());
+    $this->assertSame('internal:' . $page, $this->container->get('redirect.repository')->findMatchingRedirect('code-conduct', [], 'en')->get('redirect_redirect')->uri);
+    $lines = $this->import($export);
+    $this->assertSame('Nothing to change.', end($lines), implode("\n", $lines));
+  }
+
+  /**
+   * Product 18's shape: an entity the export doesn't carry holds the alias
+   * the exported entity needs. Its replaced alias is planned and deleted
+   * before the exported entity's aliases.
+   */
+  public function testOrphanReplacedFirst(): void {
+    $page = $this->path($this->page);
+    $held = $this->path($this->other);
+    $old = $this->alias($held, '/sprint-2026', 'fr');
+    $new = $this->alias($page, '/sprint', 'fr');
+    $export = $this->export("  node:\n    - uuid: {$this->page->uuid()}\n  replaced_aliases:\n    - uuid: {$old->uuid()}\n      path: $held\n      alias: /sprint\n      langcode: fr\n");
+    // Here the row was renamed in place, so a same-site run refuses it.
+    $this->assertContains("REFUSED: node {$this->other->uuid()}: the replaced alias {$old->uuid()} is /sprint-2026 here, not /sprint. Reconcile by hand.", $this->import($export));
+
+    // Prod: the held row still has the alias, and the page has none.
+    $this->purge($new);
+    $old->setAlias('/sprint')->save();
+    $lines = $this->import($export);
+    $this->assertEmpty(preg_grep('/^REFUSED/', $lines), implode("\n", $lines));
+    $this->assertContains("node {$this->other->uuid()}: delete alias /sprint (fr) for $held.", $lines);
+    $this->assertContains("node {$this->page->uuid()} (Regattas): create alias /sprint (fr).", $lines);
+
+    picc_ext_deploy_test_writes(TRUE);
+    $lines = $this->import($export, TRUE);
+    $this->assertSame('Saved 0 entities and 2 alias writes.', end($lines), implode("\n", $lines));
+    $this->assertSame($page, $this->container->get('path_alias.repository')->lookupByAlias('/sprint', 'fr')['path']);
+    $this->assertNull($this->container->get('path_alias.repository')->lookupBySystemPath($held, 'fr'));
+    $this->assertNotContains('save node', picc_ext_deploy_test_writes());
+    $lines = $this->import($export);
+    $this->assertSame('Nothing to change.', end($lines), implode("\n", $lines));
+  }
+
+  /**
    * Old aliases that still work are kept: 2 on both sides is no change.
    */
   public function testExtraAliasesKept(): void {
