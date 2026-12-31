@@ -106,6 +106,28 @@ class FieldCodec {
   }
 
   /**
+   * Returns the field that holds a revision's time, or NULL.
+   *
+   * Most types name it in the revision_created metadata key. Crop has no
+   * such key: its time is in revision_timestamp.
+   */
+  public function revisionTimeField(ContentEntityInterface $entity): ?string {
+    $field = $entity->getEntityType()->getRevisionMetadataKey('revision_created');
+    if ($field && $entity->hasField($field)) {
+      return $field;
+    }
+    return $entity->hasField('revision_timestamp') ? 'revision_timestamp' : NULL;
+  }
+
+  /**
+   * Returns [revision id, revision time] for the loaded revision.
+   */
+  public function revisionStamp(ContentEntityInterface $entity): array {
+    $field = $this->revisionTimeField($entity);
+    return [(int) $entity->getRevisionId(), $field ? (int) $entity->get($field)->value : NULL];
+  }
+
+  /**
    * Encodes 1 link item.
    */
   protected function encodeLink(array $value, array &$references): array {

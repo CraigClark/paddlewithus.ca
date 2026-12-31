@@ -5,6 +5,7 @@ namespace Drupal\picc_ext\ContentDeploy;
 use Drupal\Component\Serialization\Json;
 use Drupal\Component\Serialization\Yaml;
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\RevisionableInterface;
 use Drupal\Core\File\FileExists;
@@ -15,7 +16,8 @@ use Symfony\Component\Process\Process;
  * Writes the refresh content listed in a manifest to an export folder.
  *
  * Refresh H16. Run locally: drush picc-ext:content-export. The folder holds
- * content.json (and later the media files). It holds unpublished pages and
+ * content.json and files/<file uuid>/<name>, the bytes of every file the
+ * carried media use. It holds unpublished pages and
  * board-review markup, and the repo is public: it must be outside the repo,
  * or in a folder git ignores outside html/ (deploy-exports/).
  *
@@ -23,6 +25,12 @@ use Symfony\Component\Process\Process;
  * UUID (see FieldCodec). Each revisionable entity carries its local revision
  * history as [revision id, revision time] pairs, for the import's conflict
  * check.
+ *
+ * Media: every media a carried entity refers to is carried too, with every
+ * translation (alt text is per language), using the manifest's field list
+ * for its bundle. Each file those media use gets a record (uri, name, type,
+ * sha256) and its bytes, and each crop on the file (the focal point) gets a
+ * record of its own.
  */
 class ContentExporter {
 
@@ -34,12 +42,18 @@ class ContentExporter {
     'node_status_only' => 'node',
     'block_content' => 'block_content',
     'commerce_product' => 'commerce_product',
+    'media' => 'media',
   ];
 
   /**
-   * Manifest sections the next review sets add (media, menus, redirects).
+   * Manifest sections the next review set adds (menus, redirects).
    */
-  const LATER = ['media', 'menu_link_content', 'redirect'];
+  const LATER = ['menu_link_content', 'redirect'];
+
+  /**
+   * The only file scheme the export carries.
+   */
+  const SCHEME = 'public://';
 
   /**
    * Fields the next review sets add, or that are never carried.
@@ -92,6 +106,8 @@ class ContentExporter {
     foreach ($export['entities'] as $record) {
       $listed[$record['type'] . ':' . $record['uuid']] = TRUE;
     }
+    $this->addMedia($export, $listed, $references, $fields);
+    $this->addFiles($export, $listed, $references);
     foreach ($references as $key => $reference) {
       if (!isset($listed[$key])) {
         $export['required'][$key] = $reference;
@@ -128,7 +144,98 @@ class ContentExporter {
     $this->fileSystem->prepareDirectory($out, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
     $real = realpath($out);
     unset($export['report']);
+    // The bytes of each file, checked against the record after the copy.
+    foreach ($export['entities'] as $record) {
+      if ($record['type'] !== 'file') {
+        continue;
+      }
+      $folder = $real . '/files/' . $record['uuid'];
+      $this->fileSystem->prepareDirectory($folder, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
+      $copy = $this->fileSystem->copy($record['uri'], $folder . '/' . basename($record['uri']), FileExists::Replace);
+      if (hash_file('sha256', $copy) !== $record['sha256']) {
+        throw new \RuntimeException("The copy of {$record['uri']} doesn't match the file.");
+      }
+    }
     return $this->fileSystem->saveData(Json::encode($export), $real . '/content.json', FileExists::Replace);
+  }
+
+  /**
+   * Adds every referenced media the manifest doesn't list.
+   */
+  protected function addMedia(array &$export, array &$listed, array &$references, array $fields): void {
+    do {
+      $added = FALSE;
+      foreach ($references as $key => [$type, $uuid]) {
+        if ($type !== 'media' || isset($listed[$key])) {
+          continue;
+        }
+        $media = $this->loadByUuid('media', $uuid);
+        $allowed = $fields['media.' . $media->bundle()] ?? NULL;
+        if ($allowed === NULL) {
+          throw new \RuntimeException("The content uses media $uuid (" . $media->bundle() . '), and the manifest has no field list for media.' . $media->bundle() . '.');
+        }
+        $export['entities'][] = $this->entity($media, $allowed, FALSE, FALSE, $references, $export['report']);
+        $listed[$key] = TRUE;
+        $added = TRUE;
+      }
+    } while ($added);
+  }
+
+  /**
+   * Adds a record for each referenced file, and for each crop on it.
+   */
+  protected function addFiles(array &$export, array &$listed, array $references): void {
+    $count = 0;
+    $bytes = 0;
+    $crop_storage = $this->entityTypeManager->hasDefinition('crop') ? $this->entityTypeManager->getStorage('crop') : NULL;
+    foreach ($references as $key => [$type, $uuid]) {
+      if ($type !== 'file' || isset($listed[$key])) {
+        continue;
+      }
+      $file = $this->loadByUuid('file', $uuid);
+      $uri = $file->getFileUri();
+      if (!str_starts_with($uri, static::SCHEME) || str_contains($uri, '..')) {
+        throw new \RuntimeException("File $uuid is at $uri. The export only carries " . static::SCHEME . ' files.');
+      }
+      $real = $this->fileSystem->realpath($uri);
+      if (!$real || !is_file($real)) {
+        throw new \RuntimeException("File $uuid ($uri) has no bytes on this site.");
+      }
+      $export['entities'][] = [
+        'type' => 'file',
+        'uuid' => $uuid,
+        'uri' => $uri,
+        'filename' => $file->getFilename(),
+        'filemime' => $file->getMimeType(),
+        'size' => filesize($real),
+        'sha256' => hash_file('sha256', $real),
+      ];
+      $listed[$key] = TRUE;
+      $count++;
+      $bytes += filesize($real);
+      if (!$crop_storage) {
+        continue;
+      }
+      $ids = $crop_storage->getQuery()->accessCheck(FALSE)->condition('entity_type', 'file')->condition('entity_id', $file->id())->sort('cid')->execute();
+      foreach ($crop_storage->loadMultiple($ids) as $crop) {
+        $export['entities'][] = [
+          'type' => 'crop',
+          'uuid' => $crop->uuid(),
+          'bundle' => $crop->bundle(),
+          'langcode' => $crop->language()->getId(),
+          'history' => $this->history($crop),
+          'file_uuid' => $uuid,
+          'x' => (int) $crop->get('x')->value,
+          'y' => (int) $crop->get('y')->value,
+          'width' => (int) $crop->get('width')->value,
+          'height' => (int) $crop->get('height')->value,
+        ];
+        $listed['crop:' . $crop->uuid()] = TRUE;
+      }
+    }
+    if ($count) {
+      $export['report'][] = sprintf('%d files, %s.', $count, ByteSizeMarkup::create($bytes));
+    }
   }
 
   /**
@@ -208,11 +315,12 @@ class ContentExporter {
     }
     $storage = $this->entityTypeManager->getStorage($entity->getEntityTypeId());
     $ids = $storage->getQuery()->accessCheck(FALSE)->allRevisions()->condition($definition->getKey('id'), $entity->id())->sort($definition->getKey('revision'))->execute();
-    $created = $definition->getRevisionMetadataKey('revision_created');
+    if (!$this->codec->revisionTimeField($entity)) {
+      throw new \RuntimeException($entity->getEntityTypeId() . ' has revisions but no revision time, so the import can\'t check it for conflicts.');
+    }
     $history = [];
     foreach (array_keys($ids) as $revision_id) {
-      $revision = $storage->loadRevision($revision_id);
-      $history[] = [(int) $revision_id, $created && $revision->hasField($created) ? (int) $revision->get($created)->value : NULL];
+      $history[] = $this->codec->revisionStamp($storage->loadRevision($revision_id));
     }
     return $history;
   }

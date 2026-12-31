@@ -6,10 +6,10 @@ The content session keeps the manifest (the list of entities and fields to carry
 
 ## What's done so far
 
-This is review set 1 of 3:
+Review sets 1 and 2 of 3 are built:
 
 1. Nodes, blocks and products, with translations, the conflict check, the owner and the type guard. Done.
-2. Media, files and focal point crops. Not done: the export lists `media` as "left for a later review set", and the import refuses a media reference that isn't already on the target.
+2. Media, files and focal point crops. Done.
 3. Menu links, path aliases and redirects. Not done. The `path` field is skipped for now.
 
 Don't run the import with `--apply` on any site until set 3 is in. Saving a page without its `path` lets pathauto make a new alias, and redirect can then add redirects from the old one.
@@ -21,7 +21,9 @@ The manifest is YAML:
 - `entities`: the UUIDs to carry, by section.
   - `node`, `block_content` and `commerce_product`: the label and status in every translation, plus the bundle's fields.
   - `node_status_only`: the label and status of each translation, and no fields.
-  - `media`, `menu_link_content` and `redirect`: skipped until sets 2 and 3.
+  - `media`: the media that changed locally. Every other media the content uses is added on its own, so it doesn't have to be listed. Media have revisions, so every carried media gets the conflict check, the added ones too. A media nobody listed whose alt text or name was edited on prod after the copy stops the run, like any conflict.
+  - `menu_link_content` and `redirect`: skipped until set 3.
+- `fields` needs a list for each media bundle the content uses, for example `media.image: [name, field_media_image]` and `media.remote_video: [name, field_media_oembed_video]`. The export stops on a media bundle with no list.
 - `created_by_script: true` on an entry: a script made it on the target, so the import skips its conflict check (products 36 to 38).
 
 ## Export (local)
@@ -30,16 +32,20 @@ The manifest is YAML:
 drush picc-ext:content-export --manifest=/path/2027-content-manifest.yml --out=/var/www/html/deploy-exports/2027
 ```
 
-It writes `content.json` to the folder. The export holds unpublished pages, and the repo is public. So the folder must be outside the repo, or in a folder git ignores outside `html/`. Use `deploy-exports/` at the repo root: `.gitignore` lists it, and it's never served. The command checks with `git check-ignore` before creating anything, and refuses any other folder in the repo. On the prod server, put the copy outside the web root, never under `html/`. After the prod run, delete both: the local export and the copy on the server.
+It writes `content.json` to the folder, and the bytes of each file to `files/<file uuid>/<name>`, where the name is the last part of the file's uri (it can differ from the file's filename field). It checks each copy's sha256 against the record. The export holds unpublished pages, and the repo is public. So the folder must be outside the repo, or in a folder git ignores outside `html/`. Use `deploy-exports/` at the repo root: `.gitignore` lists it, and it's never served. The command checks with `git check-ignore` before creating anything, and refuses any other folder in the repo. On the prod server, put the copy outside the web root, never under `html/`. After the prod run, delete both: the local export and the copy on the server.
 
 For each entity in the manifest it writes:
 - the label and status in every translation, and the allow-listed fields
 - the revision history as `[revision id, revision time]` pairs, for the import's conflict check (none for products, which have no revisions)
+- media: every media the content uses, in every translation (the alt text is per language). The thumbnail isn't carried: the media makes it again from its file.
+- a record for each file those media use: UUID, uri, name, type, size and sha256. Only `public://` files.
+- a record for each crop on those files (the focal point): UUID, type, file UUID, x, y, width, height and its revision history
+- a report line with the file count and total size, for example "34 files, 57.92 MB."
 - `required`: every entity the content points at that isn't in the export: body links and embeds with `data-entity-uuid`, block embeds (`block_content:UUID` in the body), reference fields, and `entity:` links and `internal:/node/N`, `/product/N`, `/media/N` and `/block/N` links
 
 References are written as UUIDs (`FieldCodec`). A link like `entity:node/159` becomes `entity:node/{id}` plus the target's UUID. A webform reference stays a machine name.
 
-The export stops when the manifest names a type it doesn't carry, a bundle with no field list, a UUID that isn't on the local site, a field the bundle doesn't have, a computed field (such as `metatag`), or a Layout Builder override. It also stops when a link field points at an entity that doesn't exist. It lists body links to `/node/N` or `/product/N` that have no UUID, because they break when the id differs.
+The export stops when the manifest names a type it doesn't carry, a bundle with no field list, a UUID that isn't on the local site, a field the bundle doesn't have, a computed field (such as `metatag`), or a Layout Builder override. It also stops when a link field points at an entity that doesn't exist, when the content uses a media bundle with no field list, when a file isn't `public://` or has `..` in its uri, when a file has no bytes on the local site, and when a copied file's sha256 doesn't match its record. It lists body links to `/node/N` or `/product/N` that have no UUID, because they break when the id differs.
 
 ## Import (prod, once)
 
@@ -49,22 +55,28 @@ drush picc-ext:content-import --file=/path/content.json --owner=NAME --apply
 ```
 
 Without `--apply` it only lists what it would do. Give `--owner` on the dry run too: it says whether the account exists, even when something is refused, so you find a typo early. It plans everything first, and it saves nothing when any of these is true:
-- the export names a type it never writes (anything but node, block_content and commerce_product)
+- the export names a type it never writes (anything but file, crop, media, node, block_content and commerce_product)
 - a product isn't on the target ("Run the product scripts first"). It never creates a product.
 - an entity is in the target's Trash
 - a referenced UUID is neither in the export nor on the target. One in the target's Trash counts as missing.
-- a reference to a type the import can't look up (it looks up node, block_content, commerce_product, media, file and taxonomy_term)
+- a reference to a type the import can't look up (it looks up the types it writes, and taxonomy_term)
+- a file clashes: its UUID is here with another uri or other bytes, its uri belongs to another file, or other bytes are already at its uri. Or its bytes are missing from the export folder, or don't match the export's sha256. It only writes `public://` uris, with no `..`.
+- a file entity is here at the same uri, but its bytes are missing ("Restore them by hand")
+- a new crop's file already has a crop of the same type here (it would get 2 focal points)
+- a crop's file isn't in the export
 - an entity changed on the target since the local copy (a conflict)
 - an entity fails validation, for example a banner button that links to a heading the page no longer has. The plan validates each entity as the `--owner` account would save it, so text formats are checked as a real editor's. Only the fields the import sets are checked. Without `--owner` there's no validation, and the report's first line says "No --owner: validation skipped." Give `--owner` on the dry run.
 - `--apply` without maintenance mode, or without an `--owner` that exists
 
 Conflict check: the target's current revision must be one of the export's history pairs. A revision made only on the target can share an id with a local one, but not its time. On a conflict, the report names the entity, the fields and the 2 revisions: reconcile by hand, export again and rerun. There's no `--force`. Products have no revisions, so the report lists each product field that differs, per language, with the old and new values cut short. Read those before `--apply`. Entities marked `created_by_script` in the manifest skip the check.
 
+Files: a file is unchanged when the target has its UUID at the same uri with the same bytes. The command passes the export folder (the folder of `--file`) to the import, which reads the bytes from it. The dry run gives the number and total size of the files it would write. Crops get the same conflict check as pages. Their revision time is in `revision_timestamp`, since crop has no `revision_created`.
+
 Values are compared first, so an unchanged entity is skipped, and a second run says "Nothing to change." The stored `href` of a link with `data-entity-uuid` isn't compared. It can hold a local node id, and core's `entity_links` filter (on in Full HTML) rebuilds the href from the UUID when the text is shown, keeping the query and the fragment. Basic HTML's Linkit filter does the same.
 
-With `--apply` it saves everything in 1 database transaction. Links to entities created in the same run are set in a 2nd pass, in the same transaction and on the same revision. Each entity gets 1 new revision with the log "Refresh content deploy", and the revision user is `--owner`. New pages and new translations belong to `--owner`. Blocks have no owner, so a new block gets the account only as its revision user. Updates keep their owner. The owner's name is never written to the report, the log or the export.
+With `--apply` it first writes each new file's bytes to its uri (never over an existing file) and checks the sha256 again. Bytes already at the uri with the right sha256, left by a run that stopped part way, are reused. Then it saves everything in 1 database transaction, in the order files, crops, media, then the rest. If anything fails before the commit, it deletes exactly the files this run wrote, never reused ones. New files are permanent and belong to `--owner`. A new crop is set on its file's id on the target, and new media belong to `--owner`. Links to entities created in the same run are set in a 2nd pass, in the same transaction and on the same revision. Each entity gets 1 new revision with the log "Refresh content deploy", and the revision user is `--owner`. New pages and new translations belong to `--owner`. Blocks have no owner, so a new block gets the account only as its revision user. Updates keep their owner. The owner's name is never written to the report, the log or the export.
 
-It never saves, deletes or changes anything outside its allow-list: orders, order items, variations, stock, profiles and users. Saving a product makes Commerce load its variations, but nothing saves them.
+It never saves, deletes or changes anything outside its allow-list. It never writes: orders, order items, variations, stock, profiles and users. Saving a product makes Commerce load its variations, but nothing saves them.
 
 ## Tests
 
@@ -76,5 +88,11 @@ Kernel `ContentDeployTest` (picc_ext), with the `picc_ext_deploy_test` module, w
 - validation: a banner button that links to a missing heading is refused, and the matching heading lets it through
 - export folder: refused in the repo, in `html/` and with `..`, allowed in `deploy-exports/` and outside the repo
 - refusals: a type outside the allow-list, a missing reference, and a manifest section the export doesn't carry
+
+Kernel `ContentDeployMediaTest` (set 2):
+- round trip: a page's media in English and French, with its file and focal point. The dry run reports the file count and size and writes no file, bytes, crop or media. `--apply` gives the file the same uri and bytes, permanent, owned by the owner, with a file_usage row from the media. The crop is on the new file id, the media has its alt text in both languages, and the page uses the media's new id. Only files, crops, media and nodes are saved, and a rerun says "Nothing to change."
+- rollback: a failure in the transaction leaves no file entity, no bytes, no crop and no media. Bytes left by an earlier run are reused, and kept when a run fails.
+- file refusals: other bytes under the same UUID, a uri that belongs to another file, other bytes at the uri, corrupt or missing bytes in the export folder, and a uri that isn't `public://` or has `..`
+- crops: a crop that changed on the target (the same revision id with another time) is a conflict. A crop still at the copied revision is updated. A 2nd focal point on the same file is refused.
 
 Kernel `ContentDeployTrashTest`: a page in the target's Trash is refused, not created again. It's its own class because with Trash on, the deletes in `ContentDeployTest` would only be soft deletes.

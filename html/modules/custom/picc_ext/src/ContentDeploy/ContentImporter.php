@@ -7,6 +7,9 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\RevisionLogInterface;
+use Drupal\Core\File\FileExists;
+use Drupal\Core\File\FileSystemInterface;
+use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Session\AccountSwitcherInterface;
 use Drupal\Core\State\StateInterface;
@@ -34,18 +37,32 @@ use Drupal\Core\State\StateInterface;
  * read before --apply.
  *
  * Values are compared first, so a second run says "Nothing to change".
+ *
+ * Files and crops (set 2): a file is unchanged when this site has its UUID
+ * at the same uri with the same bytes. A new file's bytes come from the
+ * export folder, checked by sha256, and are written to their uri just before
+ * the transaction, then checked again. If anything fails before the commit,
+ * exactly the files this run wrote are deleted. Bytes already at the uri with
+ * the same sha256 (a run that stopped part way) are reused, never deleted.
+ * A crop is found by UUID, with the same conflict check as other types. A new
+ * crop is refused if its file already has a crop of that type here.
  */
 class ContentImporter {
 
   /**
    * The entity types this import may write.
    */
-  const ALLOWED = ['node', 'block_content', 'commerce_product'];
+  const ALLOWED = ['file', 'crop', 'media', 'node', 'block_content', 'commerce_product'];
 
   /**
    * Types it may also look up as reference targets, never write.
    */
-  const LOOKUP = ['media', 'file', 'taxonomy_term'];
+  const LOOKUP = ['taxonomy_term'];
+
+  /**
+   * The only file scheme the import writes.
+   */
+  const SCHEME = 'public://';
 
   /**
    * The revision log on every save.
@@ -64,6 +81,7 @@ class ContentImporter {
     protected readonly StateInterface $state,
     protected readonly TimeInterface $time,
     protected readonly AccountSwitcherInterface $accountSwitcher,
+    protected readonly FileSystemInterface $fileSystem,
     protected readonly ?object $trashManager = NULL,
   ) {}
 
@@ -77,14 +95,16 @@ class ContentImporter {
    * @param string|null $owner
    *   The user name that owns new entities. Only resolved to a uid: it's
    *   never written to the report or the revision log.
+   * @param string|null $folder
+   *   The export folder, which holds the file bytes.
    *
    * @return string[]
    *   Report lines.
    */
-  public function run(array $export, bool $apply = FALSE, ?string $owner = NULL): array {
+  public function run(array $export, bool $apply = FALSE, ?string $owner = NULL, ?string $folder = NULL): array {
     $this->ids = [];
     $uid = $this->ownerId($owner);
-    $plan = $this->plan($export, $uid);
+    $plan = $this->plan($export, $uid, $folder);
     $lines = $plan['lines'];
     if ($uid === NULL) {
       // Say it first, so nobody reads a clean dry run as validated.
@@ -101,6 +121,10 @@ class ContentImporter {
     if (!$changes) {
       return array_merge($lines, ['Nothing to change.']);
     }
+    $new_files = array_filter($changes, fn($item) => $item['record']['type'] === 'file');
+    if ($new_files) {
+      $lines[] = sprintf('%d files to write, %s.', count($new_files), ByteSizeMarkup::create(array_sum(array_map(fn($item) => $item['record']['size'], $new_files))));
+    }
     if (!$apply) {
       return array_merge($lines, [count($changes) . ' entities to create or update. Nothing saved: run again with --apply.']);
     }
@@ -111,11 +135,29 @@ class ContentImporter {
       return array_merge($lines, ['REFUSED: --owner must name an existing account.', 'Nothing saved.']);
     }
 
+    // The bytes first: the file entities and media need them on disk.
+    $written = [];
+    try {
+      foreach ($new_files as $item) {
+        if (!$item['reuse']) {
+          $this->writeBytes($item, $written);
+        }
+      }
+    }
+    catch (\Throwable $e) {
+      $this->deleteWritten($written);
+      return array_merge($lines, ['FAILED: ' . $e->getMessage(), 'Nothing saved.']);
+    }
+
     $transaction = $this->database->startTransaction();
     try {
       $deferred = [];
       foreach ($changes as $item) {
-        $deferred[] = [$item, $this->save($item, $uid)];
+        $deferred[] = [$item, match ($item['record']['type']) {
+          'file' => $this->saveFile($item, $uid),
+          'crop' => $this->saveCrop($item, $uid),
+          default => $this->save($item, $uid),
+        }];
       }
       // Links and references to entities this run created.
       foreach ($deferred as [$item, $pending]) {
@@ -126,6 +168,7 @@ class ContentImporter {
     }
     catch (\Throwable $e) {
       $transaction->rollBack();
+      $this->deleteWritten($written);
       return array_merge($lines, ['FAILED, rolled back: ' . $e->getMessage(), 'Nothing saved.']);
     }
     $transaction->commitOrRelease();
@@ -136,18 +179,34 @@ class ContentImporter {
   /**
    * Works out what each record needs, and every reason to stop.
    */
-  protected function plan(array $export, ?int $uid): array {
+  protected function plan(array $export, ?int $uid, ?string $folder = NULL): array {
     $plan = ['records' => [], 'lines' => [], 'refusals' => []];
     $in_export = [];
+    $files = [];
     foreach ($export['entities'] ?? [] as $record) {
       $in_export[$record['type'] . ':' . $record['uuid']] = TRUE;
+      if ($record['type'] === 'file') {
+        $files[$record['uuid']] = $record;
+      }
     }
+    // Files, then crops, then media, then what uses them.
+    $records = $export['entities'] ?? [];
+    $order = array_flip(static::ALLOWED);
+    usort($records, fn($a, $b) => ($order[$a['type']] ?? -1) <=> ($order[$b['type']] ?? -1));
 
-    foreach ($export['entities'] ?? [] as $record) {
+    foreach ($records as $record) {
       $type = $record['type'];
-      $name = "$type {$record['uuid']} (" . ($record['translations'][$record['langcode']]['label'] ?? '') . ')';
+      $name = "$type {$record['uuid']} (" . ($record['translations'][$record['langcode'] ?? '']['label'] ?? $record['filename'] ?? $record['bundle'] ?? '') . ')';
       if (!in_array($type, static::ALLOWED, TRUE)) {
         $plan['refusals'][] = "$name: this import never writes $type.";
+        continue;
+      }
+      if ($type === 'file') {
+        $this->planFile($record, $name, $folder, $plan);
+        continue;
+      }
+      if ($type === 'crop') {
+        $this->planCrop($record, $name, $files, $plan);
         continue;
       }
       $target = $this->find($type, $record['uuid']);
@@ -241,8 +300,7 @@ class ContentImporter {
     if ($record['created_by_script'] || $record['history'] === NULL || !$target->getEntityType()->isRevisionable()) {
       return NULL;
     }
-    $created = $target->getEntityType()->getRevisionMetadataKey('revision_created');
-    $current = [(int) $target->getRevisionId(), $created && $target->hasField($created) ? (int) $target->get($created)->value : NULL];
+    $current = $this->codec->revisionStamp($target);
     if (in_array($current, $record['history'], TRUE)) {
       return NULL;
     }
@@ -302,6 +360,187 @@ class ContentImporter {
       }
     }
     return [$entity, $pending];
+  }
+
+  /**
+   * Plans 1 file: unchanged, create (maybe reusing bytes), or refused.
+   */
+  protected function planFile(array $record, string $name, ?string $folder, array &$plan): void {
+    $uri = (string) $record['uri'];
+    if (!str_starts_with($uri, static::SCHEME) || str_contains($uri, '..') || basename($uri) === '') {
+      $plan['refusals'][] = "$name: the import only writes " . static::SCHEME . " files, not $uri.";
+      return;
+    }
+    $target = $this->find('file', $record['uuid']);
+    if ($target) {
+      $here = $this->sha256($target->getFileUri());
+      if ($target->getFileUri() !== $uri) {
+        $plan['refusals'][] = "$name is at " . $target->getFileUri() . " on this site, not $uri. Reconcile by hand.";
+      }
+      elseif ($here === NULL) {
+        $plan['refusals'][] = "$name: the file entity is here, but $uri has no bytes. Restore them by hand.";
+      }
+      elseif ($here !== $record['sha256']) {
+        $plan['refusals'][] = "$name: the file at $uri differs on this site. Reconcile by hand.";
+      }
+      else {
+        $plan['records'][] = ['action' => 'unchanged', 'record' => $record, 'target' => $target];
+      }
+      return;
+    }
+    $taken = $this->storage('file')->loadByProperties(['uri' => $uri]);
+    if ($taken) {
+      $plan['refusals'][] = "$name: another file (" . reset($taken)->uuid() . ") already has $uri on this site.";
+      return;
+    }
+    $source = $this->source($record, $folder);
+    if ($source === NULL || $this->sha256($source) === NULL) {
+      $plan['refusals'][] = "$name: the export folder has no bytes for it (files/{$record['uuid']}/" . basename($uri) . ').';
+      return;
+    }
+    if ($this->sha256($source) !== $record['sha256']) {
+      $plan['refusals'][] = "$name: its bytes in the export folder don't match the export. Export again.";
+      return;
+    }
+    $here = $this->sha256($uri);
+    if ($here !== NULL && $here !== $record['sha256']) {
+      $plan['refusals'][] = "$name: a different file is already at $uri on this site.";
+      return;
+    }
+    $plan['records'][] = ['action' => 'create', 'record' => $record, 'target' => NULL, 'reuse' => $here !== NULL, 'source' => $source];
+    $plan['lines'][] = "$name: create at $uri" . ($here !== NULL ? ', with the bytes already there.' : '.');
+  }
+
+  /**
+   * Plans 1 crop: unchanged, update, create, or refused.
+   */
+  protected function planCrop(array $record, string $name, array $files, array &$plan): void {
+    $file = $files[$record['file_uuid']] ?? NULL;
+    if (!$file) {
+      $plan['refusals'][] = "$name: its file {$record['file_uuid']} isn't in the export.";
+      return;
+    }
+    $target = $this->find('crop', $record['uuid']);
+    if ($target === FALSE) {
+      $plan['refusals'][] = "$name is in this site's Trash. Restore or purge it by hand first.";
+      return;
+    }
+    if (!$target) {
+      $others = $this->storage('crop')->getQuery()->accessCheck(FALSE)->condition('type', $record['bundle'])->condition('uri', $file['uri'])->execute();
+      if ($others) {
+        $other = $this->storage('crop')->load(reset($others));
+        $plan['refusals'][] = "$name: {$file['uri']} already has a {$record['bundle']} crop here (" . $other->uuid() . '). Delete 1 of them by hand first.';
+        return;
+      }
+      $plan['records'][] = ['action' => 'create', 'record' => $record, 'target' => NULL];
+      $plan['lines'][] = "$name: create, on {$file['uri']}.";
+      return;
+    }
+    $diffs = [];
+    foreach (['x', 'y', 'width', 'height'] as $field) {
+      if ((int) $target->get($field)->value !== (int) $record[$field]) {
+        $diffs[] = $field;
+      }
+    }
+    if ($target->get('uri')->value !== $file['uri']) {
+      $diffs[] = 'uri';
+    }
+    if (!$diffs) {
+      $plan['records'][] = ['action' => 'unchanged', 'record' => $record, 'target' => $target];
+      return;
+    }
+    if ($conflict = $this->conflict($record + ['created_by_script' => FALSE], $target)) {
+      $plan['refusals'][] = "$name: $conflict Fields that differ: " . implode(', ', $diffs) . '. Reconcile by hand, export again, and rerun.';
+      return;
+    }
+    $plan['records'][] = ['action' => 'update', 'record' => $record, 'target' => $target];
+    $plan['lines'][] = "$name: update " . implode(', ', $diffs) . '.';
+  }
+
+  /**
+   * Writes 1 file's bytes to its uri, never over another file.
+   */
+  protected function writeBytes(array $item, array &$written): void {
+    $uri = $item['record']['uri'];
+    $directory = dirname($uri);
+    $this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
+    $this->fileSystem->copy($item['source'], $uri, FileExists::Error);
+    $written[] = $uri;
+    if ($this->sha256($uri) !== $item['record']['sha256']) {
+      throw new \RuntimeException("$uri doesn't match the export after the copy.");
+    }
+  }
+
+  /**
+   * Deletes the files this run wrote, and nothing else.
+   */
+  protected function deleteWritten(array $written): void {
+    foreach ($written as $uri) {
+      $this->fileSystem->delete($uri);
+    }
+  }
+
+  /**
+   * Saves 1 new file entity: permanent, owned by the owner.
+   */
+  protected function saveFile(array $item, int $uid): array {
+    $record = $item['record'];
+    $file = $this->storage('file')->create([
+      'uuid' => $record['uuid'],
+      'uri' => $record['uri'],
+      'filename' => $record['filename'],
+      'filemime' => $record['filemime'],
+      'uid' => $uid,
+      'status' => 1,
+    ]);
+    $file->save();
+    $this->ids["file:{$record['uuid']}"] = $file->id();
+    return [];
+  }
+
+  /**
+   * Saves 1 crop, on its file's id here.
+   */
+  protected function saveCrop(array $item, int $uid): array {
+    $record = $item['record'];
+    $file = $this->storage('file')->load($this->resolver(TRUE)('file', $record['file_uuid']));
+    $crop = $item['target'] ?: $this->storage('crop')->create([
+      'type' => $record['bundle'],
+      'uuid' => $record['uuid'],
+      'langcode' => $record['langcode'],
+    ]);
+    $crop->set('entity_type', 'file');
+    $crop->set('entity_id', $file->id());
+    $crop->set('uri', $file->getFileUri());
+    foreach (['x', 'y', 'width', 'height'] as $field) {
+      $crop->set($field, $record[$field]);
+    }
+    // Crop has no revision log interface: set its revision fields by name.
+    $crop->setNewRevision(TRUE);
+    $crop->set('revision_log', static::LOG);
+    $crop->set('revision_uid', $uid);
+    $crop->set('revision_timestamp', $this->time->getRequestTime());
+    $crop->save();
+    $this->ids["crop:{$record['uuid']}"] = $crop->id();
+    return [];
+  }
+
+  /**
+   * Returns the path of a file's bytes in the export folder, or NULL.
+   */
+  protected function source(array $record, ?string $folder): ?string {
+    if ($folder === NULL || $folder === '' || !preg_match('/^[0-9a-f-]{36}$/', (string) $record['uuid'])) {
+      return NULL;
+    }
+    return rtrim($folder, '/') . '/files/' . $record['uuid'] . '/' . basename($record['uri']);
+  }
+
+  /**
+   * Returns the sha256 of a file or uri, or NULL when there are no bytes.
+   */
+  protected function sha256(string $path): ?string {
+    $real = str_contains($path, '://') ? $this->fileSystem->realpath($path) : $path;
+    return $real && is_file($real) ? hash_file('sha256', $real) : NULL;
   }
 
   /**

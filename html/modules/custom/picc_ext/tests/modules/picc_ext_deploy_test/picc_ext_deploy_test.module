@@ -31,6 +31,10 @@ function _picc_ext_deploy_test_record(string $op, EntityInterface $entity): void
  */
 function picc_ext_deploy_test_entity_presave(EntityInterface $entity): void {
   _picc_ext_deploy_test_record('save', $entity);
+  // ContentDeployMediaTest: a failure inside the import's transaction.
+  if ($entity->getEntityTypeId() === 'node' && \Drupal::state()->get('picc_ext_deploy_test.fail_node')) {
+    throw new \RuntimeException('Test failure on node save.');
+  }
 }
 
 /**

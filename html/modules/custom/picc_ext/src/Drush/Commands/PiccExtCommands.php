@@ -124,7 +124,7 @@ class PiccExtCommands extends DrushCommands {
       $this->io()->error('That file isn\'t a content export.');
       return self::EXIT_FAILURE;
     }
-    $lines = $this->contentImporter->run($export, (bool) $options['apply'], is_string($options['owner']) ? $options['owner'] : NULL);
+    $lines = $this->contentImporter->run($export, (bool) $options['apply'], is_string($options['owner']) ? $options['owner'] : NULL, dirname(realpath($options['file'])));
     foreach ($lines as $line) {
       $this->io()->writeln($line);
     }

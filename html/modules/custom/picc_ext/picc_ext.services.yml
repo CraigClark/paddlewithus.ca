@@ -37,4 +37,4 @@ services:
     arguments: ["@entity_type.manager", "@picc_ext.content_codec", "@file_system", "%app.root%"]
   picc_ext.content_importer:
     class: Drupal\picc_ext\ContentDeploy\ContentImporter
-    arguments: ["@entity_type.manager", "@picc_ext.content_codec", "@database", "@state", "@datetime.time", "@account_switcher", "@?trash.manager"]
+    arguments: ["@entity_type.manager", "@picc_ext.content_codec", "@database", "@state", "@datetime.time", "@account_switcher", "@file_system", "@?trash.manager"]
