@@ -3,6 +3,7 @@ _core:
 paused: false
 hourly_ceiling: 80
 hourly_notice_cap: 40
+daily_ceiling: 1500
 per_run: 10
 retention_days: 730
 default_days: 7

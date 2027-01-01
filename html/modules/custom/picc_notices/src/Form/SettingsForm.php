@@ -8,7 +8,7 @@ use Drupal\picc_notices\NoticeStore;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Pause notices and set the hourly limits.
+ * Pause notices and set the sending limits.
  */
 class SettingsForm extends ConfigFormBase {
 
@@ -50,22 +50,23 @@ class SettingsForm extends ConfigFormBase {
     $form['status'] = [
       '#type' => 'html_tag',
       '#tag' => 'p',
-      '#value' => $this->t('In the last hour the site sent @all emails, @notice of them notices. @pending notices are waiting.', [
+      '#value' => $this->t('In the last hour the site sent @all emails, @notice of them notices. In the last 24 hours it sent @day emails. @pending notices are waiting.', [
         '@all' => $hour['all'],
         '@notice' => $hour['notice'],
+        '@day' => $store->lastDay()['all'],
         '@pending' => $store->pendingCount(),
       ]),
     ];
     $form['paused'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Pause notices'),
-      '#description' => $this->t('Nothing goes out until you untick this. Use it on registration day, so receipts and waivers have the whole hourly limit. Waiting emails stay in the queue.'),
+      '#description' => $this->t('Nothing goes out until you untick this. Use it on registration day, so receipts and waivers have all the room. Waiting emails stay in the queue.'),
       '#default_value' => $config->get('paused'),
     ];
     $form['hourly_ceiling'] = [
       '#type' => 'number',
       '#title' => $this->t('Most emails the whole site sends in an hour'),
-      '#description' => $this->t('Notices wait when the site has sent this many emails of any kind in the last hour. The host drops mail over 100 an hour without telling anyone, so keep this well under 100.'),
+      '#description' => $this->t('Notices wait when the site has sent this many emails of any kind in the last hour. Receipts and password resets are never held back.'),
       '#min' => 0,
       '#max' => 100,
       '#default_value' => $config->get('hourly_ceiling'),
@@ -77,6 +78,15 @@ class SettingsForm extends ConfigFormBase {
       '#min' => 0,
       '#max' => 100,
       '#default_value' => $config->get('hourly_notice_cap'),
+      '#required' => TRUE,
+    ];
+    $form['daily_ceiling'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Most emails the whole site sends in 24 hours'),
+      '#description' => $this->t('Notices wait when the site has sent this many emails of any kind in the last 24 hours. The club can send 2,000 a day in total, and that includes email people send from their club accounts. Going over can block email for up to a day. 1,500 leaves 500 for receipts, password resets and those accounts.'),
+      '#min' => 0,
+      '#max' => 2000,
+      '#default_value' => $config->get('daily_ceiling'),
       '#required' => TRUE,
     ];
     $form['per_run'] = [
@@ -111,7 +121,7 @@ class SettingsForm extends ConfigFormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->config('picc_notices.settings');
-    foreach (['hourly_ceiling', 'hourly_notice_cap', 'per_run', 'retention_days', 'default_days'] as $key) {
+    foreach (['hourly_ceiling', 'hourly_notice_cap', 'daily_ceiling', 'per_run', 'retention_days', 'default_days'] as $key) {
       $config->set($key, (int) $form_state->getValue($key));
     }
     $config->set('paused', (bool) $form_state->getValue('paused'))->save();

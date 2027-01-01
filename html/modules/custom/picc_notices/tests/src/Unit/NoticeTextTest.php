@@ -44,23 +44,30 @@ class NoticeTextTest extends UnitTestCase {
   }
 
   /**
-   * The budget is the smallest of the 3 limits, never below 0.
+   * The budget is the smallest of the 4 limits, never below 0.
    */
   public function testBudget(): void {
-    $this->assertSame(10, NoticeText::budget(10, 40, 80, 0, 0));
-    $this->assertSame(5, NoticeText::budget(10, 40, 80, 0, 75), 'Other site mail uses up the hourly ceiling.');
-    $this->assertSame(2, NoticeText::budget(10, 40, 80, 38, 38), 'Notices this hour use up the notice cap.');
-    $this->assertSame(0, NoticeText::budget(10, 40, 80, 0, 95), 'Never below 0.');
+    $this->assertSame(10, NoticeText::budget(10, 40, 80, 0, 0, 300, 100));
+    $this->assertSame(5, NoticeText::budget(10, 40, 80, 0, 75, 300, 100), 'Other site mail uses up the hourly ceiling.');
+    $this->assertSame(2, NoticeText::budget(10, 40, 80, 38, 38, 300, 100), 'Notices this hour use up the notice cap.');
+    $this->assertSame(0, NoticeText::budget(10, 40, 80, 0, 95, 300, 100), 'Never below 0.');
+    $this->assertSame(4, NoticeText::budget(10, 40, 80, 0, 0, 300, 296), 'The last 24 hours use up the daily ceiling.');
+    $this->assertSame(0, NoticeText::budget(10, 40, 80, 0, 0, 300, 450), 'Receipts can pass the daily ceiling. Notices stop.');
   }
 
   /**
    * Delivery estimates.
    */
   public function testMinutes(): void {
-    $this->assertSame(0, NoticeText::minutes(0, 40));
-    $this->assertSame(45, NoticeText::minutes(20, 40));
-    $this->assertSame(315, NoticeText::minutes(200, 40));
-    $this->assertSame(PHP_INT_MAX, NoticeText::minutes(5, 0));
+    $this->assertSame(0, NoticeText::minutes(0, 40, 300, 0));
+    $this->assertSame(45, NoticeText::minutes(20, 40, 300, 0));
+    $this->assertSame(315, NoticeText::minutes(200, 40, 300, 0));
+    $this->assertSame(PHP_INT_MAX, NoticeText::minutes(5, 0, 300, 0));
+    $this->assertSame(PHP_INT_MAX, NoticeText::minutes(5, 40, 0, 0));
+    $this->assertSame(465, NoticeText::minutes(300, 40, 300, 0), 'Exactly one day of room.');
+    $this->assertSame(1440 + 45, NoticeText::minutes(320, 40, 300, 0), '20 wait for the next day.');
+    $this->assertSame(1440 + 45, NoticeText::minutes(20, 40, 300, 400), 'No room left today.');
+    $this->assertSame(2880 + 45, NoticeText::minutes(620, 40, 300, 0), '2 more days.');
   }
 
 }

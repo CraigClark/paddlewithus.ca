@@ -45,12 +45,12 @@ class PiccNoticesCommands extends DrushCommands {
   }
 
   /**
-   * Shows the queue and the last hour's email count.
+   * Shows the queue and the email counts for the last hour and day.
    */
   #[CLI\Command(name: 'picc-notices:status')]
   public function status(): void {
     $hour = $this->store->lastHour();
-    $this->io()->writeln(sprintf('Waiting: %d. Last hour: %d emails, %d of them notices. Budget now: %d.', $this->store->pendingCount(), $hour['all'], $hour['notice'], $this->sender->budget()));
+    $this->io()->writeln(sprintf('Waiting: %d. Last hour: %d emails, %d of them notices. Last 24 hours: %d emails. Budget now: %d.', $this->store->pendingCount(), $hour['all'], $hour['notice'], $this->store->lastDay()['all'], $this->sender->budget()));
   }
 
 }

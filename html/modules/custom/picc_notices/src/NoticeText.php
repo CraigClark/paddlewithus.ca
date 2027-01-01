@@ -86,9 +86,13 @@ class NoticeText {
    *   Notices sent in the last 60 minutes.
    * @param int $all_last_hour
    *   All site emails sent in the last 60 minutes, notices included.
+   * @param int $daily_ceiling
+   *   Most emails of any kind in 24 hours.
+   * @param int $all_last_day
+   *   All site emails sent in the last 24 hours, notices included.
    */
-  public static function budget(int $per_run, int $notice_cap, int $ceiling, int $notices_last_hour, int $all_last_hour): int {
-    return max(0, min($per_run, $notice_cap - $notices_last_hour, $ceiling - $all_last_hour));
+  public static function budget(int $per_run, int $notice_cap, int $ceiling, int $notices_last_hour, int $all_last_hour, int $daily_ceiling, int $all_last_day): int {
+    return max(0, min($per_run, $notice_cap - $notices_last_hour, $ceiling - $all_last_hour, $daily_ceiling - $all_last_day));
   }
 
   /**
@@ -98,16 +102,28 @@ class NoticeText {
    *   Emails waiting, including the new ones.
    * @param int $notice_cap
    *   Most notices in an hour.
+   * @param int $daily_ceiling
+   *   Most emails of any kind in 24 hours.
+   * @param int $all_last_day
+   *   All site emails sent in the last 24 hours.
    */
-  public static function minutes(int $count, int $notice_cap): int {
+  public static function minutes(int $count, int $notice_cap, int $daily_ceiling, int $all_last_day): int {
     if ($count <= 0) {
       return 0;
     }
-    if ($notice_cap <= 0) {
+    if ($notice_cap <= 0 || $daily_ceiling <= 0) {
       return PHP_INT_MAX;
     }
+    // What doesn't fit in today's room waits a day for each daily limit's
+    // worth. Room can open up sooner, so this is the longest it should take.
+    $days = 0;
+    $room = max(0, $daily_ceiling - $all_last_day);
+    if ($count > $room) {
+      $days = (int) ceil(($count - $room) / $daily_ceiling);
+      $count -= $room + ($days - 1) * $daily_ceiling;
+    }
     // The sender runs every 15 minutes, so the first ones can wait that long.
-    return (int) (ceil($count / $notice_cap * 60) + 15);
+    return (int) ($days * 1440 + ceil($count / $notice_cap * 60) + 15);
   }
 
 }

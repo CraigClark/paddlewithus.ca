@@ -211,7 +211,27 @@ class NoticeStore {
    *   ['all' => every email, 'notice' => notices only].
    */
   public function lastHour(): array {
-    $since = $this->time->getCurrentTime() - 3600;
+    return $this->sentWithin(3600);
+  }
+
+  /**
+   * Counts emails sent in the last 24 hours.
+   *
+   * Google counts a rolling 24 hours, not a calendar day. purge() keeps the
+   * log just as long.
+   *
+   * @return int[]
+   *   ['all' => every email, 'notice' => notices only].
+   */
+  public function lastDay(): array {
+    return $this->sentWithin(86400);
+  }
+
+  /**
+   * Counts emails sent in the last number of seconds.
+   */
+  protected function sentWithin(int $seconds): array {
+    $since = $this->time->getCurrentTime() - $seconds;
     $all = (int) $this->database->select('picc_notices_mail_log', 'l')
       ->condition('sent', $since, '>')
       ->countQuery()->execute()->fetchField();

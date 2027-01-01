@@ -28,7 +28,7 @@ function picc_notices_schema(): array {
   ];
 
   $schema['picc_notices_mail_log'] = [
-    'description' => 'When the site sent each email, kept for a day to stay under the host limit. No addresses.',
+    'description' => 'When the site sent each email, kept for a day to stay under the sending limits. No addresses.',
     'fields' => [
       'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
       'sent' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],

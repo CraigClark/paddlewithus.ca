@@ -13,7 +13,7 @@ use Drupal\webform\WebformSubmissionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Queues welcome emails and messages, and sends them under the hourly limit.
+ * Queues welcome emails and messages, and sends them under the hourly and daily limits.
  */
 class Sender {
 
@@ -96,7 +96,15 @@ class Sender {
       return 0;
     }
     $hour = $this->store->lastHour();
-    return NoticeText::budget((int) $config->get('per_run'), (int) $config->get('hourly_notice_cap'), (int) $config->get('hourly_ceiling'), $hour['notice'], $hour['all']);
+    return NoticeText::budget((int) $config->get('per_run'), (int) $config->get('hourly_notice_cap'), (int) $config->get('hourly_ceiling'), $hour['notice'], $hour['all'], (int) $config->get('daily_ceiling'), $this->store->lastDay()['all']);
+  }
+
+  /**
+   * Roughly how many minutes until $count waiting notices are all out.
+   */
+  public function minutes(int $count): int {
+    $config = $this->configFactory->get('picc_notices.settings');
+    return NoticeText::minutes($count, (int) $config->get('hourly_notice_cap'), (int) $config->get('daily_ceiling'), $this->store->lastDay()['all']);
   }
 
   /**

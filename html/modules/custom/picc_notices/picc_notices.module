@@ -12,7 +12,7 @@ use Drupal\symfony_mailer\EmailInterface;
  * Implements hook_mailer_post_send().
  *
  * Counts every email the site sends, so notices can wait when receipts and
- * waivers are using up the host's hourly limit. Only the time is kept.
+ * waivers are using up the hourly or daily limit. Only the time is kept.
  */
 function picc_notices_mailer_post_send(EmailInterface $email): void {
   \Drupal::service('picc_notices.store')->logMail($email->getTag() === NoticeMailer::TAG);

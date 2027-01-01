@@ -1059,17 +1059,26 @@ msgstr "Arrêter les courriels qui ne sont pas partis"
 msgid "Pause notices"
 msgstr "Suspendre les avis"
 
-msgid "Nothing goes out until you untick this. Use it on registration day, so receipts and waivers have the whole hourly limit. Waiting emails stay in the queue."
-msgstr "Rien ne part tant que cette case est cochée. Utilisez-la le jour des inscriptions, pour laisser toute la limite horaire aux reçus et aux décharges. Les courriels en attente restent dans la file."
+msgid "Nothing goes out until you untick this. Use it on registration day, so receipts and waivers have all the room. Waiting emails stay in the queue."
+msgstr "Rien ne part tant que cette case est cochée. Utilisez-la le jour des inscriptions, pour laisser toute la place aux reçus et aux décharges. Les courriels en attente restent dans la file."
 
 msgid "Most emails the whole site sends in an hour"
 msgstr "Nombre maximal de courriels envoyés par le site en une heure"
 
-msgid "Notices wait when the site has sent this many emails of any kind in the last hour. The host drops mail over 100 an hour without telling anyone, so keep this well under 100."
-msgstr "Les avis attendent quand le site a envoyé ce nombre de courriels, de tout type, dans la dernière heure. L’hébergeur rejette sans avertir les courriels au-delà de 100 par heure. Gardez donc ce nombre bien en dessous de 100."
+msgid "Notices wait when the site has sent this many emails of any kind in the last hour. Receipts and password resets are never held back."
+msgstr "Les avis attendent quand le site a envoyé ce nombre de courriels, de tout type, dans la dernière heure. Les reçus et les réinitialisations de mot de passe ne sont jamais retenus."
 
 msgid "Most notices in an hour"
 msgstr "Nombre maximal d’avis en une heure"
+
+msgid "Pause notices and set the sending limits."
+msgstr "Suspendre les avis et régler les limites d’envoi."
+
+msgid "Most emails the whole site sends in 24 hours"
+msgstr "Nombre maximal de courriels envoyés par le site en 24 heures"
+
+msgid "Notices wait when the site has sent this many emails of any kind in the last 24 hours. The club can send 2,000 a day in total, and that includes email people send from their club accounts. Going over can block email for up to a day. 1,500 leaves 500 for receipts, password resets and those accounts."
+msgstr "Les avis attendent quand le site a envoyé ce nombre de courriels, de tout type, dans les 24 dernières heures. Le club peut envoyer 2 000 courriels par jour au total, y compris ceux que les gens envoient de leur compte du club. Un dépassement peut bloquer les courriels pendant jusqu’à une journée. Avec 1 500, il en reste 500 pour les reçus, les réinitialisations de mot de passe et ces comptes."
 
 msgid "Most notices each time the sender runs"
 msgstr "Nombre maximal d’avis à chaque envoi"
@@ -1083,8 +1092,8 @@ msgstr "Jours avant le début, pour un nouveau courriel de bienvenue"
 msgid "Days to keep messages and send records"
 msgstr "Jours de conservation des messages et des registres d’envoi"
 
-msgid "In the last hour the site sent @all emails, @notice of them notices. @pending notices are waiting."
-msgstr "Dans la dernière heure, le site a envoyé @all courriels, dont @notice avis. @pending avis sont en attente."
+msgid "In the last hour the site sent @all emails, @notice of them notices. In the last 24 hours it sent @day emails. @pending notices are waiting."
+msgstr "Dans la dernière heure, le site a envoyé @all courriels, dont @notice avis. Dans les 24 dernières heures, il en a envoyé @day. @pending avis sont en attente."
 
 msgid "Sending is paused. @count emails are waiting."
 msgstr "L’envoi est suspendu. @count courriels sont en attente."

@@ -1,6 +1,6 @@
 name: 'PICC notices'
 type: module
-description: 'Emails families about their programs: a welcome email before a session starts, and messages from the club to chosen programs or sessions. Sends slowly, under the host''s hourly limit.'
+description: 'Emails families about their programs: a welcome email before a session starts, and messages from the club to chosen programs or sessions. Sends slowly, under the site''s hourly and daily limits.'
 package: PICC
 core_version_requirement: ^11
 configure: picc_notices.settings

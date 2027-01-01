@@ -11,6 +11,9 @@ picc_notices.settings:
     hourly_notice_cap:
       type: integer
       label: 'Most notice emails in an hour'
+    daily_ceiling:
+      type: integer
+      label: 'Most emails the whole site sends in 24 hours before notices wait'
     per_run:
       type: integer
       label: 'Most notice emails each time the sender runs'

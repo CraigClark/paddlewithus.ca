@@ -156,6 +156,46 @@ class MessageTest extends NoticesKernelTestBase {
   }
 
   /**
+   * Notices stop at the daily ceiling, counted over a rolling 24 hours.
+   */
+  public function testDailyLimit(): void {
+    $camp = $this->createProgram('Camp');
+    $session = $this->createSession($camp, 3, 7);
+    foreach (range(1, 12) as $i) {
+      $this->registerChild($this->createFamily("d$i@example.com"), $session);
+    }
+    $this->message(['audience' => 'sessions', 'sessions' => [$session->id()]]);
+    $sender = $this->container->get('picc_notices.sender');
+    $store = $this->container->get('picc_notices.store');
+    $this->assertSame(1500, $this->config('picc_notices.settings')->get('daily_ceiling'), 'The default leaves 500 of 2,000 for receipts.');
+    // A lower ceiling keeps the test small.
+    $this->config('picc_notices.settings')->set('daily_ceiling', 300)->save();
+
+    // Emails from 2 to 23 hours ago count for the day, not the hour. Older
+    // ones don't count at all.
+    $now = \Drupal::time()->getCurrentTime();
+    $insert = \Drupal::database()->insert('picc_notices_mail_log')->fields(['sent', 'notice']);
+    for ($i = 0; $i < 296; $i++) {
+      $insert->values([$now - ($i % 2 ? 7200 : 82800), 0]);
+    }
+    for ($i = 0; $i < 50; $i++) {
+      $insert->values([$now - 90000, 0]);
+    }
+    $insert->execute();
+    $this->assertSame(0, $store->lastHour()['all']);
+    $this->assertSame(296, $store->lastDay()['all']);
+
+    $this->assertSame(4, $sender->budget());
+    $this->assertSame(4, $sender->run()['sent']);
+    $this->assertSame(0, $sender->run()['sent'], 'The daily ceiling is reached.');
+    $this->assertSame(8, $store->pendingCount(), 'The rest wait.');
+    $this->assertGreaterThan(1440, $sender->minutes(8), 'The estimate says they wait a day.');
+
+    $this->config('picc_notices.settings')->set('daily_ceiling', 2000)->save();
+    $this->assertSame(8, $sender->run()['sent'], 'A higher limit lets them go.');
+  }
+
+  /**
    * A second run waits while one is sending.
    */
   public function testOneRunAtATime(): void {

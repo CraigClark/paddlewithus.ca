@@ -396,3 +396,11 @@ function picc_registration_update_10030() {
   _picc_registration_import_translations();
   return 'Reset ' . count($reset) . ' hand-made French rows and re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-imports French for the daily email limit on the notice settings page.
+ */
+function picc_registration_update_10031() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}

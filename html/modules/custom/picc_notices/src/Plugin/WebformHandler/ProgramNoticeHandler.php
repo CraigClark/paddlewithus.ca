@@ -3,7 +3,6 @@
 namespace Drupal\picc_notices\Plugin\WebformHandler;
 
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\picc_notices\NoticeText;
 use Drupal\webform\Plugin\WebformHandlerBase;
 use Drupal\webform\WebformInterface;
 use Drupal\webform\WebformSubmissionInterface;
@@ -21,7 +20,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *   id = "picc_program_notice",
  *   label = @Translation("PICC program notice"),
  *   category = @Translation("PICC"),
- *   description = @Translation("Emails the families in the picked sessions, under the hourly limit."),
+ *   description = @Translation("Emails the families in the picked sessions, under the sending limits."),
  *   cardinality = \Drupal\webform\Plugin\WebformHandlerInterface::CARDINALITY_SINGLE,
  *   results = \Drupal\webform\Plugin\WebformHandlerInterface::RESULTS_PROCESSED,
  *   submission = \Drupal\webform\Plugin\WebformHandlerInterface::SUBMISSION_REQUIRED,
@@ -109,7 +108,7 @@ class ProgramNoticeHandler extends WebformHandlerBase {
       $lines[] = $this->formatPlural($count, 'This goes to 1 family, in @sessions.', 'This goes to @count families, in @sessions.', [
         '@sessions' => $this->formatPlural(count($sessions), '1 session', '@count sessions'),
       ]);
-      $minutes = NoticeText::minutes($this->store->pendingCount() + $count, (int) $config->get('hourly_notice_cap'));
+      $minutes = $this->sender->minutes($this->store->pendingCount() + $count);
       if ($config->get('paused')) {
         $lines[] = $this->t('Sending is paused right now. Your message will wait until it starts again.');
       }

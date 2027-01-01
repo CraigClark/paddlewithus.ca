@@ -90,8 +90,9 @@ To stop a program's welcome emails, untick **Send a welcome email** and save.
 
 - **Who can send**: content editors and coach managers can send already. Give the **Notice sender** role to anyone else who should email families, such as the head coach. Plain coaches don't get it.
 - **Settings**: **Configuration > PICC > Notice sending** (`/admin/config/picc/notices`). Only administrators can open it.
-  - **Pause notices** stops all sending and keeps the waiting emails. Use it on registration day, so receipts and waiver emails have the whole hourly limit.
-  - The limits default to 40 notices an hour, 10 each time the sender runs, and 80 emails an hour for the whole site, receipts included. Our host drops mail over 100 an hour without telling anyone, so don't raise them past that.
+  - **Pause notices** stops all sending and keeps the waiting emails. Use it on registration day, so receipts and waiver emails have all the room.
+  - The limits default to 40 notices an hour, 10 each time the sender runs, and 80 emails an hour for the whole site, receipts included.
+  - Notices also wait once the whole site has sent 1,500 emails in 24 hours. We work with a limit of 2,000 a day for the whole club, and going over can block email for up to a day. The other 500 are for receipts, password resets and email people send from their club accounts.
   - You can also set how long messages and send records are kept, and the default days before for a new welcome email.
 - **Sending needs the server crontab.** Emails only go out when `drush picc-notices:send` runs, every 15 minutes. The line is in the [picc_notices README](../../html/modules/custom/picc_notices/README.md#deploying).
 

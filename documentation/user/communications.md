@@ -50,9 +50,9 @@ The old site-wide contact form is turned off. Its address, /contact/feedback, se
 
 These go only to the people they're about. Someone with no child registered this season never gets a program email.
 
-The website sends through our web host, which allows 100 emails an hour. One program registration sends 3 emails: 2 to the parent and 1 to the club.
+The website sends through the club's Google Workspace account. We work with a limit of 2,000 emails in 24 hours in total, for the website and everyone's club accounts together. Google hasn't confirmed the number for our nonprofit plan. Going over can block email for up to 24 hours. Brevo emails don't count. One program registration sends 3 emails: 2 to the parent and 1 to the club.
 
-Welcome emails and messages to families wait their turn, so they never push the site past 80 emails an hour, receipts included. They also go to families who unsubscribed from the newsletter, so they must never contain a promotion. For anything urgent or same-day, use the emergency list in Brevo. Receipts and waiver emails aren't held back, so on a busy registration day they can still pass 100 an hour. On registration day, an administrator can pause notices at **Configuration > PICC > Notice sending**.
+Welcome emails and messages to families wait their turn, so they never push the site past 80 emails an hour or 1,500 in 24 hours, receipts included. They also go to families who unsubscribed from the newsletter, so they must never contain a promotion. For anything urgent or same-day, use the emergency list in Brevo. Receipts and waiver emails aren't held back, so about 666 registrations in 24 hours would use up 2,000 emails. On registration day, an administrator can pause notices at **Configuration > PICC > Notice sending**.
 
 ### The club's contact email
 

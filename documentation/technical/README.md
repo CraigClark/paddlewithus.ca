@@ -45,7 +45,7 @@ For developers who maintain or extend the site.
 
 ## Site notices
 
-- [picc_notices README](../../html/modules/custom/picc_notices/README.md): welcome emails and messages to families, the send record, the hourly limit, the crontab line. The user side is [Emailing families](../user/notices.md).
+- [picc_notices README](../../html/modules/custom/picc_notices/README.md): welcome emails and messages to families, the send record, the sending limits, the crontab line. The user side is [Emailing families](../user/notices.md).
 
 ## Mailing lists (Brevo)
 

@@ -10,7 +10,6 @@ use Drupal\Core\Link;
 use Drupal\Core\Url;
 use Drupal\picc_notices\Audience;
 use Drupal\picc_notices\NoticeStore;
-use Drupal\picc_notices\NoticeText;
 use Drupal\picc_notices\Sender;
 use Drupal\webform\WebformSubmissionInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -176,7 +175,7 @@ class NoticesController extends ControllerBase {
   }
 
   /**
-   * A line about waiting emails and the hourly limit.
+   * A line about waiting emails and when they should be out.
    */
   protected function queueStatus(): array {
     $config = $this->config('picc_notices.settings');
@@ -187,7 +186,7 @@ class NoticesController extends ControllerBase {
     elseif ($pending) {
       $text = $this->t('@count emails are waiting. They should all be out in about @time.', [
         '@count' => $pending,
-        '@time' => $this->duration(NoticeText::minutes($pending, (int) $config->get('hourly_notice_cap'))),
+        '@time' => $this->duration($this->sender->minutes($pending)),
       ]);
     }
     else {
