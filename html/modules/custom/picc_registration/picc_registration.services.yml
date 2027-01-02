@@ -17,3 +17,4 @@ services:
       - '@entity_type.manager'
       - '@database'
       - '@commerce_stock.service_manager'
+      - '@entity_field.manager'

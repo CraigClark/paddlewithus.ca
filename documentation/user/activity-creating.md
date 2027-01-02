@@ -36,7 +36,8 @@ Activities are **products**. Each dated offering of an activity is a **variation
    - **Price**: the amount per participant. Use $0 for free activities.
    - **Dates**: the start and end of the session (required).
    - **Description**: a short line shown in the sessions list, such as "U12". It also goes into the session's name.
-   - **Capacity**: the number of spots. If the field isn't there on the first save, save, then edit the session to set it.
+   - **Training groups**: for sprint sessions that share coaches. See [Training groups](#training-groups) below. Leave it empty for every other program.
+   - **Capacity**: the number of spots. If the field isn't there on the first save, save, then edit the session to set it. Once you tick a training group, this field disappears.
    - **Minimum age** and **Maximum age**.
    - **Age calculation date** (optional): if set, ages are worked out on this date instead of today.
 
@@ -52,7 +53,58 @@ A product can have many sessions. Parents pick one when registering.
 
 - Sessions whose end date has passed are hidden from the program page automatically. They still count on the program's card until you unpublish them, so **unpublish each session once it's over**.
 - Full sessions stay on the page, marked **Full**, and parents can't register for them.
-- A session with no capacity (never set, or set to 0) and no registrations is hidden. If a new session doesn't show up, check its capacity.
+- A session with no capacity (never set, or set to 0) and no registrations is hidden. If a new session doesn't show up, check its capacity. A session with a training group always shows. If its group has no spots left, it shows as **Full**.
+
+## Training groups
+
+Sprint sessions that share the same coaches share their spots. A training group is 1 coaching group in 1 season, for example "Summer 2027 U12", with a number of spots. Every session that picks the group takes from those same spots. The full summer U12 session and the 5 weeks U12 session both count against Summer 2027 U12.
+
+These programs don't use training groups and keep their own **Capacity**: camps, Regatta Ready, swim tests, adult sprint, masters and the winter sprint running now.
+
+### Managing the groups
+
+1. Go to **Structure > Taxonomy > Training groups** (`/admin/structure/taxonomy/manage/training_group/overview`). It lists every group.
+2. To add a group, click **Add term**. Give it a name, such as "Fall 2027 U12", and the number of **Spots**. Add the French name on the group's **Translate** tab, such as "Automne 2027 U12".
+3. To change a limit, edit the group and change **Spots**. The program pages show the new number of spots left right away.
+
+Commerce managers can add and edit groups, but not delete them. Don't delete a group that sessions use: those sessions would show as **Full**.
+
+### Picking groups on a session
+
+On the session form, **Training groups** is a list of checkboxes. Tick the group the session trains with.
+
+- As soon as you tick a group, the **Capacity** field disappears. The session takes its spots from the group.
+- Untick every group and **Capacity** comes back. The session counts its own spots again, so check the number.
+- Kids who train together share 1 group. A mixed-age session, such as Fall U14+ (ages 13 to 20), picks 1 group, never 2.
+- A session can pick more than 1 group only across seasons. Each registration then takes 1 spot in every group ticked, and the session shows the lowest number left among them. This is for later, when a full-year session will pick the fall, winter, spring and summer groups. Never tick 2 groups from the same season on 1 session: 1 child would take 2 spots.
+
+Set the groups before registration opens. Once a session has registrations, paid or in a cart, you can add a group but not remove one. To remove one, cancel the paid registrations on the site. A cart can't be cancelled: it expires after 1 day. The form says: "This session has registrations or unpaid carts, so its training groups can't be removed. You can add a group. To remove one, cancel the registrations first. Unpaid carts expire after 1 day."
+
+Moving a session to another group, changing a group's spots or deleting a group updates the program pages right away.
+
+### How spots are counted
+
+- Paid registrations take a spot. So do registrations in a cart that hasn't been checked out, for up to 1 day, as for camps.
+- Only a cancellation on the site frees the spot: cancelling the order, or deleting the participant's line from it. A refund done only in Stripe doesn't. See [Cancellations and refunds](activity-cancellations-and-refunds.md).
+- A group with "+" in its name, such as U14+, takes anyone in the session's age range. The **Minimum age** and **Maximum age** on each session still decide who can register.
+
+### The 2027 groups
+
+These are the starting numbers. Change them on the group when the coaches confirm.
+
+| Group | Spots |
+|---|---|
+| Spring 2027 U12 | 20 |
+| Spring 2027 U14+ | 20 |
+| Summer 2027 U12 | 20 |
+| Summer 2027 U14 | 20 |
+| Summer 2027 U16 | 15 |
+| Fall 2027 U12 | 20 |
+| Fall 2027 U14+ | 20 |
+
+Summer has U12, U14 and U16 sessions, each also as a 5 weeks option. Fall has U12 and U14+ (ages 13 to 20). Spring has U12 and U14+ (ages 13 to 18).
+
+Not built yet: an end date for each group, a "Registration closes" date for full-year sessions, and a list of coaches for each group. They're planned before full year goes on sale in August 2027.
 
 ## Editing a running activity
 
@@ -61,6 +113,7 @@ Be careful editing a session once parents have registered:
 - **Changing dates** affects everyone already registered. Tell them yourself.
 - **Changing the price** applies to new registrations only, not existing orders.
 - **Changing capacity** changes the number of spots left. Don't set it below the number already registered.
+- **Changing a training group's spots** changes the spots left in every session that uses the group. Don't set it below the number already registered across those sessions.
 - **Changing age requirements** affects new registrations only.
 
 ## Translation

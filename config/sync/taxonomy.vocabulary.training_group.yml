@@ -1,0 +1,9 @@
+uuid: feeb3673-08b3-4794-8669-47729760d80d
+langcode: en
+status: true
+dependencies: {  }
+name: 'Training groups'
+vid: training_group
+description: 'Coaching groups that share spots across sessions, for example summer U12. Each group has a spot limit. A session takes its spots from the groups it uses.'
+weight: 0
+new_revision: false

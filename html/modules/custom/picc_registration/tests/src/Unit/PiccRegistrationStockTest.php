@@ -17,6 +17,7 @@ use Drupal\commerce_stock\StockCheckInterface;
 use Drupal\commerce_stock\StockServiceInterface;
 use Drupal\commerce_stock\StockServiceManagerInterface;
 use Drupal\picc_registration\Service\SessionAvailability;
+use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Tests\UnitTestCase;
 
 /**
@@ -107,7 +108,7 @@ class PiccRegistrationStockTest extends UnitTestCase {
     $container->set('string_translation', $string_translation);
     // The handler counts places with the shared service, built here from
     // the same mocks.
-    $container->set('picc_registration.session_availability', new SessionAvailability($entity_type_manager, $this->database, $stock_service_manager));
+    $container->set('picc_registration.session_availability', new SessionAvailability($entity_type_manager, $this->database, $stock_service_manager, $this->createMock(EntityFieldManagerInterface::class)));
 
     \Drupal::setContainer($container);
   }
@@ -242,6 +243,13 @@ class PiccRegistrationStockTest extends UnitTestCase {
  * Testable subclass exposing protected methods and stubbing dependencies.
  */
 class TestableRegistrationHandler extends \Drupal\picc_registration\Plugin\WebformHandler\PiccRegistrationHandler {
+
+  /**
+   * Gives up at once, so the lock failure test doesn't wait.
+   */
+  protected function lockWaitSeconds(): int {
+    return 0;
+  }
 
   /**
    * Skip parent constructor — it requires webform plugin configuration.

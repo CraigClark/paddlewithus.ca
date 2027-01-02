@@ -15,6 +15,7 @@ Commerce manager handles all cancellations. Parents cannot self-cancel.
 
 - Order state → `canceled`.
 - Commerce Stock automatically returns the capacity (seat becomes available for someone else).
+- For a sprint session with training groups, the spot goes back to its group, so every session in that group gets it. See [Training groups](activity-creating.md#training-groups).
 - Participant disappears from the participant roster view.
 - The participant can be re-registered for the same variation if desired.
 

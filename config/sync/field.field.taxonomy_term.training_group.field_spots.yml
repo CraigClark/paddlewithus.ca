@@ -1,0 +1,25 @@
+uuid: ed171ad4-7ac0-477d-b9ea-8057dda29bb7
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.taxonomy_term.field_spots
+    - taxonomy.vocabulary.training_group
+id: taxonomy_term.training_group.field_spots
+field_name: field_spots
+entity_type: taxonomy_term
+bundle: training_group
+label: Spots
+description: 'How many athletes this group can take. Every session that uses the group counts against it: paid registrations and unpaid carts.'
+required: true
+translatable: false
+default_value:
+  -
+    value: 20
+default_value_callback: ''
+settings:
+  min: 0
+  max: null
+  prefix: ''
+  suffix: ''
+field_type: integer

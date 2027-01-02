@@ -1161,3 +1161,6 @@ msgstr "Garde la soumission."
 
 msgid "Source: @source. Lists: @lists. @delete"
 msgstr "Source : @source. Listes : @lists. @delete"
+
+msgid "This session has registrations or unpaid carts, so its training groups can’t be removed. You can add a group. To remove one, cancel the registrations first. Unpaid carts expire after 1 day."
+msgstr "Cette session a des inscriptions ou des paniers non payés, alors ses groupes d’entraînement ne peuvent pas être retirés. Vous pouvez ajouter un groupe. Pour en retirer un, annulez d’abord les inscriptions. Les paniers non payés expirent après 1 jour."

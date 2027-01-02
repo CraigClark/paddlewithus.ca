@@ -1,0 +1,29 @@
+uuid: 9cfa0ba8-a15b-4755-bdc4-4d469f4872d2
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_variation_type.activity
+    - field.storage.commerce_product_variation.field_training_groups
+    - taxonomy.vocabulary.training_group
+id: commerce_product_variation.activity.field_training_groups
+field_name: field_training_groups
+entity_type: commerce_product_variation
+bundle: activity
+label: 'Training groups'
+description: 'For sprint sessions that share coaches. Pick only the groups a registration in this session should take a spot in. Kids who train together share 1 group, so a session with mixed ages still picks 1 group. Each group you pick loses 1 spot per registration, and the spots left are the lowest among them. With a group picked, the session has no stock of its own. Leave empty for other programs.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:filter_existing_terms'
+  handler_settings:
+    target_bundles:
+      training_group: training_group
+    sort:
+      field: weight
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

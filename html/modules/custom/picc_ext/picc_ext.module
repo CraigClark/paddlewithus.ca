@@ -562,6 +562,30 @@ function picc_ext_views_query_alter($view, $query) {
         return;
     }
 
+    $condition = picc_ext_visible_sessions_condition($query->getConnection(), 'commerce_product_variation_field_data');
+    if ($condition) {
+        $query->addWhere(0, $condition);
+    }
+}
+
+/**
+ * The condition that keeps a session in the variant_session view.
+ *
+ * A variation of a stock-tracked bundle shows if it has positive remaining
+ * stock, a completed or fulfilled registration (so a sold-out session shows
+ * as "Full"), or training groups. A session with training groups takes its
+ * places from its groups and never has stock of its own. Sessions that were
+ * never stocked and never registered against stay hidden.
+ *
+ * @param \Drupal\Core\Database\Connection $connection
+ *   The database connection.
+ * @param string $table
+ *   The alias of the variation data table in the query.
+ *
+ * @return \Drupal\Core\Database\Query\ConditionInterface|null
+ *   The condition, or NULL when no bundle tracks stock.
+ */
+function picc_ext_visible_sessions_condition($connection, string $table) {
     // Get the list of variation bundles using a stock-tracked service.
     $stock_config = \Drupal::config('commerce_stock.service_manager');
     $tracked_bundles = [];
@@ -576,10 +600,8 @@ function picc_ext_views_query_alter($view, $query) {
     }
 
     if (empty($tracked_bundles)) {
-        return;
+        return NULL;
     }
-
-    $connection = \Drupal::database();
 
     // Variation IDs that have positive remaining stock.
     $stock_subquery = $connection->select('commerce_stock_transaction', 'st')
@@ -598,12 +620,19 @@ function picc_ext_views_query_alter($view, $query) {
     $registration_subquery->isNotNull('oi.purchased_entity');
 
     // Include a variation if it's an untracked bundle, OR has positive stock,
-    // OR has a real registration (sold out but still legitimate).
-    $condition = $query->getConnection()->condition('OR');
-    $condition->condition('commerce_product_variation_field_data.type', $tracked_bundles, 'NOT IN');
-    $condition->condition('commerce_product_variation_field_data.variation_id', $stock_subquery, 'IN');
-    $condition->condition('commerce_product_variation_field_data.variation_id', $registration_subquery, 'IN');
-    $query->addWhere(0, $condition);
+    // OR has a real registration (sold out but still legitimate), OR has
+    // training groups.
+    $condition = $connection->condition('OR');
+    $condition->condition($table . '.type', $tracked_bundles, 'NOT IN');
+    $condition->condition($table . '.variation_id', $stock_subquery, 'IN');
+    $condition->condition($table . '.variation_id', $registration_subquery, 'IN');
+    if (\Drupal::hasService('picc_registration.session_availability')) {
+        $grouped = \Drupal::service('picc_registration.session_availability')->groupedSessionsQuery();
+        if ($grouped) {
+            $condition->condition($table . '.variation_id', $grouped, 'IN');
+        }
+    }
+    return $condition;
 }
 
 /**

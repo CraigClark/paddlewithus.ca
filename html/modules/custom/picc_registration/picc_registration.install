@@ -404,3 +404,11 @@ function picc_registration_update_10031() {
   _picc_registration_import_translations();
   return 'Re-imported translations from picc_registration/translations/*.po.';
 }
+
+/**
+ * Re-imports French for the training groups message on the session form.
+ */
+function picc_registration_update_10032() {
+  _picc_registration_import_translations();
+  return 'Re-imported translations from picc_registration/translations/*.po.';
+}

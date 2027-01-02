@@ -370,6 +370,7 @@ function picc_registration_commerce_product_presave(EntityInterface $product) {
  */
 function picc_registration_commerce_product_variation_presave(EntityInterface $variation) {
   if ($variation->bundle() === 'activity') {
+    _picc_registration_training_groups_stock($variation);
     foreach (array_keys($variation->getTranslationLanguages()) as $langcode) {
       $translation = $variation->getTranslation($langcode);
       $title = _picc_registration_session_title($translation);
@@ -383,6 +384,94 @@ function picc_registration_commerce_product_variation_presave(EntityInterface $v
     return;
   }
   $variation->setPrice(new \Drupal\commerce_price\Price('0', 'CAD'));
+}
+
+/**
+ * Turns stock off for a session with training groups, and back on without.
+ *
+ * A session with training groups takes its places from the groups, so
+ * commerce_stock must never block it or record stock for it. When the last
+ * group is removed, the session counts its own stock again.
+ */
+function _picc_registration_training_groups_stock(EntityInterface $variation): void {
+  $field = \Drupal\picc_registration\Service\SessionAvailability::GROUPS_FIELD;
+  if (!$variation->hasField($field) || !$variation->hasField('commerce_stock_always_in_stock')) {
+    return;
+  }
+  $grouped = !$variation->get($field)->isEmpty();
+  $original = $variation->isNew() ? NULL : $variation->getOriginal();
+  $was_grouped = $original && !$original->get($field)->isEmpty();
+  if ($grouped) {
+    $variation->set('commerce_stock_always_in_stock', TRUE);
+  }
+  elseif ($was_grouped) {
+    $variation->set('commerce_stock_always_in_stock', FALSE);
+  }
+}
+
+/**
+ * Implements hook_form_BASE_FORM_ID_alter() for commerce_product_variation_form.
+ *
+ * Hides the stock field on a session once a training group is picked. The
+ * session's places then come from its groups.
+ */
+function picc_registration_form_commerce_product_variation_form_alter(array &$form, FormStateInterface $form_state): void {
+  $field = \Drupal\picc_registration\Service\SessionAvailability::GROUPS_FIELD;
+  if (empty($form[$field]['widget']) || empty($form['field_capacity'])) {
+    return;
+  }
+  $conditions = [];
+  foreach (array_keys($form[$field]['widget']['#options'] ?? []) as $term_id) {
+    if ($conditions) {
+      $conditions[] = 'or';
+    }
+    $conditions[] = [':input[name="' . $field . '[' . $term_id . ']"]' => ['checked' => TRUE]];
+  }
+  if ($conditions) {
+    $form['field_capacity']['#states']['invisible'] = $conditions;
+  }
+  $form['#validate'][] = '_picc_registration_training_groups_validate';
+}
+
+/**
+ * Form validation: a session with registrations keeps its training groups.
+ *
+ * Removing a group would quietly free the spots its registrations took, and
+ * a later cancel would then give back a spot the group never lost.
+ */
+function _picc_registration_training_groups_validate(array &$form, FormStateInterface $form_state): void {
+  $variation = $form_state->getFormObject()->getEntity();
+  $removed = _picc_registration_training_groups_removed($variation, (array) $form_state->getValue(\Drupal\picc_registration\Service\SessionAvailability::GROUPS_FIELD));
+  if ($removed) {
+    $form_state->setErrorByName(\Drupal\picc_registration\Service\SessionAvailability::GROUPS_FIELD, t('This session has registrations or unpaid carts, so its training groups can’t be removed. You can add a group. To remove one, cancel the registrations first. Unpaid carts expire after 1 day.'));
+  }
+}
+
+/**
+ * The training groups a form would take off a session that has registrations.
+ *
+ * @param \Drupal\Core\Entity\EntityInterface $variation
+ *   The session as it is now.
+ * @param array $values
+ *   The submitted field values: items with a target_id.
+ *
+ * @return int[]
+ *   The ids of the groups removed, or an empty array when nothing is removed
+ *   or the session has no registrations.
+ */
+function _picc_registration_training_groups_removed($variation, array $values): array {
+  $availability = \Drupal::service('picc_registration.session_availability');
+  if ($variation->isNew()) {
+    return [];
+  }
+  $stored = \Drupal::entityTypeManager()->getStorage('commerce_product_variation')->loadUnchanged($variation->id());
+  $before = $stored ? $availability->groupIds($stored) : [];
+  $after = array_map('intval', array_filter(array_column(array_filter($values, 'is_array'), 'target_id')));
+  $removed = array_values(array_diff($before, $after));
+  if (!$removed || !$availability->registrationCount($stored)) {
+    return [];
+  }
+  return $removed;
 }
 
 /**
@@ -908,6 +997,17 @@ function picc_registration_commerce_product_variation_insert(EntityInterface $va
  */
 function picc_registration_commerce_product_variation_update(EntityInterface $variation) {
   _picc_registration_sync_product_age_range($variation);
+  // New training groups change the places left in every session of the old
+  // and the new groups.
+  $availability = \Drupal::service('picc_registration.session_availability');
+  $original = $variation->getOriginal();
+  $before = $original ? $availability->groupIds($original) : [];
+  $after = $availability->groupIds($variation);
+  sort($before);
+  sort($after);
+  if ($before !== $after) {
+    _picc_registration_clear_group_cards(array_unique(array_merge($before, $after)));
+  }
 }
 
 /**
@@ -1154,13 +1254,58 @@ function _picc_registration_clear_opened_products(): void {
  */
 function _picc_registration_clear_session_cards(array $order_items): void {
   $tags = [];
+  $groups = [];
+  $availability = \Drupal::service('picc_registration.session_availability');
   foreach ($order_items as $item) {
     if (in_array($item->bundle(), ['activity_registration', 'swim_test_registration'], TRUE) && $item->getPurchasedEntityId()) {
       $tags[] = 'commerce_product_variation:' . $item->getPurchasedEntityId();
+      $session = $item->getPurchasedEntity();
+      if ($session) {
+        $groups = array_merge($groups, $availability->groupIds($session));
+      }
     }
+  }
+  // A session with training groups shares its places with every session in
+  // those groups, so all their cards change.
+  foreach ($availability->sessionIds(array_unique($groups)) as $id) {
+    $tags[] = 'commerce_product_variation:' . $id;
   }
   if ($tags) {
     Cache::invalidateTags(array_unique($tags));
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for taxonomy_term.
+ *
+ * A new spot limit on a training group changes the places left in every
+ * session that uses it.
+ */
+function picc_registration_taxonomy_term_update(EntityInterface $term): void {
+  if ($term->bundle() === 'training_group') {
+    _picc_registration_clear_group_cards([(int) $term->id()]);
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_predelete() for taxonomy_term.
+ *
+ * A deleted training group makes its sessions full, so their cards change.
+ * Before the delete, while the sessions still point at it.
+ */
+function picc_registration_taxonomy_term_predelete(EntityInterface $term): void {
+  if ($term->bundle() === 'training_group') {
+    _picc_registration_clear_group_cards([(int) $term->id()]);
+  }
+}
+
+/**
+ * Clears the cards of every session in these training groups.
+ */
+function _picc_registration_clear_group_cards(array $group_ids): void {
+  $ids = \Drupal::service('picc_registration.session_availability')->sessionIds($group_ids);
+  if ($ids) {
+    Cache::invalidateTags(array_map(fn($id) => 'commerce_product_variation:' . $id, $ids));
   }
 }
 

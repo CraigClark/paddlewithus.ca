@@ -16,6 +16,7 @@ dependencies:
     - field.field.commerce_product_variation.activity.field_discount_5_up
     - field.field.commerce_product_variation.activity.field_maximum_age
     - field.field.commerce_product_variation.activity.field_sale_type
+    - field.field.commerce_product_variation.activity.field_training_groups
   module:
     - commerce_price
     - commerce_stock_field
@@ -129,6 +130,12 @@ content:
     third_party_settings: {  }
   field_sale_type:
     type: options_select
+    weight: 3
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_training_groups:
+    type: options_buttons
     weight: 3
     region: content
     settings: {  }

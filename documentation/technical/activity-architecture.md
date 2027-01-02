@@ -121,13 +121,13 @@ The form is uncacheable (max-age 0, contexts `url.query_args:variation` and `use
 3. `validateRegistrationOpen()`: refuses with "Registration for this program opens on @date." while the product's opening date is still to come.
 4. `validateSessionDate()`: `field_date_range.end_value` must be in the future.
 5. `validateParticipantsAge()`: each participant's `field_birth_date` vs. `field_age_min`/`field_maximum_age`/`field_age_calc_date`. Throws with a list of failures.
-6. `createCommerceOrderWithStockLock()`: acquires a mutex lock, re-checks stock, creates order items, adds to cart.
+6. `createCommerceOrderWithStockLock()`: acquires a mutex lock, re-checks places left, creates order items, adds to cart.
 7. Shows "Added to your cart. Your registration isn't confirmed until you check out. Check out within 24 hours to keep your spot." and redirects to `/cart`. Carts expire after 1 day (`cart_expiration` on the `default` order type).
 
 Main methods:
 - **`checkStockAvailability()`**: asks `picc_registration.session_availability` for `placesLeft()` and throws if there aren't enough for the participants selected. Participants already in the family's cart or a completed order aren't counted as new, so re-sending a child already in the cart passes. See [Places left](#places-left).
 - **`createCommerceOrder()`**: finds existing draft cart for the user, skips participants already in cart or in completed orders, creates new order items, then adds to cart or creates a new draft order. Post-save, reloads each order item and sets its title to the variation title plus the participant name ("Variation title - Participant Name"). It then calls `picc_registration.swim_exemption_applier` on each item.
-- **`createCommerceOrderWithStockLock()`**: wraps the above in `\Drupal::lock()->acquire('picc_registration_stock_' . $variation_id, 15.0)`. Retries once after `wait()`. Releases in `finally`.
+- **`createCommerceOrderWithStockLock()`**: wraps the above in `\Drupal::lock()->acquire($lock_name, LOCK_TIMEOUT)`. `LOCK_TIMEOUT` is 30 seconds, how long the lock lasts if it's never released. It's released once the registration is saved. The name comes from `SessionAvailability::lockName()`: `picc_registration_stock_ID` for a session with its own stock, and 1 shared `picc_registration_training_groups` for every session with training groups, because 2 of them can share a group's last spot. While another request holds the lock, it waits (`wait($lock_name, 1)`) and tries again until `LOCK_WAIT_SECONDS` (10 seconds) has passed. This applies to every session. Past the deadline it throws "The registration system is busy. Please try again in a moment." Holding the lock takes about 1 to 2 seconds, so a family can wait behind about 5 others when registration opens. Releases in `finally`.
 - **`findDraftOrder()`**: loads most recent draft+cart order for the user.
 - **`isInCompletedOrder()`**: checks if participant+variation is already in a completed or fulfillment order.
 - **`getStore()`**: loads the first store (assumes 1 store).
@@ -234,10 +234,11 @@ Anonymous visitors see no register button on available rows, because the product
 
 ### Visibility filter
 
-`picc_ext_views_query_alter()` in `html/modules/custom/picc_ext/picc_ext.module` keeps a tracked-bundle variation visible if **either**:
+`picc_ext_views_query_alter()` in `html/modules/custom/picc_ext/picc_ext.module` adds the condition from `picc_ext_visible_sessions_condition()`. It keeps a tracked-bundle variation visible if any of these is true:
 
-- `SUM(commerce_stock_transaction.qty) > 0` (positive remaining stock), OR
-- it has at least 1 `activity_registration` or `swim_test_registration` order item in a `completed` or `fulfillment` state order.
+- `SUM(commerce_stock_transaction.qty) > 0` (positive remaining stock)
+- it has at least 1 `activity_registration` or `swim_test_registration` order item in a `completed` or `fulfillment` state order
+- it has training groups (`SessionAvailability::groupedSessionsQuery()`). A session with groups has no stock of its own, so it always shows. A group at 0 spots shows it as **Full**.
 
 A sold-out session with real registrations stays on the page (rendered as **Full**). A misconfigured session that was never stocked AND has no registrations stays hidden, so a manager who forgets to set capacity doesn't surface a broken row. Tracked bundles are those not set to `always_in_stock` in `commerce_stock.service_manager.yml`: `activity`, `swim_test_slot` and `giftcard`. Only `activity` and `swim_test_slot` show in this view.
 
@@ -249,12 +250,33 @@ The `variant_session` view itself filters on published status and an end date of
 
 `picc_registration.session_availability` (`src/Service/SessionAvailability.php`) is the one count of places left. The session cards, the check before the form opens and both handlers' submit checks all use it, so they always agree.
 
-- `isTracked()`: the variation's stock service isn't `always_in_stock` and has a checker.
+- `isTracked()`: TRUE for a session with training groups. Otherwise, the variation's stock service isn't `always_in_stock` and has a checker.
 - `committed()`: the stock level from commerce_stock (`getTotalStockLevel()` over active locations). Paid registrations have already taken their places off it. A tracked variation with no stock records has 0.
 - `heldInCarts($variation_id, $type, $uid)`: order items of the session's registration type (`activity_registration` or `swim_test_registration`) in `draft` orders. With a uid, it counts only that account's carts.
 - `heldByAccount($variation, $uid)`: places in 1 account's own cart. The form uses it to tell a family their cart holds the last place.
-- `placesLeft($variation)`: `committed - heldInCarts`, never below 0, or NULL when untracked. It counts every cart, the family's own included, so the cards, the form check and the submit check give the same answer. Counting the family's own cart stops a family adding a 2nd child to the last place.
-- `status($variation, $threshold)`: `status` (`available`, `low` or `full`), `spots_remaining`, and `held`, which is TRUE when the session is full only because of carts (`committed > 0`).
+- `placesLeft($variation)`: for a session with training groups, see [Training groups](#training-groups). Otherwise `committed - heldInCarts`, never below 0, or NULL when untracked. It counts every cart, the family's own included, so the cards, the form check and the submit check give the same answer. Counting the family's own cart stops a family adding a 2nd child to the last place.
+- `status($variation, $threshold)`: `status` (`available`, `low` or `full`), `spots_remaining`, and `held`, which is TRUE when the session is full only because of carts (`committed > 0`, or for a session with groups, a group's limit minus its paid registrations is above 0 in every group).
+
+#### Training groups
+
+Sprint sessions that share coaches take their places from training groups instead of stock. A training group is a `training_group` taxonomy term (translatable name) with `field_spots` (integer, not translatable). A session picks its groups in `field_training_groups` (checkboxes, any number, on the `activity` variation). `SessionAvailability::GROUPS_FIELD` and `SPOTS_FIELD` name them. Camps, Regatta Ready, swim tests, adult sprint, masters and the winter sprint running now have no group and use stock as before.
+
+- `groupIds($variation)`: the session's group term ids, or an empty array for a session that uses stock.
+- `groupCounts($group_id)`: `limit` (the group's spots, 0 when the term is gone, so its sessions show as full), `paid` (registrations in orders that aren't `draft` or `canceled`) and `held` (registrations in `draft` orders). It counts `activity_registration` order items across every session that uses the group.
+- `registrationCount($variation)`: the session's registrations in orders that aren't canceled, carts included.
+- `groupedSessionsQuery()`: a query for every session with a group. picc_ext uses it to keep those sessions visible.
+- `sessionIds($group_ids)`: every session that uses the groups. It reads the field table, not an entity query, so a session in the Trash still counts its registrations.
+- A group's places left are `limit - paid - held`. Each registration takes 1 place in every group its session picks, and the session's places left are the lowest among its groups, never below 0.
+- Draft carts count until they expire (1 day, as for stock). A canceled order, or an order item deleted from an order, frees the place. A refund done only in Stripe doesn't.
+- The groups don't check ages. `field_age_min` and `field_maximum_age` on each session still decide who can register.
+
+In `picc_registration_commerce_product_variation_presave()`, `_picc_registration_training_groups_stock()` sets `commerce_stock_always_in_stock` to TRUE on a session with a group, so commerce_stock never blocks it or records stock for it. When the last group is removed, it sets it back to FALSE and the session counts its own stock again. `picc_registration_form_commerce_product_variation_form_alter()` hides `field_capacity` with `#states` while any group box is ticked.
+
+`_picc_registration_training_groups_validate()` refuses to remove a group from a session with registrations (`registrationCount()`, carts or paid): "This session has registrations or unpaid carts, so its training groups can't be removed. You can add a group. To remove one, cancel the registrations first. Unpaid carts expire after 1 day." Removing it would free the spots those registrations took, and a later cancel would give back a spot the group never lost. Adding a group is allowed.
+
+When a registration changes, `_picc_registration_clear_session_cards()` also invalidates the cards of every session in the same groups. `_picc_registration_clear_group_cards()` does the same when a group changes (`picc_registration_taxonomy_term_update()`), when it's deleted (`picc_registration_taxonomy_term_predelete()`, while sessions still point at it) and when a session moves to another group. Commerce managers can create and edit `training_group` terms, but not delete them.
+
+Not built yet: a group end date, the full-year "Registration closes" date and a coach list per group, planned before full year goes on sale in August 2027.
 
 Card caches only know about the variation, so `_picc_registration_clear_session_cards()` invalidates `commerce_product_variation:ID` when a registration order item is inserted or deleted, and when an order changes state (`hook_commerce_order_item_insert`, `_delete` and `hook_commerce_order_update`).
 

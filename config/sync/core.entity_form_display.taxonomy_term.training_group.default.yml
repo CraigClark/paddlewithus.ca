@@ -1,0 +1,40 @@
+uuid: 3772eb10-9182-4104-88b0-2339e40d8139
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.taxonomy_term.training_group.field_spots
+    - taxonomy.vocabulary.training_group
+id: taxonomy_term.training_group.default
+targetEntityType: taxonomy_term
+bundle: training_group
+mode: default
+content:
+  field_spots:
+    type: number
+    weight: 1
+    region: content
+    settings:
+      placeholder: ''
+    third_party_settings: {  }
+  name:
+    type: string_textfield
+    weight: 0
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  translation:
+    weight: 3
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+hidden:
+  description: true
+  langcode: true
+  path: true
+  revision_log_message: true
+  simple_sitemap: true
+  simple_sitemap_index_now: true
+  status: true

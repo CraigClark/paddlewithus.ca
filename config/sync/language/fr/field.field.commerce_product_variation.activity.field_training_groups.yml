@@ -1,0 +1,2 @@
+label: 'Groupes d’entraînement'
+description: 'Pour les sessions de sprint qui partagent des entraîneurs. Choisissez seulement les groupes où une inscription à cette session doit prendre une place. Les jeunes qui s’entraînent ensemble partagent 1 groupe : une session d’âges mixtes choisit donc 1 seul groupe. Chaque groupe choisi perd 1 place par inscription, et les places qui restent sont le plus petit nombre parmi ces groupes. Avec un groupe choisi, la session n’a pas de stock à elle. Laissez vide pour les autres programmes.'

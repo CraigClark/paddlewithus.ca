@@ -1,0 +1,17 @@
+uuid: 24c4064a-8fdd-4df9-8961-382cff4ad9ce
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.taxonomy_term.training_group.field_spots
+    - taxonomy.vocabulary.training_group
+id: taxonomy_term.training_group.default
+targetEntityType: taxonomy_term
+bundle: training_group
+mode: default
+content: {  }
+hidden:
+  description: true
+  field_spots: true
+  langcode: true
+  search_api_excerpt: true

@@ -544,6 +544,31 @@ class PiccRegistrationHandler extends WebformHandlerBase {
   }
 
   /**
+   * How long a registration waits for the lock before it gives up, in seconds.
+   *
+   * Holding the lock takes about 1 to 2 seconds, so 10 seconds lets about 5
+   * families ahead finish first. Each family waiting holds a PHP worker, so
+   * keep this short: a long wait with few workers on the host would stall
+   * the whole site.
+   */
+  const LOCK_WAIT_SECONDS = 10;
+
+  /**
+   * How long a lock lasts if it's never released, in seconds.
+   *
+   * Longer than the wait, so a slow request can't lose the lock while it's
+   * still working. It's released as soon as the registration is saved.
+   */
+  const LOCK_TIMEOUT = 30.0;
+
+  /**
+   * How long a registration waits for the lock before it gives up.
+   */
+  protected function lockWaitSeconds(): int {
+    return static::LOCK_WAIT_SECONDS;
+  }
+
+  /**
    * Atomically checks stock and creates the commerce order under a lock.
    *
    * Prevents race conditions where concurrent requests both pass the stock
@@ -563,16 +588,19 @@ class PiccRegistrationHandler extends WebformHandlerBase {
    *   If stock is insufficient or lock cannot be acquired.
    */
   protected function createCommerceOrderWithStockLock($participant_ids, $user_id, $variation) {
-    $variation_id = $variation->id();
-    $lock_name = 'picc_registration_stock_' . $variation_id;
+    // Sessions with training groups share 1 lock: 2 of them can share a
+    // group's last spot.
+    $lock_name = \Drupal::service('picc_registration.session_availability')->lockName($variation);
     /** @var \Drupal\Core\Lock\LockBackendInterface $lock */
     $lock = \Drupal::lock();
 
-    // Attempt to acquire the lock. If another request holds it, wait and retry.
-    $lock_acquired = $lock->acquire($lock_name, 15.0);
-    if (!$lock_acquired) {
-      $lock->wait($lock_name, 10);
-      $lock_acquired = $lock->acquire($lock_name, 15.0);
+    // Take the lock. While another registration holds it, wait for it and
+    // try again, until the deadline. When registration opens, many families
+    // submit at once, and each waits its turn (up to LOCK_WAIT_SECONDS)
+    // instead of being turned away after 1 retry.
+    $deadline = microtime(TRUE) + $this->lockWaitSeconds();
+    while (!($lock_acquired = $lock->acquire($lock_name, static::LOCK_TIMEOUT)) && microtime(TRUE) < $deadline) {
+      $lock->wait($lock_name, 1);
     }
 
     if (!$lock_acquired) {

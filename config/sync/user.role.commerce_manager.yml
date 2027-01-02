@@ -10,6 +10,7 @@ dependencies:
     - filter.format.basic_html
     - media.type.image
     - taxonomy.vocabulary.sale_type
+    - taxonomy.vocabulary.training_group
     - user.role.account_holder
     - user.role.authenticated
   module:
@@ -66,6 +67,7 @@ permissions:
   - 'create giftcard transaction'
   - 'create image media'
   - 'create terms in sale_type'
+  - 'create terms in training_group'
   - 'delete any activity commerce_product'
   - 'delete any commerce_promotion'
   - 'delete any giftcard commerce_product'
@@ -79,6 +81,7 @@ permissions:
   - 'edit field_swim_status'
   - 'edit field_swim_test_evaluated_by'
   - 'edit terms in sale_type'
+  - 'edit terms in training_group'
   - 'manage activity commerce_product_variation'
   - 'manage activity_registration commerce_order_item'
   - 'manage giftcard commerce_product_variation'
