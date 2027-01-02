@@ -94,13 +94,13 @@ These are the starting numbers. Change them on the group when the coaches confir
 
 | Group | Spots |
 |---|---|
-| Spring 2027 U12 | 20 |
-| Spring 2027 U14+ | 20 |
-| Summer 2027 U12 | 20 |
-| Summer 2027 U14 | 20 |
-| Summer 2027 U16 | 15 |
-| Fall 2027 U12 | 20 |
-| Fall 2027 U14+ | 20 |
+| Spring 2027 U12 | 14 |
+| Spring 2027 U14+ | 14 |
+| Summer 2027 U12 | 14 |
+| Summer 2027 U14 | 14 |
+| Summer 2027 U16 | 14 |
+| Fall 2027 U12 | 14 |
+| Fall 2027 U14+ | 14 |
 
 Summer has U12, U14 and U16 sessions, each also as a 5 weeks option. Fall has U12 and U14+ (ages 13 to 20). Spring has U12 and U14+ (ages 13 to 18).
 
