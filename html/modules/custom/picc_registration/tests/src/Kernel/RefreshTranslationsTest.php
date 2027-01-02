@@ -60,6 +60,15 @@ class RefreshTranslationsTest extends KernelTestBase {
     foreach (['English and French', 'French', 'English', 'Mostly English'] as $label) {
       $this->assertStringContainsString("'$label'|t({}, {'context': 'Coaching language'})", $cards);
     }
+    // The program page hero tags use the same labels and context.
+    $hero = file_get_contents($this->root . '/themes/custom/daisyui_ext/daisyui_ext.theme');
+    $this->assertStringContainsString("\$context = ['context' => 'Coaching language'];", $hero);
+    foreach (['English and French', 'French', 'English', 'Mostly English'] as $label) {
+      $this->assertStringContainsString("t('$label', [], \$context)", $hero);
+      $this->assertStringNotContainsString("t('$label')", $hero);
+    }
+    $this->assertSame('En anglais et en français', $this->fr('English and French', [], 'Coaching language'));
+    $this->assertSame('Surtout en anglais', $this->fr('Mostly English', [], 'Coaching language'));
     $product = file_get_contents("$theme/commerce/commerce-product--activity--full.html.twig");
     $this->assertStringNotContainsString("'Sessions'|t }}", $product);
     $this->assertStringNotContainsString('/contact-us', $product);

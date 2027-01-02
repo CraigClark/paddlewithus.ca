@@ -493,11 +493,14 @@ function daisyui_ext_preprocess_field(array &$variables): void {
     }
   }
   if ($product->hasField('field_coach_lang') && !$product->get('field_coach_lang')->isEmpty()) {
+    // Same context as the program cards. Without it, French gets no
+    // translation and 'French' gets the language switcher's "FR".
+    $context = ['context' => 'Coaching language'];
     $languages = [
-      'bilingual' => t('English and French'),
-      'fr' => t('French'),
-      'en' => t('English'),
-      'en_primary_bi' => t('Mostly English'),
+      'bilingual' => t('English and French', [], $context),
+      'fr' => t('French', [], $context),
+      'en' => t('English', [], $context),
+      'en_primary_bi' => t('Mostly English', [], $context),
     ];
     $key = (string) $product->get('field_coach_lang')->value;
     if (isset($languages[$key])) {
